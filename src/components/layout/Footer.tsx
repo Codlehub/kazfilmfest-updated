@@ -19,7 +19,7 @@ export function Footer() {
               <span>Kaz<span className="text-brand-400">Film</span>Fest</span>
             </div>
             <p className="text-sm text-white/50 leading-relaxed">
-              {t('footerDescription')}
+              {t('footerDesc')}
             </p>
           </div>
 
