@@ -25,14 +25,23 @@ export async function POST(req: NextRequest) {
     const { messages, systemContext } = await req.json()
 
     if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json({ message: 'API ключ не настроен. Добавьте ANTHROPIC_API_KEY в .env файл.' }, { status: 200 })
+      return NextResponse.json({ message: 'API ключ не настроен.' }, { status: 200 })
+    }
+
+    // Убираем начальное приветствие ассистента — Claude API требует первым user
+    const apiMessages = messages.filter((m: any) => m.role === 'user' || m.role === 'assistant')
+    const startIndex = apiMessages.findIndex((m: any) => m.role === 'user')
+    const cleanMessages = startIndex >= 0 ? apiMessages.slice(startIndex) : apiMessages
+
+    if (cleanMessages.length === 0) {
+      return NextResponse.json({ message: 'Задайте вопрос.' }, { status: 200 })
     }
 
     const response = await client.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 1024,
       system: systemContext ? `${SYSTEM_PROMPT}\n\n${systemContext}` : SYSTEM_PROMPT,
-      messages: messages.map((m: any) => ({
+      messages: cleanMessages.map((m: any) => ({
         role: m.role,
         content: m.content,
       })),
