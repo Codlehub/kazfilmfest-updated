@@ -1,259 +1,72 @@
 'use client'
-// src/lib/i18n.tsx
-import { createContext, useContext, useState, ReactNode } from 'react'
+// src/components/layout/Footer.tsx
+import Link from 'next/link'
+import { Film } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
 
-export type Lang = 'ru' | 'en' | 'kz'
+export function Footer() {
+  const { t } = useLang()
 
-export const TRANSLATIONS = {
-  ru: {
-    // Nav
-    festivals: 'Фестивали',
-    allFestivals: 'Все фестивали',
-    map: 'Карта',
-    archive: 'Архив',
-    schedule: 'Расписание',
-    films: 'Фильмы',
-    allFilms: 'Все фильмы',
-    kazFilms: 'Казахстанское кино',
-    participation: 'Участие',
-    apply: 'Подать заявку',
-    onlineStreams: 'Онлайн-трансляции',
-    buyTicket: 'Купить билет',
-    industry: 'Индустрия',
-    pitchWorkshops: 'Питчинги и воркшопы',
-    creators: 'Авторы',
-    news: 'Новости',
-    sponsors: 'Спонсорам',
-    login: 'Войти',
-    register: 'Регистрация',
-    profile: 'Личный кабинет',
-    myApplications: 'Мои заявки',
-    myTickets: 'Мои билеты',
-    logout: 'Выйти',
-    // Home
-    heroTagline: 'Казахстан · Кино · Культурная дипломатия',
-    heroTitle1: 'Единая платформа',
-    heroTitle2: 'кинофестивалей',
-    heroTitle3: 'Казахстана',
-    heroDesc: 'Участие, онлайн-трансляции, AI-подбор фестивалей, рейтинги фильмов и поддержка авторов — всё в одном месте.',
-    viewFestivals: 'Смотреть фестивали',
-    submitApplication: 'Подать заявку',
-    statFestivals: 'Фестивалей',
-    statBelieve: 'Верят в роль кино в имидже страны',
-    statBoxOffice: 'KZT бокс-офис 2024',
-    statApplications: 'Заявок подано',
-    featuredFestivals: 'Главные фестивали',
-    featuredDesc: 'Флагманские мероприятия казахстанского кино',
-    allFestivalsLink: 'Все фестивали',
-    // Footer
-    footerDesc: 'Единая платформа кинофестивалей Казахстана. Участие, трансляции, поддержка авторов.',
-    aboutProject: 'О платформе',
-    archiveWinners: 'Архив победителей',
-    aboutTeam: 'О команде',
-    rights: 'Все права защищены.',
-    // Online page
-    onlineTitle: 'Онлайн-трансляции',
-    onlineDesc: 'Смотрите казахстанское кино из любой точки мира',
-    watchNow: 'Смотреть сейчас',
-    registerStream: 'Зарегистрироваться',
-    watchArchive: 'Смотреть архив',
-    subtitles: 'Субтитры',
-    subtitlesOff: 'Выкл.',
-    watchAnywhere: 'Смотрите из любой страны',
-    onlineTicketDesc: 'Онлайн-билет всего за 500 ₸ — доступ ко всем трансляциям фестиваля',
-    buyOnlineTicket: 'Купить онлайн-билет',
-    live: 'LIVE',
-    viewers: 'зрителей',
-    views: 'просмотров',
-    soon: 'Скоро',
-    archiveBadge: 'Архив',
-    // Comments
-    commentsTitle: 'Обсуждение',
-    commentsDesc: 'Поделитесь мнением о трансляции',
-    commentPlaceholder: 'Напишите комментарий...',
-    commentSend: 'Отправить',
-    loginToComment: 'Войдите, чтобы оставить комментарий',
-    noComments: 'Будьте первым — оставьте комментарий',
-    // File upload
-    uploadTitle: 'Загрузить медиафайл',
-    uploadDrag: 'Перетащите файл или нажмите для выбора',
-    uploadFormats: 'Поддерживаются: JPEG, PNG, MP4, MP3',
-    uploadMaxSize: 'Максимальный размер: 100 МБ',
-    uploading: 'Загружается...',
-    uploadSuccess: 'Файл загружен!',
-    uploadError: 'Ошибка загрузки',
-    // About team
-    teamTitle: 'О проекте',
-    teamDesc: 'KazFilmFest — учебный проект, созданный командой разработчиков для продвижения казахстанского кино.',
-  },
-  en: {
-    festivals: 'Festivals',
-    allFestivals: 'All Festivals',
-    map: 'Map',
-    archive: 'Archive',
-    schedule: 'Schedule',
-    films: 'Films',
-    allFilms: 'All Films',
-    kazFilms: 'Kazakh Cinema',
-    participation: 'Participate',
-    apply: 'Submit Entry',
-    onlineStreams: 'Online Streams',
-    buyTicket: 'Buy Ticket',
-    industry: 'Industry',
-    pitchWorkshops: 'Pitching & Workshops',
-    creators: 'Creators',
-    news: 'News',
-    sponsors: 'Sponsors',
-    login: 'Login',
-    register: 'Sign Up',
-    profile: 'My Account',
-    myApplications: 'My Applications',
-    myTickets: 'My Tickets',
-    logout: 'Log out',
-    heroTagline: 'Kazakhstan · Cinema · Cultural Diplomacy',
-    heroTitle1: 'One Platform for',
-    heroTitle2: 'Film Festivals',
-    heroTitle3: 'of Kazakhstan',
-    heroDesc: 'Applications, live streams, AI-powered festival matching, film ratings, and creator support — all in one place.',
-    viewFestivals: 'View Festivals',
-    submitApplication: 'Submit Entry',
-    statFestivals: 'Festivals',
-    statBelieve: 'Believe cinema shapes national image',
-    statBoxOffice: 'KZT box office 2024',
-    statApplications: 'Applications submitted',
-    featuredFestivals: 'Featured Festivals',
-    featuredDesc: 'Flagship events of Kazakhstani cinema',
-    allFestivalsLink: 'All festivals',
-    footerDesc: 'The unified platform for Kazakhstan film festivals. Applications, streams, creator support.',
-    aboutProject: 'About',
-    archiveWinners: 'Archive',
-    aboutTeam: 'Team',
-    rights: 'All rights reserved.',
-    onlineTitle: 'Online Streams',
-    onlineDesc: 'Watch Kazakhstani cinema from anywhere in the world',
-    watchNow: 'Watch Now',
-    registerStream: 'Register',
-    watchArchive: 'Watch Archive',
-    subtitles: 'Subtitles',
-    subtitlesOff: 'Off',
-    watchAnywhere: 'Watch from anywhere',
-    onlineTicketDesc: 'Online ticket for just 500 ₸ — access to all festival streams',
-    buyOnlineTicket: 'Buy Online Ticket',
-    live: 'LIVE',
-    viewers: 'viewers',
-    views: 'views',
-    soon: 'Soon',
-    archiveBadge: 'Archive',
-    commentsTitle: 'Discussion',
-    commentsDesc: 'Share your thoughts about the stream',
-    commentPlaceholder: 'Write a comment...',
-    commentSend: 'Post',
-    loginToComment: 'Log in to leave a comment',
-    noComments: 'Be the first to comment',
-    uploadTitle: 'Upload Media File',
-    uploadDrag: 'Drag & drop a file or click to select',
-    uploadFormats: 'Supported: JPEG, PNG, MP4, MP3',
-    uploadMaxSize: 'Max file size: 100 MB',
-    uploading: 'Uploading...',
-    uploadSuccess: 'File uploaded!',
-    uploadError: 'Upload error',
-    teamTitle: 'About the Project',
-    teamDesc: 'KazFilmFest is an educational project created by a developer team to promote Kazakhstani cinema.',
-  },
-  kz: {
-    festivals: 'Фестивальдар',
-    allFestivals: 'Барлық фестивальдар',
-    map: 'Карта',
-    archive: 'Мұрағат',
-    schedule: 'Кесте',
-    films: 'Фильмдер',
-    allFilms: 'Барлық фильмдер',
-    kazFilms: 'Қазақ киносы',
-    participation: 'Қатысу',
-    apply: 'Өтінім беру',
-    onlineStreams: 'Онлайн-трансляциялар',
-    buyTicket: 'Билет сатып алу',
-    industry: 'Индустрия',
-    pitchWorkshops: 'Питчинг және воркшоп',
-    creators: 'Авторлар',
-    news: 'Жаңалықтар',
-    sponsors: 'Демеушілерге',
-    login: 'Кіру',
-    register: 'Тіркелу',
-    profile: 'Жеке кабинет',
-    myApplications: 'Өтінімдерім',
-    myTickets: 'Билеттерім',
-    logout: 'Шығу',
-    heroTagline: 'Қазақстан · Кино · Мәдени дипломатия',
-    heroTitle1: 'Қазақстанның',
-    heroTitle2: 'кинофестивальдарының',
-    heroTitle3: 'бірыңғай платформасы',
-    heroDesc: 'Қатысу, онлайн-трансляциялар, AI фестиваль таңдау, фильм рейтингтері және авторларды қолдау — барлығы бір жерде.',
-    viewFestivals: 'Фестивальдарды қарау',
-    submitApplication: 'Өтінім беру',
-    statFestivals: 'Фестиваль',
-    statBelieve: 'Кино елдің имиджін қалыптастырады деп санайды',
-    statBoxOffice: 'KZT бокс-офис 2024',
-    statApplications: 'Берілген өтінімдер',
-    featuredFestivals: 'Негізгі фестивальдар',
-    featuredDesc: 'Қазақстан киносының флагмандық іс-шаралары',
-    allFestivalsLink: 'Барлық фестивальдар',
-    footerDesc: 'Қазақстан кинофестивальдарының бірыңғай платформасы.',
-    aboutProject: 'Платформа туралы',
-    archiveWinners: 'Жеңімпаздар мұрағаты',
-    aboutTeam: 'Команда туралы',
-    rights: 'Барлық құқықтар қорғалған.',
-    onlineTitle: 'Онлайн-трансляциялар',
-    onlineDesc: 'Қазақстан киносын дүниенің кез келген нүктесінен қараңыз',
-    watchNow: 'Қазір қарау',
-    registerStream: 'Тіркелу',
-    watchArchive: 'Мұрағатты қарау',
-    subtitles: 'Субтитрлер',
-    subtitlesOff: 'Өшіру',
-    watchAnywhere: 'Кез келген жерден қараңыз',
-    onlineTicketDesc: 'Онлайн-билет тек 500 ₸ — барлық трансляцияларға қол жеткізу',
-    buyOnlineTicket: 'Онлайн-билет сатып алу',
-    live: 'ТІКЕЛЕЙ',
-    viewers: 'көрермен',
-    views: 'қаралым',
-    soon: 'Жақында',
-    archiveBadge: 'Мұрағат',
-    commentsTitle: 'Талқылау',
-    commentsDesc: 'Трансляция туралы пікіріңізді бөлісіңіз',
-    commentPlaceholder: 'Пікір жазыңыз...',
-    commentSend: 'Жіберу',
-    loginToComment: 'Пікір қалдыру үшін кіріңіз',
-    noComments: 'Бірінші болып пікір қалдырыңыз',
-    uploadTitle: 'Медиафайл жүктеу',
-    uploadDrag: 'Файлды сүйреп немесе басып таңдаңыз',
-    uploadFormats: 'Қолдау: JPEG, PNG, MP4, MP3',
-    uploadMaxSize: 'Максималды өлшем: 100 МБ',
-    uploading: 'Жүктелуде...',
-    uploadSuccess: 'Файл жүктелді!',
-    uploadError: 'Жүктеу қатесі',
-    teamTitle: 'Жоба туралы',
-    teamDesc: 'KazFilmFest — қазақстандық киноны насихаттауға арналған оқу жобасы.',
-  },
+  return (
+    <footer className="bg-dark text-white mt-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+
+          <div className="col-span-2 md:col-span-1">
+            <div className="flex items-center gap-2 font-display font-bold text-xl mb-3">
+              <span className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
+                <Film size={16} className="text-white" />
+              </span>
+              <span>Kaz<span className="text-brand-400">Film</span>Fest</span>
+            </div>
+            <p className="text-sm text-white/50 leading-relaxed">
+              {t('footerDesc')}
+            </p>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold mb-3 text-white/70 uppercase tracking-wider">
+              {t('festivals')}
+            </h4>
+            <ul className="space-y-2 text-sm text-white/50">
+              <li><Link href="/festivals" className="hover:text-white transition-colors">{t('allFestivals')}</Link></li>
+              <li><Link href="/map" className="hover:text-white transition-colors">{t('map')}</Link></li>
+              <li><Link href="/archive" className="hover:text-white transition-colors">{t('archiveWinners')}</Link></li>
+              <li><Link href="/schedule" className="hover:text-white transition-colors">{t('schedule')}</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold mb-3 text-white/70 uppercase tracking-wider">
+              {t('participation')}
+            </h4>
+            <ul className="space-y-2 text-sm text-white/50">
+              <li><Link href="/apply" className="hover:text-white transition-colors">{t('apply')}</Link></li>
+              <li><Link href="/tickets" className="hover:text-white transition-colors">{t('buyTicket')}</Link></li>
+              <li><Link href="/online" className="hover:text-white transition-colors">{t('onlineStreams')}</Link></li>
+              <li><Link href="/creators" className="hover:text-white transition-colors">{t('creators')}</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold mb-3 text-white/70 uppercase tracking-wider">
+              {t('aboutProject')}
+            </h4>
+            <ul className="space-y-2 text-sm text-white/50">
+              <li><Link href="/industry" className="hover:text-white transition-colors">{t('pitchWorkshops')}</Link></li>
+              <li><Link href="/sponsors" className="hover:text-white transition-colors">{t('sponsors')}</Link></li>
+              <li><Link href="/news" className="hover:text-white transition-colors">{t('news')}</Link></li>
+              <li><Link href="/auth/register" className="hover:text-white transition-colors">{t('register')}</Link></li>
+              <li><Link href="/team" className="hover:text-white transition-colors">{t('aboutTeam')}</Link></li>
+            </ul>
+          </div>
+
+        </div>
+        <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row justify-between items-center gap-3 text-xs text-white/30">
+          <p>© 2025 KazFilmFest. {t('rights')}</p>
+          <p>{t('heroTagline')}</p>
+        </div>
+      </div>
+    </footer>
+  )
 }
-
-export type TranslationKey = keyof typeof TRANSLATIONS['ru']
-
-interface LangContextType {
-  lang: Lang
-  setLang: (l: Lang) => void
-  t: (key: TranslationKey) => string
-}
-
-const LangContext = createContext<LangContextType>({
-  lang: 'ru',
-  setLang: () => {},
-  t: (key) => TRANSLATIONS.ru[key] ?? key,
-})
-
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('ru')
-  const t = (key: TranslationKey) => (TRANSLATIONS[lang] as any)[key] ?? (TRANSLATIONS.ru as any)[key] ?? key
-  return <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>
-}
-
-export const useLang = () => useContext(LangContext)
