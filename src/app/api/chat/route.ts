@@ -28,10 +28,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'API ключ не настроен.' }, { status: 200 })
     }
 
-    // Убираем начальное приветствие ассистента — Claude API требует первым user
     const apiMessages = messages.filter((m: any) => m.role === 'user' || m.role === 'assistant')
     const startIndex = apiMessages.findIndex((m: any) => m.role === 'user')
     const cleanMessages = startIndex >= 0 ? apiMessages.slice(startIndex) : apiMessages
+
+    console.log('Sending messages:', JSON.stringify(cleanMessages, null, 2))
 
     if (cleanMessages.length === 0) {
       return NextResponse.json({ message: 'Задайте вопрос.' }, { status: 200 })
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message })
 
   } catch (error: any) {
-    console.error('Chat API error:', error?.message, error?.status, error?.error)
+    console.error('Full error:', JSON.stringify(error, null, 2))
     return NextResponse.json(
       { message: 'Я помогаю с вопросами о кинофестивалях Казахстана. Уточните ваш вопрос или попробуйте позже.' },
       { status: 200 }
