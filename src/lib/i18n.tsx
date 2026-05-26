@@ -45,9 +45,12 @@ export const TRANSLATIONS = {
     allFestivalsLink: 'Все фестивали',
     footerDesc: 'Единая платформа кинофестивалей Казахстана. Участие, трансляции, поддержка авторов.',
     aboutProject: 'О платформе',
+    aboutPlatform: 'О платформе',
     archiveWinners: 'Архив победителей',
     aboutTeam: 'О команде',
     rights: 'Все права защищены.',
+    footerCopyright: '© 2025 KazFilmFest. Все права защищены.',
+    footerTagline: 'Казахстан · Кино · Культурная дипломатия',
     onlineTitle: 'Онлайн-трансляции',
     onlineDesc: 'Смотрите казахстанское кино из любой точки мира',
     watchNow: 'Смотреть сейчас',
@@ -119,9 +122,12 @@ export const TRANSLATIONS = {
     allFestivalsLink: 'All festivals',
     footerDesc: 'The unified platform for Kazakhstan film festivals. Applications, streams, creator support.',
     aboutProject: 'About',
+    aboutPlatform: 'About',
     archiveWinners: 'Archive',
     aboutTeam: 'Team',
     rights: 'All rights reserved.',
+    footerCopyright: '© 2025 KazFilmFest. All rights reserved.',
+    footerTagline: 'Kazakhstan · Cinema · Cultural Diplomacy',
     onlineTitle: 'Online Streams',
     onlineDesc: 'Watch Kazakhstani cinema from anywhere in the world',
     watchNow: 'Watch Now',
@@ -193,9 +199,12 @@ export const TRANSLATIONS = {
     allFestivalsLink: 'Барлық фестивальдар',
     footerDesc: 'Қазақстан кинофестивальдарының бірыңғай платформасы.',
     aboutProject: 'Платформа туралы',
+    aboutPlatform: 'Платформа туралы',
     archiveWinners: 'Жеңімпаздар мұрағаты',
     aboutTeam: 'Команда туралы',
     rights: 'Барлық құқықтар қорғалған.',
+    footerCopyright: '© 2025 KazFilmFest. Барлық құқықтар қорғалған.',
+    footerTagline: 'Қазақстан · Кино · Мәдени дипломатия',
     onlineTitle: 'Онлайн-трансляциялар',
     onlineDesc: 'Қазақстан киносын дүниенің кез келген нүктесінен қараңыз',
     watchNow: 'Қазір қарау',
@@ -250,5 +259,3 @@ export function LangProvider({ children }: { children: ReactNode }) {
 }
 
 export const useLang = () => useContext(LangContext)
-
-
