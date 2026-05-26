@@ -28,11 +28,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'API ключ не настроен.' }, { status: 200 })
     }
 
-    const apiMessages = messages.filter((m: any) => m.role === 'user' || m.role === 'assistant')
-    const startIndex = apiMessages.findIndex((m: any) => m.role === 'user')
-    const cleanMessages = startIndex >= 0 ? apiMessages.slice(startIndex) : apiMessages
+    // Убираем начальное приветствие ассистента
+    const cleanMessages = messages[0]?.role === 'assistant'
+      ? messages.slice(1)
+      : messages
 
-    console.log('Sending messages:', JSON.stringify(cleanMessages, null, 2))
+    console.log('Clean messages count:', cleanMessages.length)
+    console.log('First message:', JSON.stringify(cleanMessages[0]))
 
     if (cleanMessages.length === 0) {
       return NextResponse.json({ message: 'Задайте вопрос.' }, { status: 200 })
@@ -56,7 +58,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message })
 
   } catch (error: any) {
-    console.error('Full error:', JSON.stringify(error, null, 2))
+    console.error('Error message:', error?.message)
+    console.error('Error body:', JSON.stringify(error?.error))
     return NextResponse.json(
       { message: 'Я помогаю с вопросами о кинофестивалях Казахстана. Уточните ваш вопрос или попробуйте позже.' },
       { status: 200 }
