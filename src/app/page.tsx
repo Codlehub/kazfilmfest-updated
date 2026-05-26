@@ -164,12 +164,9 @@ export default async function HomePage() {
             <p className="text-white/50 mb-6">
               Опишите свой фильм — AI-ассистент найдёт подходящие фестивали и поможет составить заявку.
             </p>
-            <button
-              onClick={() => (window as any).__openChat?.()}
-              className="btn-primary"
-            >
+            <Link href="#" className="btn-primary"
               Спросить AI-ассистента <ArrowRight size={16} />
-            </button>
+            </Link>
           </div>
         </div>
       </section>
