@@ -20,14 +20,16 @@ export async function generateStaticParams() {
   return festivals.map(f => ({ slug: f.slug }))
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const festival = await prisma.festival.findUnique({ where: { slug: params.slug } }).catch(() => null)
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const festival = await prisma.festival.findUnique({ where: { slug } }).catch(() => null)
   return { title: festival ? `${festival.name} — KazFilmFest` : 'Фестиваль' }
 }
 
-export default async function FestivalPage({ params }: { params: { slug: string } }) {
+export default async function FestivalPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
   const festival = await prisma.festival.findUnique({
-    where: { slug: params.slug },
+    where: { slug },
     include: {
       schedule: { orderBy: { date: 'asc' } },
       jury: true,
