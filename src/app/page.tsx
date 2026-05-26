@@ -164,7 +164,7 @@ export default async function HomePage() {
             <p className="text-white/50 mb-6">
               Опишите свой фильм — AI-ассистент найдёт подходящие фестивали и поможет составить заявку.
             </p>
-            <Link href="#" className="btn-primary"
+            <Link href="#" className="btn-primary">
               Спросить AI-ассистента <ArrowRight size={16} />
             </Link>
           </div>
