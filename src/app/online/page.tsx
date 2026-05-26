@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Globe, Play, Subtitles, X } from 'lucide-react'
 import { Comments } from '@/components/ui/Comments'
 
-const SUBTITLES: Record<string, Record<string, string[]>> = {
+const SUBTITLES: Record<string, string[]> = {
   ru: [
     '00:00:00 --> 00:00:05',
     'Добро пожаловать на Astana Eco Film Festival',
