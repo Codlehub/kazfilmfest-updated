@@ -1,6 +1,7 @@
 'use client'
 // src/app/tickets/page.tsx
-import { useState, useEffect } from 'react'
+import { Suspense } from 'react'
+import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -22,7 +23,7 @@ const FESTIVALS = [
   { id: 'turan-film-festival', name: 'Turan Film Festival' },
 ]
 
-export default function TicketsPage() {
+function TicketsContent() {
   const { data: session } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -36,7 +37,6 @@ export default function TicketsPage() {
     if (!festivalSlug) { toast.error('Выберите фестиваль'); return }
     setPurchasing(true)
     try {
-      // Get festival id by slug
       const fRes = await fetch(`/api/festivals?slug=${festivalSlug}`)
       const fData = await fRes.json()
       const festival = fData.festivals?.[0]
@@ -87,7 +87,6 @@ export default function TicketsPage() {
       <p className="text-[var(--muted)] mb-8">Выберите тип аккредитации и получите QR-билет</p>
 
       <div className="space-y-6">
-        {/* Festival */}
         <div>
           <label className="block text-sm font-semibold mb-2">Фестиваль</label>
           <select value={festivalSlug} onChange={e => setFestivalSlug(e.target.value)} className="select-base">
@@ -96,7 +95,6 @@ export default function TicketsPage() {
           </select>
         </div>
 
-        {/* Ticket type */}
         <div>
           <label className="block text-sm font-semibold mb-3">Тип билета</label>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -138,5 +136,13 @@ export default function TicketsPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function TicketsPage() {
+  return (
+    <Suspense fallback={<div className="max-w-2xl mx-auto px-4 py-10 text-center text-[var(--muted)]">Загрузка...</div>}>
+      <TicketsContent />
+    </Suspense>
   )
 }
