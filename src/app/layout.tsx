@@ -1,0 +1,49 @@
+// src/app/layout.tsx
+import type { Metadata } from 'next'
+import { Playfair_Display, Inter } from 'next/font/google'
+import './globals.css'
+import { Providers } from './providers'
+import { Header } from '@/components/layout/Header'
+import { Footer } from '@/components/layout/Footer'
+import { ChatBot } from '@/components/chat/ChatBot'
+import { Toaster } from 'react-hot-toast'
+
+const playfair = Playfair_Display({
+  subsets: ['latin', 'cyrillic'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const inter = Inter({
+  subsets: ['latin', 'cyrillic'],
+  variable: '--font-body',
+  display: 'swap',
+})
+
+export const metadata: Metadata = {
+  title: 'KazFilmFest — Кинофестивали Казахстана',
+  description: 'Единая платформа кинофестивалей Казахстана. Участие, онлайн-трансляции, рейтинги фильмов, билеты.',
+  keywords: ['кино', 'фестиваль', 'Казахстан', 'Алматы', 'Астана', 'кинофестиваль'],
+  openGraph: {
+    title: 'KazFilmFest',
+    description: 'Единая платформа кинофестивалей Казахстана',
+    locale: 'ru_KZ',
+    type: 'website',
+  },
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ru" className={`${playfair.variable} ${inter.variable}`}>
+      <body className="font-body bg-surface text-dark antialiased">
+        <Providers>
+          <Header />
+          <main className="min-h-screen">{children}</main>
+          <Footer />
+          <ChatBot />
+          <Toaster position="bottom-left" toastOptions={{ duration: 4000 }} />
+        </Providers>
+      </body>
+    </html>
+  )
+}

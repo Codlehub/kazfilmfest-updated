@@ -1,0 +1,200 @@
+// src/app/festivals/[slug]/page.tsx
+import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { prisma } from '@/lib/prisma'
+import { formatDate, formatDateShort, daysUntil, MONTHS_RU } from '@/lib/utils'
+import { MapPin, Calendar, Globe, Clock, ArrowLeft, Users, Film, Star } from 'lucide-react'
+import { FavoriteButton } from './FavoriteButton'
+
+const TYPE_LABELS: Record<string, string> = {
+  INTERNATIONAL: 'Международный', NATIONAL: 'Национальный',
+  ECOLOGICAL: 'Экологический', YOUTH: 'Молодёжный', URBAN: 'Городской', ONLINE: 'Онлайн'
+}
+const TYPE_BADGE: Record<string, string> = {
+  INTERNATIONAL: 'badge-intl', ECOLOGICAL: 'badge-eco',
+  YOUTH: 'badge-youth', URBAN: 'badge-urban', ONLINE: 'badge-online',
+}
+
+export async function generateStaticParams() {
+  const festivals = await prisma.festival.findMany({ select: { slug: true } }).catch(() => [])
+  return festivals.map(f => ({ slug: f.slug }))
+}
+
+export async function generateMetadata({ params }: { params: { slug: string } }) {
+  const festival = await prisma.festival.findUnique({ where: { slug: params.slug } }).catch(() => null)
+  return { title: festival ? `${festival.name} — KazFilmFest` : 'Фестиваль' }
+}
+
+export default async function FestivalPage({ params }: { params: { slug: string } }) {
+  const festival = await prisma.festival.findUnique({
+    where: { slug: params.slug },
+    include: {
+      schedule: { orderBy: { date: 'asc' } },
+      jury: true,
+      films: { include: { film: true }, take: 6 },
+      _count: { select: { applications: true, favorites: true } },
+    },
+  }).catch(() => null)
+
+  if (!festival) notFound()
+
+  const daysLeft = festival.deadline ? daysUntil(festival.deadline) : null
+  const badge = TYPE_BADGE[festival.type] || 'badge'
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <Link href="/festivals" className="inline-flex items-center gap-2 text-sm text-[var(--muted)] hover:text-dark mb-6">
+        <ArrowLeft size={16} /> Все фестивали
+      </Link>
+
+      <div className="grid lg:grid-cols-3 gap-8">
+        {/* Main */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Header */}
+          <div>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <span className={badge}>{TYPE_LABELS[festival.type]}</span>
+              {festival.isFeatured && <span className="badge bg-brand-500 text-white">★ Главный</span>}
+              {festival.isOnline && <span className="badge-online">📡 Онлайн</span>}
+            </div>
+            <h1 className="font-display text-3xl md:text-4xl font-bold mb-3">{festival.name}</h1>
+            <p className="text-[var(--muted)] text-base leading-relaxed">{festival.description}</p>
+          </div>
+
+          {/* Schedule */}
+          {festival.schedule.length > 0 && (
+            <section>
+              <h2 className="font-display text-xl font-bold mb-4">Программа / Расписание</h2>
+              <div className="space-y-2">
+                {festival.schedule.map(item => (
+                  <div key={item.id} className="bg-white border border-[var(--border)] rounded-xl p-4 flex gap-4">
+                    <div className="text-center min-w-[48px]">
+                      <div className="font-bold text-brand-500 text-sm">{formatDateShort(item.date)}</div>
+                      <div className="text-xs text-[var(--muted)]">{item.time}</div>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-sm">{item.title}</div>
+                      {item.description && <div className="text-xs text-[var(--muted)] mt-0.5">{item.description}</div>}
+                      {item.venue && <div className="text-xs text-[var(--muted)] mt-0.5">📍 {item.venue}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Jury */}
+          {festival.jury.length > 0 && (
+            <section>
+              <h2 className="font-display text-xl font-bold mb-4">Жюри</h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {festival.jury.map(member => (
+                  <div key={member.id} className="bg-white border border-[var(--border)] rounded-xl p-4 flex gap-3">
+                    <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold shrink-0">
+                      {member.name.charAt(0)}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-sm">{member.name}</div>
+                      <div className="text-xs text-[var(--muted)]">{member.role}</div>
+                      {member.country && <div className="text-xs text-[var(--muted)]">🌍 {member.country}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Films in program */}
+          {festival.films.length > 0 && (
+            <section>
+              <h2 className="font-display text-xl font-bold mb-4">Фильмы в программе</h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {festival.films.map(ff => (
+                  <Link key={ff.id} href={`/films/${ff.filmId}`} className="bg-white border border-[var(--border)] rounded-xl p-4 hover:border-brand-200 transition-colors">
+                    <div className="font-semibold text-sm">{ff.film.title}</div>
+                    <div className="text-xs text-[var(--muted)]">{ff.film.director} · {ff.film.year}</div>
+                    {ff.isWinner && <div className="text-xs text-amber-600 font-semibold mt-1">🏆 {ff.award}</div>}
+                    {ff.section && <div className="text-xs mt-1"><span className="badge bg-surface border border-[var(--border)] text-[var(--muted)]">{ff.section}</span></div>}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-4">
+          {/* Info card */}
+          <div className="card p-5 sticky top-20">
+            <div className="space-y-3 mb-5">
+              <div className="flex items-center gap-2 text-sm">
+                <MapPin size={16} className="text-brand-500 shrink-0" />
+                <span className="text-[var(--muted)]">Город:</span>
+                <span className="font-medium">{festival.city}</span>
+              </div>
+              {festival.startDate && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Calendar size={16} className="text-brand-500 shrink-0" />
+                  <span className="text-[var(--muted)]">Даты:</span>
+                  <span className="font-medium">
+                    {formatDateShort(festival.startDate)}
+                    {festival.endDate && ` — ${formatDateShort(festival.endDate)}`}
+                  </span>
+                </div>
+              )}
+              {festival.isOnline && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Globe size={16} className="text-brand-500 shrink-0" />
+                  <span className="text-[var(--muted)]">Формат:</span>
+                  <span className="font-medium">Очно + Онлайн</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-sm">
+                <Users size={16} className="text-brand-500 shrink-0" />
+                <span className="text-[var(--muted)]">Заявок:</span>
+                <span className="font-medium">{festival._count.applications}</span>
+              </div>
+            </div>
+
+            {daysLeft !== null && daysLeft > 0 && (
+              <div className="bg-brand-50 border border-brand-200 rounded-xl p-3 mb-4 text-center">
+                <Clock size={14} className="text-brand-500 mx-auto mb-1" />
+                <div className="text-brand-700 font-bold text-lg">{daysLeft}</div>
+                <div className="text-brand-600 text-xs">дней до дедлайна заявок</div>
+                <div className="text-xs text-[var(--muted)] mt-1">{festival.deadline ? formatDate(festival.deadline) : ''}</div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Link href={`/apply?festival=${festival.slug}`} className="btn-primary w-full justify-center">
+                Подать заявку
+              </Link>
+              <Link href={`/tickets?festival=${festival.slug}`} className="btn-outline w-full justify-center">
+                Купить билет
+              </Link>
+              <FavoriteButton festivalId={festival.id} />
+            </div>
+
+            {festival.website && (
+              <a href={festival.website} target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-brand-500 hover:text-brand-700 mt-3">
+                Официальный сайт →
+              </a>
+            )}
+          </div>
+
+          {/* Genre tags */}
+          {festival.genre.length > 0 && (
+            <div className="card p-4">
+              <h3 className="text-sm font-semibold mb-2">Жанры</h3>
+              <div className="flex flex-wrap gap-2">
+                {festival.genre.map(g => (
+                  <span key={g} className="px-2.5 py-1 text-xs rounded-full bg-surface border border-[var(--border)] text-[var(--muted)]">{g}</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,294 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  password      String
+  role          UserRole      @default(USER)
+  avatar        String?
+  bio           String?
+  city          String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  applications  Application[]
+  favorites     Favorite[]
+  ratings       Rating[]
+  tickets       Ticket[]
+  notifications Notification[]
+  creatorProfile CreatorProfile?
+  accreditations Accreditation[]
+  comments       Comment[]
+}
+
+enum UserRole {
+  USER
+  PRESS
+  ORGANIZER
+  ADMIN
+}
+
+model Festival {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  nameKz       String?
+  description  String
+  city         String
+  lat          Float
+  lng          Float
+  month        Int
+  startDate    DateTime?
+  endDate      DateTime?
+  deadline     DateTime?
+  genre        String[]
+  type         FestivalType  @default(INTERNATIONAL)
+  coverImage   String?
+  isOnline     Boolean       @default(false)
+  isFeatured   Boolean       @default(false)
+  website      String?
+  applications Application[]
+  schedule     ScheduleItem[]
+  jury         JuryMember[]
+  films        FestivalFilm[]
+  favorites    Favorite[]
+  tickets      Ticket[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+enum FestivalType {
+  INTERNATIONAL
+  NATIONAL
+  ECOLOGICAL
+  YOUTH
+  URBAN
+  ONLINE
+}
+
+model ScheduleItem {
+  id          String   @id @default(cuid())
+  festivalId  String
+  festival    Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
+  date        DateTime
+  time        String
+  title       String
+  description String?
+  venue       String?
+  type        String?
+}
+
+model JuryMember {
+  id         String   @id @default(cuid())
+  festivalId String
+  festival   Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
+  name       String
+  role       String
+  country    String?
+  bio        String?
+  photo      String?
+}
+
+model Film {
+  id          String        @id @default(cuid())
+  title       String
+  titleKz     String?
+  director    String
+  year        Int
+  duration    Int?
+  genre       String[]
+  country     String[]
+  synopsis    String?
+  poster      String?
+  trailer     String?
+  awards      String[]
+  isKazakh    Boolean       @default(false)
+  festivals   FestivalFilm[]
+  ratings     Rating[]
+  createdAt   DateTime      @default(now())
+}
+
+model FestivalFilm {
+  id         String   @id @default(cuid())
+  festivalId String
+  festival   Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
+  filmId     String
+  film       Film     @relation(fields: [filmId], references: [id], onDelete: Cascade)
+  year       Int
+  isWinner   Boolean  @default(false)
+  award      String?
+  section    String?
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filmId    String
+  film      Film     @relation(fields: [filmId], references: [id], onDelete: Cascade)
+  score     Int
+  review    String?
+  createdAt DateTime @default(now())
+  @@unique([userId, filmId])
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  userId      String?
+  user        User?             @relation(fields: [userId], references: [id])
+  festivalId  String
+  festival    Festival          @relation(fields: [festivalId], references: [id])
+  type        ApplicationType
+  status      ApplicationStatus @default(PENDING)
+  name        String
+  email       String
+  phone       String?
+  filmTitle   String?
+  filmGenre   String?
+  filmDuration Int?
+  filmLink    String?
+  message     String?
+  metadata    Json?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+enum ApplicationType {
+  DIRECTOR
+  TEAM
+  AUDIENCE
+  ONLINE
+  PRESS
+  SPONSOR
+  CREATOR
+}
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWING
+  APPROVED
+  REJECTED
+}
+
+model Ticket {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  festivalId String
+  festival   Festival     @relation(fields: [festivalId], references: [id])
+  type       TicketType
+  price      Float
+  qrCode     String       @unique
+  isUsed     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+}
+
+enum TicketType {
+  STANDARD
+  VIP
+  PRESS
+  ONLINE
+  INDUSTRY
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  festivalId String
+  festival   Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  @@unique([userId, festivalId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+}
+
+enum NotificationType {
+  DEADLINE
+  APPLICATION_UPDATE
+  NEW_FESTIVAL
+  SYSTEM
+}
+
+model CreatorProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  speciality   String
+  level        String
+  needs        String[]
+  portfolio    String?
+  lookingFor   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Accreditation {
+  id         String            @id @default(cuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id])
+  level      AccreditationType
+  festivals  String[]
+  isApproved Boolean           @default(false)
+  notes      String?
+  createdAt  DateTime          @default(now())
+}
+
+enum AccreditationType {
+  PRESS
+  INDUSTRY
+  VIP
+  VOLUNTEER
+}
+
+model ArchiveEntry {
+  id         String   @id @default(cuid())
+  festivalId String
+  year       Int
+  winner     String
+  film       String
+  director   String
+  category   String
+  createdAt  DateTime @default(now())
+}
+
+model IndustryEvent {
+  id          String   @id @default(cuid())
+  type        String
+  title       String
+  description String?
+  date        DateTime
+  location    String?
+  isOnline    Boolean  @default(false)
+  link        String?
+  createdAt   DateTime @default(now())
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  streamId  String
+  text      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([streamId])
+}
