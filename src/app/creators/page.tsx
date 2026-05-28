@@ -1,20 +1,36 @@
-// src/app/creators/page.tsx
 import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
 
 export const metadata = { title: 'Авторы — KazFilmFest' }
 
 export default async function CreatorsPage() {
-  const profiles = await prisma.creatorProfile.findMany({
-    include: { user: { select: { name: true, city: true, bio: true } } },
-    orderBy: { createdAt: 'desc' },
+  const creators = await prisma.user.findMany({
+    where: { creatorProfile: { isNot: null } },
+    include: { creatorProfile: true },
+    take: 20,
   }).catch(() => [])
 
+  const mapped = creators.map(u => ({
+    id: u.id,
+    name: u.name,
+    city: u.city,
+    bio: u.bio,
+    avatar: u.name?.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0,2),
+    speciality: u.creatorProfile?.speciality || 'Кино',
+    level: u.creatorProfile?.level || 'Профессионал',
+    needs: u.creatorProfile?.needs || [],
+    portfolio: u.creatorProfile?.portfolio,
+    lookingFor: u.creatorProfile?.lookingFor,
+    films: [],
+  }))
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="section-title mb-2">Авторы кино</h1>
-      <p className="text-[var(--muted)] mb-8">Независимые кинематографисты Казахстана</p>
-      <CreatorsClient profiles={profiles} />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <div className="mb-8">
+        <h1 className="section-title mb-2">Авторы</h1>
+        <p className="text-[var(--muted)]">Режиссёры, сценаристы и аниматоры Казахстана</p>
+      </div>
+      <CreatorsClient creators={mapped}/>
     </div>
   )
 }
