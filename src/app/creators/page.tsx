@@ -5,9 +5,9 @@ export const metadata = { title: 'Авторы — KazFilmFest' }
 
 export default async function CreatorsPage() {
   const creators = await prisma.user.findMany({
-    where: { creatorProfile: { isNot: null } },
     include: { creatorProfile: true },
-    take: 20,
+    orderBy: { createdAt: 'desc' },
+    take: 50,
   }).catch(() => [])
 
   const mapped = creators.map(u => ({
@@ -15,9 +15,9 @@ export default async function CreatorsPage() {
     name: u.name,
     city: u.city,
     bio: u.bio,
-    avatar: u.name?.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0,2),
+    avatar: u.name?.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2),
     speciality: u.creatorProfile?.speciality || 'Кино',
-    level: u.creatorProfile?.level || 'Профессионал',
+    level: u.creatorProfile?.level || 'Новичок',
     needs: u.creatorProfile?.needs || [],
     portfolio: u.creatorProfile?.portfolio,
     lookingFor: u.creatorProfile?.lookingFor,
