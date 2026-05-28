@@ -90,6 +90,7 @@ export async function GET(req: NextRequest) {
   const applications = await prisma.application.findMany({
     where: { userId },
     include: { festival: { select: { name: true, city: true, slug: true } } },
+    // metadata включается автоматически через include
     orderBy: { createdAt: 'desc' },
   })
 
