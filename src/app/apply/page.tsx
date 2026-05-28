@@ -1,5 +1,5 @@
 'use client'
-import { FileUploader } from '@/components/ui/FileUploader'
+import { FileUploader, UploadedFile } from '@/components/ui/FileUploader'
 // src/app/apply/page.tsx
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
@@ -22,6 +22,7 @@ export default function ApplyPage() {
   const [submitted, setSubmitted] = useState<string | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiPitch, setAiPitch] = useState('')
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
   const [form, setForm] = useState({
     name: session?.user?.name || '',
     email: session?.user?.email || '',
@@ -79,7 +80,11 @@ export default function ApplyPage() {
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, type: tab.toUpperCase() }),
+        body: JSON.stringify({
+          ...form,
+          type: tab.toUpperCase(),
+          fileUrls: uploadedFiles.map(f => f.url),  // ← URLs из Supabase Storage
+        }),
       })
       const data = await res.json()
       if (res.ok) {
@@ -241,7 +246,10 @@ export default function ApplyPage() {
         {/* Медиафайлы */}
         <div className="space-y-2">
           <label className="text-sm font-medium">Медиафайлы (постер, трейлер, пресс-кит)</label>
-          <FileUploader label="" />
+          <FileUploader label="" onFilesChange={setUploadedFiles} />
+          {uploadedFiles.length > 0 && (
+            <p className="text-xs text-emerald-600">✓ {uploadedFiles.length} файл(ов) загружено в облако</p>
+          )}
         </div>
 
         <button onClick={submit} disabled={submitting} className="btn-primary w-full justify-center text-base py-3">
