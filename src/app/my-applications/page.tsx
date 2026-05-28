@@ -1,8 +1,12 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Film, Calendar, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Upload, Play, FileAudio, X } from 'lucide-react'
+import { Film, Calendar, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Upload, Play, FileAudio, Image, X } from 'lucide-react'
 import toast from 'react-hot-toast'
+
+const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
+const BUCKET = 'applications'
 
 const STATUS_MAP: Record<string, { label: string; cls: string; desc: string }> = {
   PENDING:   { label: 'На рассмотрении', cls: 'status-pending',  desc: 'Ваша заявка получена и ожидает проверки' },
@@ -16,7 +20,7 @@ const TYPE_MAP: Record<string, string> = {
   ONLINE: '📡 Онлайн', PRESS: '✍️ Пресса', SPONSOR: '🤝 Спонсор', CREATOR: '🌟 Автор',
 }
 
-interface AppFile { name: string; url: string; type: 'video' | 'audio' | 'other' }
+interface AppFile { name: string; url: string; type: 'video' | 'audio' | 'image' | 'other' }
 interface Application {
   id: string
   festivalId: string
@@ -31,7 +35,39 @@ interface Application {
   filmLink?: string
   message?: string
   createdAt: string
-  files?: AppFile[]
+  metadata?: { fileUrls?: string[]; publication?: string; country?: string; timezone?: string }
+}
+
+function urlToAppFile(url: string): AppFile {
+  const name = decodeURIComponent(url.split('/').pop() || 'файл').replace(/^\d+_[a-z0-9]+\./, 'файл.')
+  const ext = url.split('.').pop()?.toLowerCase() || ''
+  const type = ['mp4', 'mov', 'webm', 'avi'].includes(ext) ? 'video'
+    : ['mp3', 'wav', 'ogg', 'aac'].includes(ext) ? 'audio'
+    : ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext) ? 'image'
+    : 'other'
+  return { name, url, type }
+}
+
+async function uploadToSupabase(file: File): Promise<string> {
+  const ext = file.name.split('.').pop()
+  const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+  const res = await fetch(
+    `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': file.type,
+        'x-upsert': 'false',
+      },
+      body: file,
+    }
+  )
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || `Ошибка загрузки: ${res.status}`)
+  }
+  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
 }
 
 function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void }) {
@@ -40,22 +76,38 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
     <div className="border border-[var(--border)] rounded-xl p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          {file.type === 'video' ? <Play size={14} className="text-brand-500 shrink-0"/> : <FileAudio size={14} className="text-emerald-500 shrink-0"/>}
+          {file.type === 'video'
+            ? <Play size={14} className="text-brand-500 shrink-0"/>
+            : file.type === 'audio'
+            ? <FileAudio size={14} className="text-emerald-500 shrink-0"/>
+            : <Image size={14} className="text-blue-500 shrink-0"/>}
           <span className="text-sm truncate">{file.name}</span>
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 items-center">
           <button onClick={() => setOpen(!open)} className="text-xs text-brand-600 hover:underline">
             {open ? 'Скрыть' : 'Открыть'}
           </button>
-          {onRemove && <button onClick={onRemove} className="p-1 text-red-400 hover:text-red-600"><X size={12}/></button>}
+          <a href={file.url} target="_blank" rel="noopener noreferrer"
+            className="text-xs text-[var(--muted)] hover:text-brand-600 px-1">↗</a>
+          {onRemove && (
+            <button onClick={onRemove} className="p-1 text-red-400 hover:text-red-600">
+              <X size={12}/>
+            </button>
+          )}
         </div>
       </div>
       {open && (
         <div className="mt-3">
           {file.type === 'video' ? (
             <video controls className="w-full rounded-lg max-h-64" src={file.url}/>
-          ) : (
+          ) : file.type === 'audio' ? (
             <audio controls className="w-full" src={file.url}/>
+          ) : file.type === 'image' ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={file.url} alt={file.name} className="w-full rounded-lg max-h-64 object-contain"/>
+          ) : (
+            <a href={file.url} target="_blank" rel="noopener noreferrer"
+              className="text-sm text-brand-600 hover:underline">Открыть файл ↗</a>
           )}
         </div>
       )}
@@ -65,27 +117,33 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
 
 function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false)
-  const [files, setFiles] = useState<AppFile[]>(app.files || [])
+  const [files, setFiles] = useState<AppFile[]>(
+    (app.metadata?.fileUrls || []).map(urlToAppFile)
+  )
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const st = STATUS_MAP[app.status]
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    // Создаём локальный URL для предпросмотра
-    const url = URL.createObjectURL(file)
-    const type = file.type.startsWith('video') ? 'video' : file.type.startsWith('audio') ? 'audio' : 'other'
-    setTimeout(() => {
-      setFiles(prev => [...prev, { name: file.name, url, type }])
+    try {
+      const url = await uploadToSupabase(file)
+      const appFile = urlToAppFile(url)
+      appFile.name = file.name
+      setFiles(prev => [...prev, appFile])
+      toast.success('Файл загружен в облако')
+    } catch (err: any) {
+      toast.error(err.message || 'Ошибка загрузки')
+    } finally {
       setUploading(false)
-      toast.success('Файл прикреплён')
-    }, 500)
+      e.target.value = ''
+    }
   }
 
   return (
-    <div className={`card p-5 animate-fadeInUp`}>
+    <div className="card p-5 animate-fadeInUp">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -120,7 +178,6 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
 
       {expanded && (
         <div className="mt-4 pt-4 border-t border-[var(--border)] space-y-3">
-          {/* Детали заявки */}
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <p className="text-xs text-[var(--muted)] mb-0.5">ID заявки</p>
@@ -165,18 +222,31 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
           <div>
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs text-[var(--muted)] font-medium">Прикреплённые файлы</p>
-              <button onClick={() => fileRef.current?.click()}
-                className="text-xs text-brand-600 flex items-center gap-1 hover:underline" disabled={uploading}>
+              <button
+                onClick={() => fileRef.current?.click()}
+                className="text-xs text-brand-600 flex items-center gap-1 hover:underline"
+                disabled={uploading}
+              >
                 <Upload size={11}/> {uploading ? 'Загрузка...' : 'Добавить файл'}
               </button>
-              <input ref={fileRef} type="file" accept="video/*,audio/*" className="hidden" onChange={handleFileUpload}/>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="video/*,audio/*,image/*"
+                className="hidden"
+                onChange={handleFileUpload}
+              />
             </div>
             {files.length === 0 ? (
               <p className="text-xs text-[var(--muted)] italic">Нет прикреплённых файлов</p>
             ) : (
               <div className="space-y-2">
                 {files.map((f, i) => (
-                  <FilePreview key={i} file={f} onRemove={() => setFiles(prev => prev.filter((_, j) => j !== i))}/>
+                  <FilePreview
+                    key={i}
+                    file={f}
+                    onRemove={() => setFiles(prev => prev.filter((_, j) => j !== i))}
+                  />
                 ))}
               </div>
             )}
@@ -216,7 +286,6 @@ export default function MyApplicationsPage() {
         toast.error('Ошибка')
       }
     } catch {
-      // Если DELETE не реализован — просто убираем из UI
       setApps(prev => prev.filter(a => a.id !== id))
       toast('Заявка отозвана')
     }
