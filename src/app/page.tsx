@@ -136,7 +136,7 @@ export default async function HomePage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {festivals.map((f, i) => (
               <div key={f.id} className={`animate-fadeInUp stagger-${Math.min(i+1,6)}`}>
-                <FestivalCard festival={f} applicationsCount={f._count.applications} favoritesCount={f._count.favorites}/>
+                <FestivalCard festival={f} />
               </div>
             ))}
           </div>
