@@ -38,14 +38,14 @@ function FileIcon({ type }: { type: string }) {
   return <Icon size={20} className="text-brand-500" />
 }
 
-async function uploadToSupabase(file: File, onProgress: (p: number) => void): Promise<string> {
+async function uploadToSupabase(file: File, onProgress: (val: number | ((p: number) => number)) => void): Promise<string> {
   const ext = file.name.split('.').pop()
   const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
 
   // Supabase Storage REST API не поддерживает progress через fetch,
   // поэтому симулируем прогресс до 90%, а 100% — после успеха
   const progressInterval = setInterval(() => {
-    onProgress(p => Math.min(p + Math.random() * 15, 90))
+    onProgress((p: number) => Math.min(p + Math.random() * 15, 90))
   }, 200)
 
   try {
@@ -69,7 +69,7 @@ async function uploadToSupabase(file: File, onProgress: (p: number) => void): Pr
       throw new Error(err.message || `Ошибка загрузки: ${res.status}`)
     }
 
-    onProgress(() => 100)
+    onProgress(100)
 
     // Возвращаем публичный URL файла
     return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
@@ -111,7 +111,7 @@ export function FileUploader({
     setProgress(0)
 
     try {
-      const url = await uploadToSupabase(file, setProgress as any)
+      const url = await uploadToSupabase(file, setProgress)
       const newFile = { name: file.name, size: file.size, type: file.type, url }
       setFiles(prev => {
         const updated = [...prev, newFile]
