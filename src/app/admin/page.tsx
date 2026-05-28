@@ -1,60 +1,114 @@
 'use client'
-import { useState } from 'react'
-import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Eye, Trash2, Plus, Settings } from 'lucide-react'
-import { useLang } from '@/lib/i18n'
+import { useState, useEffect, useCallback } from 'react'
+import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
-
-const STATS = [
-  { label: 'Пользователей', value: '1 248', icon: Users, change: '+12%', color: 'text-blue-600 bg-blue-100' },
-  { label: 'Фестивалей', value: '5', icon: Calendar, change: '+1', color: 'text-emerald-600 bg-emerald-100' },
-  { label: 'Заявок', value: '347', icon: Film, change: '+34%', color: 'text-amber-600 bg-amber-100' },
-  { label: 'Активных билетов', value: '892', icon: BarChart2, change: '+8%', color: 'text-violet-600 bg-violet-100' },
-]
-
-const MOCK_APPLICATIONS = [
-  { id: 'a1', name: 'Асель Нуркенова', email: 'asel@mail.com', festival: 'Евразия IFF', film: 'Балхаш', status: 'PENDING', type: 'DIRECTOR', date: '2025-04-02' },
-  { id: 'a2', name: 'Бауыржан Шакенов', email: 'baurzhan@cinema.kz', festival: 'Astana IFF', film: 'Степь зовёт', status: 'REVIEWING', type: 'DIRECTOR', date: '2025-04-01' },
-  { id: 'a3', name: 'Дина Смаилова', email: 'dina@film.kz', festival: 'Almaty FF', film: null, status: 'APPROVED', type: 'AUDIENCE', date: '2025-03-28' },
-  { id: 'a4', name: 'Марат Ахметов', email: 'marat@kz.com', festival: 'Turan FF', film: 'Ночи Алматы', status: 'REJECTED', type: 'DIRECTOR', date: '2025-03-25' },
-]
-
-const MOCK_USERS = [
-  { id: 'u1', name: 'Айгерим Сейткали', email: 'user@kazfilmfest.kz', role: 'USER', city: 'Алматы', createdAt: '2025-03-01' },
-  { id: 'u2', name: 'Асель Нуркенова', email: 'director@kazfilmfest.kz', role: 'USER', city: 'Алматы', createdAt: '2025-02-15' },
-  { id: 'u3', name: 'Администратор', email: 'admin@kazfilmfest.kz', role: 'ADMIN', city: 'Астана', createdAt: '2024-01-01' },
-]
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   PENDING:   { label: 'Ожидает',   cls: 'status-pending' },
   REVIEWING: { label: 'Проверка',  cls: 'status-review' },
-  APPROVED:  { label: 'Одобрена', cls: 'status-approved' },
+  APPROVED:  { label: 'Одобрена',  cls: 'status-approved' },
   REJECTED:  { label: 'Отклонена', cls: 'status-rejected' },
 }
 
 type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications'
 
 export default function AdminPage() {
-  const { t } = useLang()
   const [tab, setTab] = useState<Tab>('stats')
-  const [apps, setApps] = useState(MOCK_APPLICATIONS)
-  const [users, setUsers] = useState(MOCK_USERS)
+  const [loading, setLoading] = useState(false)
+  const [stats, setStats] = useState<any>(null)
+  const [apps, setApps] = useState<any[]>([])
+  const [users, setUsers] = useState<any[]>([])
+  const [festivals, setFestivals] = useState<any[]>([])
+  const [notifTitle, setNotifTitle] = useState('')
   const [notifText, setNotifText] = useState('')
+  const [sending, setSending] = useState(false)
 
-  const updateStatus = (id: string, status: string) => {
-    setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a))
-    toast.success(`Статус обновлён → ${STATUS_MAP[status]?.label}`)
+  const fetchStats = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/admin/stats')
+      setStats(await res.json())
+    } catch { toast.error('Ошибка загрузки статистики') }
+    setLoading(false)
+  }, [])
+
+  const fetchApps = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/admin/applications')
+      setApps(await res.json())
+    } catch { toast.error('Ошибка загрузки заявок') }
+    setLoading(false)
+  }, [])
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/admin/users')
+      setUsers(await res.json())
+    } catch { toast.error('Ошибка загрузки пользователей') }
+    setLoading(false)
+  }, [])
+
+  const fetchFestivals = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/festivals')
+      const data = await res.json()
+      setFestivals(data.festivals || data)
+    } catch { toast.error('Ошибка загрузки фестивалей') }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    if (tab === 'stats') fetchStats()
+    if (tab === 'applications') fetchApps()
+    if (tab === 'users') fetchUsers()
+    if (tab === 'festivals') fetchFestivals()
+  }, [tab])
+
+  const updateStatus = async (id: string, status: string) => {
+    try {
+      const res = await fetch('/api/admin/applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      })
+      if (!res.ok) throw new Error()
+      setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a))
+      toast.success(`Статус обновлён → ${STATUS_MAP[status]?.label}`)
+    } catch { toast.error('Ошибка обновления') }
   }
 
-  const deleteUser = (id: string) => {
+  const deleteUser = async (id: string) => {
     if (!confirm('Удалить пользователя?')) return
-    setUsers(prev => prev.filter(u => u.id !== id))
-    toast('Пользователь удалён')
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      if (!res.ok) throw new Error()
+      setUsers(prev => prev.filter(u => u.id !== id))
+      toast.success('Пользователь удалён')
+    } catch { toast.error('Ошибка удаления') }
   }
 
-  const sendNotif = () => {
+  const sendNotif = async () => {
     if (!notifText.trim()) return
-    toast.success('Уведомление отправлено всем пользователям')
-    setNotifText('')
+    setSending(true)
+    try {
+      const res = await fetch('/api/admin/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: notifTitle || 'Системное уведомление', message: notifText }),
+      })
+      const data = await res.json()
+      toast.success(`Уведомление отправлено ${data.sent} пользователям`)
+      setNotifTitle('')
+      setNotifText('')
+    } catch { toast.error('Ошибка отправки') }
+    setSending(false)
   }
 
   const TABS = [
@@ -72,9 +126,10 @@ export default function AdminPage() {
           <Settings size={18} className="text-white"/>
         </div>
         <div>
-          <h1 className="section-title">{t('adminTitle')}</h1>
+          <h1 className="section-title">Панель администратора</h1>
           <p className="text-xs text-[var(--muted)]">Только для администраторов</p>
         </div>
+        {loading && <RefreshCw size={16} className="ml-auto animate-spin text-[var(--muted)]"/>}
       </div>
 
       <div className="flex gap-2 flex-wrap mb-8 animate-fadeInUp stagger-1">
@@ -90,7 +145,12 @@ export default function AdminPage() {
       {tab === 'stats' && (
         <div className="animate-fadeIn">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {STATS.map((s, i) => {
+            {[
+              { label: 'Пользователей', value: stats?.users ?? '—', icon: Users, color: 'text-blue-600 bg-blue-100' },
+              { label: 'Фестивалей', value: stats?.festivals ?? '—', icon: Calendar, color: 'text-emerald-600 bg-emerald-100' },
+              { label: 'Заявок', value: stats?.applications ?? '—', icon: Film, color: 'text-amber-600 bg-amber-100' },
+              { label: 'Билетов', value: stats?.tickets ?? '—', icon: BarChart2, color: 'text-violet-600 bg-violet-100' },
+            ].map((s, i) => {
               const Icon = s.icon
               return (
                 <div key={s.label} className={`card p-5 animate-fadeInUp stagger-${i+1}`}>
@@ -99,37 +159,24 @@ export default function AdminPage() {
                   </div>
                   <div className="font-display text-2xl font-bold">{s.value}</div>
                   <div className="text-xs text-[var(--muted)]">{s.label}</div>
-                  <div className="text-xs text-emerald-600 font-medium mt-1">{s.change}</div>
                 </div>
               )
             })}
           </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="card p-5">
-              <h3 className="font-display font-bold mb-4">Последние заявки</h3>
-              {MOCK_APPLICATIONS.slice(0,3).map(a => (
-                <div key={a.id} className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-0">
-                  <div>
-                    <p className="text-sm font-medium">{a.name}</p>
-                    <p className="text-xs text-[var(--muted)]">{a.festival}</p>
-                  </div>
-                  <span className={STATUS_MAP[a.status].cls}>{STATUS_MAP[a.status].label}</span>
+          <div className="card p-5">
+            <h3 className="font-display font-bold mb-4">Последние заявки</h3>
+            {stats?.recentApplications?.length === 0 && (
+              <p className="text-sm text-[var(--muted)]">Заявок пока нет</p>
+            )}
+            {stats?.recentApplications?.map((a: any) => (
+              <div key={a.id} className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-0">
+                <div>
+                  <p className="text-sm font-medium">{a.user?.name || a.name}</p>
+                  <p className="text-xs text-[var(--muted)]">{a.festival?.name}</p>
                 </div>
-              ))}
-            </div>
-            <div className="card p-5">
-              <h3 className="font-display font-bold mb-4">Активность по месяцам</h3>
-              {['Январь','Февраль','Март','Апрель','Май'].map((m, i) => (
-                <div key={m} className="flex items-center gap-3 mb-2">
-                  <span className="text-xs text-[var(--muted)] w-16">{m}</span>
-                  <div className="flex-1 bg-[var(--surface)] rounded-full h-2">
-                    <div className="bg-brand-500 h-2 rounded-full transition-all duration-700"
-                      style={{width: `${[20,35,55,80,65][i]}%`}}/>
-                  </div>
-                  <span className="text-xs font-mono w-8">{[24,42,68,97,78][i]}</span>
-                </div>
-              ))}
-            </div>
+                <span className={STATUS_MAP[a.status]?.cls}>{STATUS_MAP[a.status]?.label}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -137,6 +184,7 @@ export default function AdminPage() {
       {/* Applications */}
       {tab === 'applications' && (
         <div className="animate-fadeIn">
+          {apps.length === 0 && !loading && <p className="text-[var(--muted)] text-sm">Заявок пока нет</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -153,13 +201,13 @@ export default function AdminPage() {
                 {apps.map(a => (
                   <tr key={a.id} className="border-b border-[var(--border)] hover:bg-[var(--surface)] transition-colors">
                     <td className="py-3 pr-4">
-                      <p className="font-medium">{a.name}</p>
-                      <p className="text-xs text-[var(--muted)]">{a.email}</p>
+                      <p className="font-medium">{a.user?.name || a.name}</p>
+                      <p className="text-xs text-[var(--muted)]">{a.user?.email || a.email}</p>
                     </td>
-                    <td className="py-3 pr-4 text-[var(--muted)]">{a.festival}</td>
-                    <td className="py-3 pr-4 text-[var(--muted)]">{a.film || '—'}</td>
-                    <td className="py-3 pr-4"><span className={STATUS_MAP[a.status].cls}>{STATUS_MAP[a.status].label}</span></td>
-                    <td className="py-3 pr-4 text-xs text-[var(--muted)]">{a.date}</td>
+                    <td className="py-3 pr-4 text-[var(--muted)]">{a.festival?.name}</td>
+                    <td className="py-3 pr-4 text-[var(--muted)]">{a.filmTitle || '—'}</td>
+                    <td className="py-3 pr-4"><span className={STATUS_MAP[a.status]?.cls}>{STATUS_MAP[a.status]?.label}</span></td>
+                    <td className="py-3 pr-4 text-xs text-[var(--muted)]">{new Date(a.createdAt).toLocaleDateString('ru')}</td>
                     <td className="py-3">
                       <div className="flex items-center gap-1">
                         {a.status !== 'APPROVED' && (
@@ -187,9 +235,7 @@ export default function AdminPage() {
       {/* Users */}
       {tab === 'users' && (
         <div className="animate-fadeIn">
-          <div className="flex justify-end mb-4">
-            <button className="btn-primary text-sm"><Plus size={14}/>Добавить пользователя</button>
-          </div>
+          {users.length === 0 && !loading && <p className="text-[var(--muted)] text-sm">Пользователей нет</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -197,6 +243,7 @@ export default function AdminPage() {
                   <th className="pb-3 pr-4">Пользователь</th>
                   <th className="pb-3 pr-4">Роль</th>
                   <th className="pb-3 pr-4">Город</th>
+                  <th className="pb-3 pr-4">Заявок</th>
                   <th className="pb-3 pr-4">Дата регистрации</th>
                   <th className="pb-3">Действия</th>
                 </tr>
@@ -211,20 +258,16 @@ export default function AdminPage() {
                     <td className="py-3 pr-4">
                       <span className={`badge ${u.role === 'ADMIN' ? 'bg-dark text-white' : 'bg-gray-100 text-gray-700'}`}>{u.role}</span>
                     </td>
-                    <td className="py-3 pr-4 text-[var(--muted)]">{u.city}</td>
-                    <td className="py-3 pr-4 text-xs text-[var(--muted)]">{u.createdAt}</td>
+                    <td className="py-3 pr-4 text-[var(--muted)]">{u.city || '—'}</td>
+                    <td className="py-3 pr-4 text-[var(--muted)]">{u._count?.applications ?? 0}</td>
+                    <td className="py-3 pr-4 text-xs text-[var(--muted)]">{new Date(u.createdAt).toLocaleDateString('ru')}</td>
                     <td className="py-3">
-                      <div className="flex gap-1">
-                        <button className="p-1.5 rounded-lg text-[var(--muted)] hover:text-dark hover:bg-[var(--surface)] transition-colors">
-                          <Eye size={14}/>
+                      {u.role !== 'ADMIN' && (
+                        <button onClick={() => deleteUser(u.id)}
+                          className="p-1.5 rounded-lg text-[var(--muted)] hover:text-red-500 hover:bg-red-50 transition-colors">
+                          <Trash2 size={14}/>
                         </button>
-                        {u.role !== 'ADMIN' && (
-                          <button onClick={() => deleteUser(u.id)}
-                            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-red-500 hover:bg-red-50 transition-colors">
-                            <Trash2 size={14}/>
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -237,18 +280,12 @@ export default function AdminPage() {
       {/* Festivals */}
       {tab === 'festivals' && (
         <div className="animate-fadeIn">
-          <div className="flex justify-end mb-4">
-            <button className="btn-primary text-sm"><Plus size={14}/>Добавить фестиваль</button>
-          </div>
-          {['Евразия IFF','Astana IFF','Astana Eco Film','Turan Film Festival','Almaty Film Festival'].map((name, i) => (
-            <div key={name} className={`card p-4 mb-3 flex items-center justify-between animate-fadeInUp stagger-${i+1}`}>
+          {festivals.length === 0 && !loading && <p className="text-[var(--muted)] text-sm">Фестивалей нет</p>}
+          {festivals.map((f: any, i: number) => (
+            <div key={f.id} className={`card p-4 mb-3 flex items-center justify-between animate-fadeInUp stagger-${Math.min(i+1,6)}`}>
               <div>
-                <p className="font-medium">{name}</p>
-                <p className="text-xs text-[var(--muted)]">Активен · {['Алматы','Астана','Астана','Алматы','Алматы'][i]}</p>
-              </div>
-              <div className="flex gap-2">
-                <button className="btn-outline text-xs py-1.5 px-3" onClick={() => toast('Редактирование фестиваля')}>Редактировать</button>
-                <button className="text-xs text-red-500 hover:underline" onClick={() => toast('Удаление недоступно в демо')}>Удалить</button>
+                <p className="font-medium">{f.name}</p>
+                <p className="text-xs text-[var(--muted)]">Активен · {f.city}</p>
               </div>
             </div>
           ))}
@@ -259,13 +296,25 @@ export default function AdminPage() {
       {tab === 'notifications' && (
         <div className="animate-fadeIn max-w-lg">
           <h3 className="font-display font-bold mb-4">Отправить уведомление всем</h3>
-          <textarea value={notifText} onChange={e => setNotifText(e.target.value)}
-            placeholder="Текст уведомления..." rows={4}
-            className="input-base resize-none mb-3"/>
-          <button onClick={sendNotif} disabled={!notifText.trim()} className="btn-primary">
-            <Bell size={14}/> Отправить всем пользователям
+          <input
+            value={notifTitle}
+            onChange={e => setNotifTitle(e.target.value)}
+            placeholder="Заголовок уведомления..."
+            className="input-base mb-3"
+          />
+          <textarea
+            value={notifText}
+            onChange={e => setNotifText(e.target.value)}
+            placeholder="Текст уведомления..."
+            rows={4}
+            className="input-base resize-none mb-3"
+          />
+          <button onClick={sendNotif} disabled={!notifText.trim() || sending} className="btn-primary">
+            <Bell size={14}/> {sending ? 'Отправка...' : 'Отправить всем пользователям'}
           </button>
-          <p className="text-xs text-[var(--muted)] mt-2">Уведомление получат все {MOCK_USERS.length} зарегистрированных пользователя</p>
+          <p className="text-xs text-[var(--muted)] mt-2">
+            Уведомление получат все {users.length || '...'} зарегистрированных пользователей
+          </p>
         </div>
       )}
     </div>
