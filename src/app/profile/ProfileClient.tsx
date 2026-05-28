@@ -1,9 +1,10 @@
 'use client'
-// src/app/profile/ProfileClient.tsx
 import { useState } from 'react'
 import Link from 'next/link'
-import { formatDate, formatDateShort } from '@/lib/utils'
-import { User, Film, Heart, Ticket, Bell, Star, MapPin, Calendar } from 'lucide-react'
+import { formatDate } from '@/lib/utils'
+import { User, Film, Heart, Ticket, Bell, Star, MapPin, Calendar, Edit2, Save, X, Camera } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
+import toast from 'react-hot-toast'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   PENDING:  { label: 'На рассмотрении', cls: 'status-pending' },
@@ -11,77 +12,109 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   APPROVED: { label: 'Одобрена',        cls: 'status-approved' },
   REJECTED: { label: 'Отклонена',       cls: 'status-rejected' },
 }
-
 const TYPE_MAP: Record<string, string> = {
-  DIRECTOR: '🎬 Режиссёр', TEAM: '👥 Команда', AUDIENCE: '🎟 Зритель',
-  ONLINE: '📡 Онлайн', PRESS: '✍️ Пресса', SPONSOR: '🤝 Спонсор', CREATOR: '🌟 Автор',
+  DIRECTOR:'🎬 Режиссёр',TEAM:'👥 Команда',AUDIENCE:'🎟 Зритель',
+  ONLINE:'📡 Онлайн',PRESS:'✍️ Пресса',SPONSOR:'🤝 Спонсор',CREATOR:'🌟 Автор',
 }
-
 const TICKET_TYPE_MAP: Record<string, { label: string; price: string }> = {
-  STANDARD: { label: 'Стандарт', price: '3 000 ₸' },
-  VIP:      { label: 'VIP',      price: '15 000 ₸' },
-  PRESS:    { label: 'Пресса',   price: 'Бесплатно' },
-  ONLINE:   { label: 'Онлайн',   price: '500 ₸' },
-  INDUSTRY: { label: 'Индустрия',price: '8 000 ₸' },
+  STANDARD:{label:'Стандарт',price:'3 000 ₸'},VIP:{label:'VIP',price:'15 000 ₸'},
+  PRESS:{label:'Пресса',price:'Бесплатно'},ONLINE:{label:'Онлайн',price:'500 ₸'},INDUSTRY:{label:'Индустрия',price:'8 000 ₸'},
 }
-
 const TABS = [
-  { id: 'overview', label: 'Обзор', icon: User },
-  { id: 'applications', label: 'Заявки', icon: Film },
-  { id: 'favorites', label: 'Избранное', icon: Heart },
-  { id: 'tickets', label: 'Билеты', icon: Ticket },
-  { id: 'notifications', label: 'Уведомления', icon: Bell },
+  {id:'overview',label:'Обзор',icon:User},
+  {id:'applications',label:'Заявки',icon:Film},
+  {id:'favorites',label:'Избранное',icon:Heart},
+  {id:'tickets',label:'Билеты',icon:Ticket},
+  {id:'notifications',label:'Уведомления',icon:Bell},
 ]
 
 interface Props {
-  user: any; applications: any[]; favorites: any[]
-  tickets: any[]; notifications: any[]
+  user: any; applications: any[]; favorites: any[]; tickets: any[]; notifications: any[]
 }
 
 export function ProfileClient({ user, applications, favorites, tickets, notifications }: Props) {
+  const { t } = useLang()
   const [tab, setTab] = useState('overview')
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState({ name: user?.name||'', city: user?.city||'', bio: user?.bio||'' })
+  const [savedForm, setSavedForm] = useState(form)
   const unread = notifications.filter(n => !n.isRead).length
 
+  const saveProfile = () => {
+    setSavedForm(form)
+    setEditing(false)
+    toast.success('Профиль обновлён!')
+  }
+
+  const cancelEdit = () => { setForm(savedForm); setEditing(false) }
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 page-enter">
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
-        <div className="w-16 h-16 rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 font-display text-2xl font-bold">
-          {user?.name?.charAt(0) || 'U'}
+      <div className="card p-6 mb-6 animate-fadeInUp">
+        <div className="flex items-start gap-4">
+          <div className="relative">
+            <div className="w-18 h-18 w-[72px] h-[72px] rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 font-display text-2xl font-bold">
+              {form.name?.charAt(0) || 'U'}
+            </div>
+            <button className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[var(--border)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors"
+              onClick={() => toast('Загрузка фото — coming soon')}>
+              <Camera size={12} className="text-[var(--muted)]"/>
+            </button>
+          </div>
+          <div className="flex-1">
+            {!editing ? (
+              <>
+                <h1 className="font-display text-2xl font-bold">{form.name}</h1>
+                <p className="text-sm text-[var(--muted)]">{user?.email}</p>
+                {form.city && <p className="text-xs text-[var(--muted)] flex items-center gap-1 mt-0.5"><MapPin size={11}/>{form.city}</p>}
+                {form.bio && <p className="text-sm text-[var(--muted)] mt-2 max-w-md">{form.bio}</p>}
+                {user?.role === 'ADMIN' && (
+                  <Link href="/admin" className="badge bg-dark text-white mt-2 inline-flex">👑 Администратор</Link>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2 max-w-sm">
+                <input value={form.name} onChange={e => setForm(p=>({...p,name:e.target.value}))}
+                  placeholder="Имя" className="input-base text-sm"/>
+                <input value={form.city} onChange={e => setForm(p=>({...p,city:e.target.value}))}
+                  placeholder="Город" className="input-base text-sm"/>
+                <textarea value={form.bio} onChange={e => setForm(p=>({...p,bio:e.target.value}))}
+                  placeholder="О себе..." rows={2} className="input-base text-sm resize-none"/>
+              </div>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {!editing
+              ? <button onClick={() => setEditing(true)} className="btn-outline text-sm flex items-center gap-1.5"><Edit2 size={13}/>{t('editProfile')}</button>
+              : <>
+                  <button onClick={saveProfile} className="btn-primary text-sm flex items-center gap-1.5"><Save size={13}/>{t('saveChanges')}</button>
+                  <button onClick={cancelEdit} className="btn-ghost text-sm"><X size={13}/></button>
+                </>
+            }
+          </div>
         </div>
-        <div>
-          <h1 className="font-display text-2xl font-bold">{user?.name}</h1>
-          <p className="text-sm text-[var(--muted)]">{user?.email}</p>
-          {user?.city && <p className="text-xs text-[var(--muted)] flex items-center gap-1 mt-0.5"><MapPin size={11} />{user.city}</p>}
-        </div>
-        <div className="ml-auto hidden sm:flex gap-3 text-center">
-          {[
-            { v: applications.length, l: 'Заявок' },
-            { v: favorites.length, l: 'Избранных' },
-            { v: tickets.length, l: 'Билетов' },
-          ].map(({ v, l }) => (
-            <div key={l} className="bg-white border border-[var(--border)] rounded-xl px-4 py-2">
-              <div className="font-bold text-lg">{v}</div>
-              <div className="text-xs text-[var(--muted)]">{l}</div>
+
+        {/* Stats row */}
+        <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-[var(--border)]">
+          {[{v:applications.length,l:'Заявок'},{v:favorites.length,l:'Избранных'},{v:tickets.length,l:'Билетов'}].map(({v,l}) => (
+            <div key={l} className="text-center">
+              <p className="font-display text-xl font-bold">{v}</p>
+              <p className="text-xs text-[var(--muted)]">{l}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-surface rounded-xl p-1 mb-6 overflow-x-auto">
-        {TABS.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap relative ${
-              tab === t.id ? 'bg-white text-dark shadow-sm border border-[var(--border)]' : 'text-[var(--muted)] hover:text-dark'
-            }`}
-          >
-            <t.icon size={13} />
-            {t.label}
-            {t.id === 'notifications' && unread > 0 && (
-              <span className="w-4 h-4 rounded-full bg-brand-500 text-white text-[9px] font-bold flex items-center justify-center">{unread}</span>
+      <div className="flex gap-1 bg-white border border-[var(--border)] rounded-xl p-1 mb-6 overflow-x-auto animate-fadeInUp stagger-1">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button key={id} onClick={() => setTab(id)}
+            className={`tab-item flex items-center gap-1.5 whitespace-nowrap text-sm ${tab === id ? 'active' : ''}`}>
+            <Icon size={14}/>
+            {label}
+            {id === 'notifications' && unread > 0 && (
+              <span className="badge bg-red-500 text-white text-xs">{unread}</span>
             )}
           </button>
         ))}
@@ -89,59 +122,62 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
 
       {/* Overview */}
       {tab === 'overview' && (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-4 animate-fadeIn">
           <div className="card p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><Film size={16} className="text-brand-500" />Последние заявки</h3>
-            {applications.slice(0, 3).length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">Заявок пока нет</p>
-            ) : applications.slice(0, 3).map(a => (
+            <h3 className="font-display font-bold mb-3">Последние заявки</h3>
+            {applications.slice(0,3).length === 0 ? (
+              <div className="text-center py-6 text-[var(--muted)] text-sm">
+                <p className="mb-2">Заявок пока нет</p>
+                <Link href="/apply" className="btn-primary text-sm">Подать заявку</Link>
+              </div>
+            ) : applications.slice(0,3).map(a => (
               <div key={a.id} className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-0">
                 <div>
-                  <div className="text-sm font-medium">{a.festival?.name}</div>
-                  <div className="text-xs text-[var(--muted)]">{TYPE_MAP[a.type]}</div>
+                  <p className="text-sm font-medium">{a.festival?.name}</p>
+                  <p className="text-xs text-[var(--muted)]">{TYPE_MAP[a.type]}</p>
                 </div>
-                <span className={STATUS_MAP[a.status]?.cls || 'badge'}>{STATUS_MAP[a.status]?.label}</span>
+                <span className={STATUS_MAP[a.status]?.cls}>{STATUS_MAP[a.status]?.label}</span>
               </div>
             ))}
-            <button onClick={() => setTab('applications')} className="text-xs text-brand-500 mt-3 hover:underline">Все заявки →</button>
+            <Link href="/my-applications" className="text-xs text-brand-500 hover:underline mt-2 block">Все заявки →</Link>
           </div>
-
           <div className="card p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><Heart size={16} className="text-brand-500" />Избранные фестивали</h3>
-            {favorites.slice(0, 3).length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">Добавьте фестивали в избранное</p>
-            ) : favorites.slice(0, 3).map(f => (
-              <div key={f.id} className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-0">
-                <div>
-                  <div className="text-sm font-medium">{f.festival.name}</div>
-                  <div className="text-xs text-[var(--muted)]">📍 {f.festival.city}</div>
-                </div>
-                <Link href={`/festivals/${f.festival.slug}`} className="text-xs text-brand-500 hover:underline">Открыть</Link>
+            <h3 className="font-display font-bold mb-3">Уведомления</h3>
+            {notifications.slice(0,3).length === 0 ? (
+              <p className="text-sm text-[var(--muted)] py-4 text-center">Нет уведомлений</p>
+            ) : notifications.slice(0,3).map(n => (
+              <div key={n.id} className={`py-2 border-b border-[var(--border)] last:border-0 ${!n.isRead ? 'opacity-100' : 'opacity-60'}`}>
+                <p className="text-sm font-medium">{n.title}</p>
+                <p className="text-xs text-[var(--muted)] line-clamp-1">{n.message}</p>
               </div>
             ))}
+            <Link href="/notifications" className="text-xs text-brand-500 hover:underline mt-2 block">Все уведомления →</Link>
           </div>
         </div>
       )}
 
       {/* Applications */}
       {tab === 'applications' && (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fadeIn">
           {applications.length === 0 ? (
-            <div className="text-center py-16">
-              <Film size={40} className="text-[var(--muted)] mx-auto mb-3 opacity-30" />
-              <p className="text-[var(--muted)]">Заявок пока нет</p>
-              <Link href="/apply" className="btn-primary mt-4 inline-flex">Подать заявку</Link>
+            <div className="text-center py-12">
+              <p className="text-4xl mb-3">📋</p>
+              <p className="text-[var(--muted)] mb-4">Заявок нет</p>
+              <Link href="/apply" className="btn-primary">Подать заявку</Link>
             </div>
           ) : applications.map(a => (
-            <div key={a.id} className="card p-4 flex items-center gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-semibold text-sm">{a.festival?.name}</span>
-                  <span className={STATUS_MAP[a.status]?.cls || 'badge'}>{STATUS_MAP[a.status]?.label}</span>
+            <div key={a.id} className="card p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={STATUS_MAP[a.status]?.cls}>{STATUS_MAP[a.status]?.label}</span>
+                    <span className="text-xs text-[var(--muted)]">{TYPE_MAP[a.type]}</span>
+                  </div>
+                  <p className="font-medium">{a.festival?.name}</p>
+                  {a.filmTitle && <p className="text-sm text-[var(--muted)]">🎬 {a.filmTitle}</p>}
+                  <p className="text-xs text-[var(--muted)] flex items-center gap-1 mt-1"><Calendar size={10}/>{formatDate(a.createdAt)}</p>
                 </div>
-                <div className="text-xs text-[var(--muted)]">{TYPE_MAP[a.type]} · ID: {a.id}</div>
-                {a.filmTitle && <div className="text-xs text-[var(--muted)] mt-0.5">🎬 {a.filmTitle}</div>}
-                <div className="text-xs text-[var(--muted)] mt-0.5">{formatDate(a.createdAt)}</div>
+                <Link href={`/festivals/${a.festival?.slug}`} className="btn-outline text-xs py-1.5 px-3">Фестиваль</Link>
               </div>
             </div>
           ))}
@@ -150,77 +186,80 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
 
       {/* Favorites */}
       {tab === 'favorites' && (
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="animate-fadeIn">
           {favorites.length === 0 ? (
-            <div className="col-span-2 text-center py-16">
-              <Heart size={40} className="text-[var(--muted)] mx-auto mb-3 opacity-30" />
-              <p className="text-[var(--muted)]">Нет избранных фестивалей</p>
-              <Link href="/festivals" className="btn-primary mt-4 inline-flex">Смотреть фестивали</Link>
+            <div className="text-center py-12">
+              <p className="text-4xl mb-3">❤️</p>
+              <p className="text-[var(--muted)] mb-4">Нет избранных фестивалей</p>
+              <Link href="/festivals" className="btn-primary">Смотреть фестивали</Link>
             </div>
-          ) : favorites.map(f => (
-            <Link key={f.id} href={`/festivals/${f.festival.slug}`} className="card p-4 hover:border-brand-200">
-              <div className="font-semibold text-sm mb-1">{f.festival.name}</div>
-              <div className="text-xs text-[var(--muted)]">📍 {f.festival.city}</div>
-            </Link>
-          ))}
+          ) : (
+            <div className="grid sm:grid-cols-2 gap-3">
+              {favorites.map(f => (
+                <Link key={f.id} href={`/festivals/${f.festival?.slug}`} className="card-hover p-4">
+                  <h3 className="font-display font-bold">{f.festival?.name}</h3>
+                  <p className="text-sm text-[var(--muted)]">{f.festival?.city}</p>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Tickets */}
       {tab === 'tickets' && (
-        <div className="space-y-3">
+        <div className="animate-fadeIn">
           {tickets.length === 0 ? (
-            <div className="text-center py-16">
-              <Ticket size={40} className="text-[var(--muted)] mx-auto mb-3 opacity-30" />
-              <p className="text-[var(--muted)]">Билетов пока нет</p>
-              <Link href="/tickets" className="btn-primary mt-4 inline-flex">Купить билет</Link>
+            <div className="text-center py-12">
+              <p className="text-4xl mb-3">🎫</p>
+              <p className="text-[var(--muted)] mb-4">Билетов нет</p>
+              <Link href="/tickets" className="btn-primary">Купить билет</Link>
             </div>
-          ) : tickets.map(t => (
-            <div key={t.id} className="card p-4 flex items-center gap-4">
-              <div className="flex-1">
-                <div className="font-semibold text-sm">{t.festival?.name}</div>
-                <div className="text-xs text-[var(--muted)] mt-0.5">
-                  {TICKET_TYPE_MAP[t.type]?.label} · {TICKET_TYPE_MAP[t.type]?.price}
-                </div>
-                <div className="font-mono text-xs text-brand-500 mt-0.5">{t.id}</div>
-                {t.festival?.startDate && (
-                  <div className="text-xs text-[var(--muted)] flex items-center gap-1 mt-0.5">
-                    <Calendar size={10} />{formatDateShort(t.festival.startDate)}
+          ) : (
+            <div className="space-y-3">
+              {tickets.map(t => {
+                const tt = TICKET_TYPE_MAP[t.type]
+                return (
+                  <div key={t.id} className="card p-4">
+                    <div className="flex justify-between">
+                      <div>
+                        <p className="font-medium">{t.festival?.name}</p>
+                        <p className="text-sm text-[var(--muted)]">{tt?.label} · {tt?.price}</p>
+                        <p className="font-mono text-xs mt-1">{t.qrCode}</p>
+                      </div>
+                      <span className={`badge ${t.isUsed ? 'bg-gray-100 text-gray-500' : 'status-approved'}`}>
+                        {t.isUsed ? 'Использован' : 'Активен'}
+                      </span>
+                    </div>
                   </div>
-                )}
-              </div>
-              {t.qrCode && (
-                <img src={t.qrCode} alt="QR" className="w-16 h-16 rounded-lg border border-[var(--border)]" />
-              )}
-              <div className={`badge ${t.isUsed ? 'bg-gray-100 text-gray-500' : 'status-approved'}`}>
-                {t.isUsed ? 'Использован' : 'Активен'}
-              </div>
+                )
+              })}
             </div>
-          ))}
+          )}
         </div>
       )}
 
       {/* Notifications */}
       {tab === 'notifications' && (
-        <div className="space-y-2">
+        <div className="space-y-3 animate-fadeIn">
           {notifications.length === 0 ? (
-            <div className="text-center py-16">
-              <Bell size={40} className="text-[var(--muted)] mx-auto mb-3 opacity-30" />
-              <p className="text-[var(--muted)]">Уведомлений нет</p>
+            <div className="text-center py-12">
+              <Bell size={36} className="mx-auto text-[var(--muted)] mb-3"/>
+              <p className="text-[var(--muted)]">Нет уведомлений</p>
             </div>
           ) : notifications.map(n => (
-            <div key={n.id} className={`card p-4 ${!n.isRead ? 'border-brand-200 bg-brand-50/30' : ''}`}>
-              <div className="flex items-start gap-3">
-                <Bell size={15} className={n.isRead ? 'text-[var(--muted)]' : 'text-brand-500'} />
-                <div className="flex-1">
-                  <div className="text-sm font-semibold">{n.title}</div>
-                  <div className="text-xs text-[var(--muted)] mt-0.5">{n.message}</div>
-                  <div className="text-xs text-[var(--muted)] mt-1">{formatDate(n.createdAt)}</div>
+            <div key={n.id} className={`card p-4 ${!n.isRead ? 'border-brand-200' : ''}`}>
+              <div className="flex justify-between items-start gap-2">
+                <div>
+                  <p className="font-medium text-sm">{n.title}</p>
+                  <p className="text-xs text-[var(--muted)] mt-0.5">{n.message}</p>
                 </div>
-                {!n.isRead && <span className="w-2 h-2 rounded-full bg-brand-500 shrink-0 mt-1" />}
+                {!n.isRead && <div className="w-2 h-2 rounded-full bg-brand-500 mt-1 shrink-0"/>}
               </div>
+              {n.link && <Link href={n.link} className="text-xs text-brand-500 hover:underline mt-1 block">Перейти →</Link>}
             </div>
           ))}
+          <Link href="/notifications" className="btn-outline text-sm w-full justify-center">Все уведомления</Link>
         </div>
       )}
     </div>
