@@ -1,8 +1,11 @@
 'use client'
+// src/app/creators/CreatorsClient.tsx
 import { useState } from 'react'
-import { MapPin, Film, Globe, Mail, X, Send } from 'lucide-react'
+import { MapPin, Film, Globe, Mail, X, Send, MessageCircle } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
+import { useSession } from 'next-auth/react'
+import Link from 'next/link'
 import toast from 'react-hot-toast'
 
 const STATIC_CREATORS = [
@@ -24,13 +27,46 @@ const NEEDS_COLORS: Record<string, string> = {
 }
 
 function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]; onClose: () => void }) {
+  const { data: session } = useSession()
   const [msg, setMsg] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
 
-  const send = () => {
+  const send = async () => {
     if (!msg.trim()) { toast.error('Напишите сообщение'); return }
-    setSent(true)
-    toast.success(`Сообщение отправлено ${creator.name}`)
+
+    if (!session?.user) {
+      toast.error('Войдите чтобы написать автору')
+      return
+    }
+
+    // Статичные авторы не имеют реального userId — просто показываем success
+    const isStaticCreator = creator.id.startsWith('c')
+    if (isStaticCreator) {
+      setSent(true)
+      toast.success(`Сообщение отправлено ${creator.name}`)
+      return
+    }
+
+    setSending(true)
+    try {
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creatorId: creator.id, text: msg }),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setSent(true)
+        toast.success(`Сообщение отправлено ${creator.name}`)
+      } else {
+        toast.error(data.error || 'Ошибка отправки')
+      }
+    } catch {
+      toast.error('Ошибка сети')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -47,8 +83,10 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
           </div>
           <button onClick={onClose} className="text-[var(--muted)] hover:text-dark"><X size={18}/></button>
         </div>
+
         <div className="p-5 space-y-4">
           <p className="text-sm leading-relaxed">{creator.bio}</p>
+
           <div>
             <p className="text-xs font-semibold text-[var(--muted)] mb-2">ФИЛЬМЫ</p>
             <div className="flex flex-wrap gap-2">
@@ -59,18 +97,21 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
               ))}
             </div>
           </div>
+
           <div>
             <p className="text-xs font-semibold text-[var(--muted)] mb-2">ИЩЕТ</p>
             <div className="flex flex-wrap gap-1">
               {creator.needs.map(n => <span key={n} className={`badge ${NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600'}`}>{n}</span>)}
             </div>
           </div>
+
           {creator.lookingFor && (
             <div className="bg-brand-50 rounded-xl p-3">
               <p className="text-xs font-semibold text-brand-700 mb-1">💬 Запрос автора</p>
               <p className="text-sm text-brand-800">{creator.lookingFor}</p>
             </div>
           )}
+
           {creator.portfolio && (
             <a href={creator.portfolio} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-sm text-brand-500 hover:underline">
@@ -78,19 +119,48 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
             </a>
           )}
 
+          {/* Форма сообщения */}
           <div className="border-t border-[var(--border)] pt-4">
-            <p className="text-sm font-medium mb-2 flex items-center gap-1.5"><Mail size={14}/>Написать автору</p>
-            {!sent ? (
-              <>
-                <textarea value={msg} onChange={e => setMsg(e.target.value)}
-                  placeholder="Ваше предложение о сотрудничестве..." rows={3}
-                  className="input-base text-sm resize-none mb-2"/>
-                <button onClick={send} className="btn-primary text-sm"><Send size={13}/>Отправить</button>
-              </>
+            <p className="text-sm font-medium mb-3 flex items-center gap-1.5">
+              <Mail size={14}/>Написать автору
+            </p>
+
+            {!session?.user ? (
+              <div className="text-center py-3 bg-[var(--surface)] rounded-xl">
+                <p className="text-sm text-[var(--muted)] mb-2">Войдите чтобы написать автору</p>
+                <Link href="/auth/login" className="btn-primary text-xs py-1.5">Войти</Link>
+              </div>
+            ) : !sent ? (
+              <div className="space-y-2">
+                <textarea
+                  value={msg}
+                  onChange={e => setMsg(e.target.value)}
+                  placeholder="Ваше предложение о сотрудничестве..."
+                  rows={3}
+                  className="input-base text-sm resize-none"
+                />
+                <div className="flex items-center justify-between">
+                  <button onClick={send} disabled={sending} className="btn-primary text-sm">
+                    <Send size={13}/>{sending ? 'Отправляю...' : 'Отправить'}
+                  </button>
+                  {!creator.id.startsWith('c') && (
+                    <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1">
+                      <MessageCircle size={11}/>Все переписки
+                    </Link>
+                  )}
+                </div>
+              </div>
             ) : (
-              <p className="text-sm text-emerald-600 font-medium">✓ Сообщение отправлено!</p>
+              <div className="bg-emerald-50 rounded-xl p-4 text-center">
+                <p className="text-sm text-emerald-700 font-medium mb-1">✓ Сообщение отправлено!</p>
+                <p className="text-xs text-emerald-600 mb-3">{creator.name} получит уведомление</p>
+                <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1 justify-center">
+                  <MessageCircle size={11}/>Открыть переписку
+                </Link>
+              </div>
             )}
           </div>
+
           <ShareButtons title={`${creator.name} — Автор на KazFilmFest`}/>
         </div>
       </div>
