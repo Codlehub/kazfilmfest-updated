@@ -12,16 +12,21 @@ export async function GET(req: NextRequest) {
   const comments = await prisma.comment.findMany({
     where: { streamId },
     include: { user: { select: { name: true, email: true } } },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
+    orderBy: { createdAt: 'asc' },
+    take: 100,
   })
   return NextResponse.json(comments)
 }
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.email) {
+  if (!session?.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const userId = (session.user as any).id
+  if (!userId) {
+    return NextResponse.json({ error: 'User ID not found in session' }, { status: 401 })
   }
 
   const { streamId, text } = await req.json()
@@ -29,11 +34,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'streamId and text required' }, { status: 400 })
   }
 
-  const user = await prisma.user.findUnique({ where: { email: session.user.email } })
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
-
   const comment = await prisma.comment.create({
-    data: { streamId, text: text.trim(), userId: user.id },
+    data: { streamId, text: text.trim(), userId },
     include: { user: { select: { name: true, email: true } } },
   })
   return NextResponse.json(comment)
