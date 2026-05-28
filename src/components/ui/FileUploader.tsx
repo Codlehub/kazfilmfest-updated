@@ -4,7 +4,7 @@ import { useRef, useState, DragEvent, ChangeEvent } from 'react'
 import { Upload, X, FileVideo, FileAudio, Image, CheckCircle, AlertCircle } from 'lucide-react'
 
 const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_jinxMTuhpNsAfAdMBeTaDg_zFn9HrRE'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
 const BUCKET = 'applications'
 
 const ACCEPTED = {
