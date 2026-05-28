@@ -9,8 +9,11 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
     const body = await req.json()
-
-    const { name, email, festival, filmTitle, filmGenre, filmDuration, filmLink, message, type, publication, country, timezone } = body
+    const {
+      name, email, festival, filmTitle, filmGenre, filmDuration,
+      filmLink, message, type, publication, country, timezone,
+      fileUrls,  // ← массив URL из Supabase Storage
+    } = body
 
     if (!name || !email) {
       return NextResponse.json({ error: 'Имя и email обязательны' }, { status: 400 })
@@ -34,7 +37,6 @@ export async function POST(req: NextRequest) {
     }
 
     const appId = generateApplicationId()
-
     const application = await prisma.application.create({
       data: {
         id: appId,
@@ -49,7 +51,12 @@ export async function POST(req: NextRequest) {
         filmDuration: filmDuration ? parseInt(filmDuration) : undefined,
         filmLink,
         message,
-        metadata: { publication, country, timezone },
+        metadata: {
+          publication,
+          country,
+          timezone,
+          fileUrls: fileUrls || [],  // ← сохраняем URLs файлов
+        },
       }
     })
 
