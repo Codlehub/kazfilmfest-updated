@@ -4,13 +4,14 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(req: NextRequest, { params }: { params: { conversationId: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ conversationId: string }> }) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
   const userId = (session.user as any).id
+  const { conversationId } = await params
 
   const conversation = await prisma.conversation.findUnique({
-    where: { id: params.conversationId },
+    where: { id: conversationId },
     include: {
       creator: { select: { id: true, name: true, city: true } },
       sender: { select: { id: true, name: true, city: true } },
@@ -26,9 +27,8 @@ export async function GET(req: NextRequest, { params }: { params: { conversation
     return NextResponse.json({ error: 'Нет доступа' }, { status: 403 })
   }
 
-  // Помечаем входящие как прочитанные
   await prisma.message.updateMany({
-    where: { conversationId: params.conversationId, senderId: { not: userId }, isRead: false },
+    where: { conversationId, senderId: { not: userId }, isRead: false },
     data: { isRead: true },
   })
 
