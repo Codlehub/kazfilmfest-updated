@@ -3,6 +3,10 @@
 import { useRef, useState, DragEvent, ChangeEvent } from 'react'
 import { Upload, X, FileVideo, FileAudio, Image, CheckCircle, AlertCircle } from 'lucide-react'
 
+const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_jinxMTuhpNsAfAdMBeTaDg_zFn9HrRE'
+const BUCKET = 'applications'
+
 const ACCEPTED = {
   'image/jpeg': { ext: '.jpg/.jpeg', icon: Image, label: 'Изображение JPEG' },
   'image/png': { ext: '.png', icon: Image, label: 'Изображение PNG' },
@@ -15,7 +19,7 @@ const MAX_BYTES = MAX_SIZE_MB * 1024 * 1024
 
 type Status = 'idle' | 'dragging' | 'uploading' | 'success' | 'error'
 
-interface UploadedFile {
+export interface UploadedFile {
   name: string
   size: number
   type: string
@@ -34,7 +38,54 @@ function FileIcon({ type }: { type: string }) {
   return <Icon size={20} className="text-brand-500" />
 }
 
-export function FileUploader({ label }: { label?: string }) {
+async function uploadToSupabase(file: File, onProgress: (p: number) => void): Promise<string> {
+  const ext = file.name.split('.').pop()
+  const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+
+  // Supabase Storage REST API не поддерживает progress через fetch,
+  // поэтому симулируем прогресс до 90%, а 100% — после успеха
+  const progressInterval = setInterval(() => {
+    onProgress(p => Math.min(p + Math.random() * 15, 90))
+  }, 200)
+
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': file.type,
+          'x-upsert': 'false',
+        },
+        body: file,
+      }
+    )
+
+    clearInterval(progressInterval)
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.message || `Ошибка загрузки: ${res.status}`)
+    }
+
+    onProgress(() => 100)
+
+    // Возвращаем публичный URL файла
+    return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
+  } catch (e) {
+    clearInterval(progressInterval)
+    throw e
+  }
+}
+
+export function FileUploader({
+  label,
+  onFilesChange,
+}: {
+  label?: string
+  onFilesChange?: (files: UploadedFile[]) => void
+}) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [files, setFiles] = useState<UploadedFile[]>([])
@@ -51,7 +102,7 @@ export function FileUploader({ label }: { label?: string }) {
     return null
   }
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     const err = validate(file)
     if (err) { setError(err); setStatus('error'); return }
 
@@ -59,20 +110,20 @@ export function FileUploader({ label }: { label?: string }) {
     setStatus('uploading')
     setProgress(0)
 
-    // Simulate upload with progress
-    const interval = setInterval(() => {
-      setProgress(p => {
-        if (p >= 100) {
-          clearInterval(interval)
-          const url = URL.createObjectURL(file)
-          setFiles(prev => [...prev, { name: file.name, size: file.size, type: file.type, url }])
-          setStatus('success')
-          setTimeout(() => setStatus('idle'), 2000)
-          return 100
-        }
-        return p + Math.random() * 20
+    try {
+      const url = await uploadToSupabase(file, setProgress as any)
+      const newFile = { name: file.name, size: file.size, type: file.type, url }
+      setFiles(prev => {
+        const updated = [...prev, newFile]
+        onFilesChange?.(updated)
+        return updated
       })
-    }, 120)
+      setStatus('success')
+      setTimeout(() => setStatus('idle'), 2000)
+    } catch (e: any) {
+      setError(e.message || 'Не удалось загрузить файл')
+      setStatus('error')
+    }
   }
 
   const onDrop = (e: DragEvent) => {
@@ -89,8 +140,11 @@ export function FileUploader({ label }: { label?: string }) {
   }
 
   const removeFile = (idx: number) => {
-    URL.revokeObjectURL(files[idx].url)
-    setFiles(prev => prev.filter((_, i) => i !== idx))
+    setFiles(prev => {
+      const updated = prev.filter((_, i) => i !== idx)
+      onFilesChange?.(updated)
+      return updated
+    })
   }
 
   return (
@@ -124,7 +178,7 @@ export function FileUploader({ label }: { label?: string }) {
         {status === 'uploading' ? (
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-full border-2 border-brand-500 border-t-transparent animate-spin mx-auto" />
-            <p className="text-sm font-medium text-brand-600">Загружается... {Math.round(progress)}%</p>
+            <p className="text-sm font-medium text-brand-600">Загружается в облако... {Math.round(progress)}%</p>
             <div className="w-full bg-gray-200 rounded-full h-1.5">
               <div
                 className="bg-brand-500 h-1.5 rounded-full transition-all duration-150"
@@ -135,7 +189,7 @@ export function FileUploader({ label }: { label?: string }) {
         ) : status === 'success' ? (
           <div className="space-y-1">
             <CheckCircle size={32} className="mx-auto text-emerald-500" />
-            <p className="text-sm font-semibold text-emerald-700">Файл загружен!</p>
+            <p className="text-sm font-semibold text-emerald-700">Файл сохранён в облаке!</p>
           </div>
         ) : status === 'error' ? (
           <div className="space-y-2">
@@ -181,8 +235,17 @@ export function FileUploader({ label }: { label?: string }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={f.url} alt={f.name} className="w-10 h-10 rounded-lg object-cover border border-[var(--border)]" />
               )}
+              <a
+                href={f.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-brand-500 hover:underline px-1"
+                onClick={e => e.stopPropagation()}
+              >
+                ↗
+              </a>
               <button
-                onClick={() => removeFile(i)}
+                onClick={e => { e.stopPropagation(); removeFile(i) }}
                 className="p-1.5 rounded-lg hover:bg-red-50 text-[var(--muted)] hover:text-red-500 transition-colors"
               >
                 <X size={14} />
