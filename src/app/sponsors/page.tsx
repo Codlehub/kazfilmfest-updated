@@ -64,11 +64,27 @@ export default function SponsorsPage() {
   const [submitted, setSubmitted] = useState(false)
   const [showCustom, setShowCustom] = useState(false)
 
-  const submit = () => {
-    if (!form.company || !form.email) { toast.error('Заполните название компании и email'); return }
+  const submit = async () => {
+  if (!form.company || !form.email) {
+    toast.error('Заполните название компании и email')
+    return
+  }
+  try {
+    const res = await fetch('/api/sponsor-applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...form,
+        tier: selectedTier?.name || 'Индивидуальный',
+      }),
+    })
+    if (!res.ok) throw new Error()
     setSubmitted(true)
     toast.success('Заявка отправлена! Свяжемся в течение 1 рабочего дня.')
+  } catch {
+    toast.error('Ошибка отправки. Попробуйте ещё раз.')
   }
+}
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 page-enter">
