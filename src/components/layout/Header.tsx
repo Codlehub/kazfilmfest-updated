@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { Film, ChevronDown, Menu, X, Bell, Search, User, LogOut, Settings, Ticket, ClipboardList, Shield } from 'lucide-react'
 import { useLang, Lang } from '@/lib/i18n'
@@ -19,9 +19,33 @@ export function Header() {
   const [filmsOpen, setFilmsOpen] = useState(false)
   const [partOpen, setPartOpen] = useState(false)
   const [indOpen, setIndOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
 
   const isAdmin = (session?.user as any)?.role === 'ADMIN'
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+
+  // Загружаем счётчик непрочитанных уведомлений
+  useEffect(() => {
+    if (!session) return
+    const fetchUnread = async () => {
+      try {
+        const res = await fetch('/api/notifications')
+        const data = await res.json()
+        if (Array.isArray(data)) {
+          setUnreadCount(data.filter((n: any) => !n.isRead).length)
+        }
+      } catch {}
+    }
+    fetchUnread()
+    // Обновляем каждые 30 секунд
+    const interval = setInterval(fetchUnread, 30000)
+    return () => clearInterval(interval)
+  }, [session])
+
+  // Сбрасываем счётчик когда заходим на страницу уведомлений
+  useEffect(() => {
+    if (pathname === '/notifications') setUnreadCount(0)
+  }, [pathname])
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[var(--border)] shadow-sm">
@@ -37,7 +61,6 @@ export function Header() {
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1 flex-1 ml-2">
-            {/* Festivals */}
             <div className="relative group" onMouseEnter={() => setFestOpen(true)} onMouseLeave={() => setFestOpen(false)}>
               <button className={`btn-ghost text-xs flex items-center gap-1 ${isActive('/festivals') || isActive('/map') || isActive('/archive') ? 'text-brand-500' : ''}`}>
                 {t('festivals')}<ChevronDown size={12}/>
@@ -52,7 +75,6 @@ export function Header() {
               )}
             </div>
 
-            {/* Films */}
             <div className="relative group" onMouseEnter={() => setFilmsOpen(true)} onMouseLeave={() => setFilmsOpen(false)}>
               <button className={`btn-ghost text-xs flex items-center gap-1 ${isActive('/films') ? 'text-brand-500' : ''}`}>
                 {t('films')}<ChevronDown size={12}/>
@@ -65,7 +87,6 @@ export function Header() {
               )}
             </div>
 
-            {/* Participate */}
             <div className="relative group" onMouseEnter={() => setPartOpen(true)} onMouseLeave={() => setPartOpen(false)}>
               <button className={`btn-ghost text-xs flex items-center gap-1 ${isActive('/apply') || isActive('/online') || isActive('/tickets') ? 'text-brand-500' : ''}`}>
                 {t('participation')}<ChevronDown size={12}/>
@@ -79,7 +100,6 @@ export function Header() {
               )}
             </div>
 
-            {/* Industry */}
             <div className="relative group" onMouseEnter={() => setIndOpen(true)} onMouseLeave={() => setIndOpen(false)}>
               <button className={`btn-ghost text-xs flex items-center gap-1 ${isActive('/industry') || isActive('/creators') ? 'text-brand-500' : ''}`}>
                 {t('industry')}<ChevronDown size={12}/>
@@ -104,7 +124,11 @@ export function Header() {
             {session && (
               <Link href="/notifications" className="relative btn-ghost p-2 rounded-lg">
                 <Bell size={16}/>
-                <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center">3</span>
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </Link>
             )}
 
@@ -144,7 +168,7 @@ export function Header() {
                     <Link href="/my-tickets" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors"><Ticket size={14}/>{t('myTickets')}</Link>
                     <Link href="/notifications" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors">
                       <Bell size={14}/>{t('notifications')}
-                      <span className="ml-auto badge bg-red-100 text-red-600">3</span>
+                      {unreadCount > 0 && <span className="ml-auto badge bg-red-100 text-red-600">{unreadCount}</span>}
                     </Link>
                     {isAdmin && (
                       <>
