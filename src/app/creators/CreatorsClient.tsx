@@ -41,7 +41,7 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
     }
 
     // Статичные авторы не имеют реального userId — просто показываем success
-    const isStaticCreator = creator.id.startsWith('c')
+    const isStaticCreator = ['c1','c2','c3','c4','c5','c6'].includes(creator.id)
     if (isStaticCreator) {
       setSent(true)
       toast.success(`Сообщение отправлено ${creator.name}`)
