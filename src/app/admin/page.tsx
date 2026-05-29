@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw } from 'lucide-react'
+import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
