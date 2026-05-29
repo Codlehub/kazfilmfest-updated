@@ -26,6 +26,18 @@ const NEEDS_COLORS: Record<string, string> = {
   'Международные контакты': 'bg-sky-50 text-sky-700',
 }
 
+function AvatarCircle({ avatar, name, size = 'md' }: { avatar?: string | null; name: string; size?: 'md' | 'lg' }) {
+  const dim = size === 'lg' ? 'w-12 h-12 text-lg' : 'w-12 h-12 text-lg'
+  if (avatar?.startsWith('http')) {
+    return <img src={avatar} alt={name} className={`${size === 'lg' ? 'w-12 h-12' : 'w-12 h-12'} rounded-2xl object-cover`}/>
+  }
+  return (
+    <div className={`${dim} rounded-2xl bg-brand-100 text-brand-700 font-display font-bold flex items-center justify-center shrink-0`}>
+      {avatar || name?.charAt(0)}
+    </div>
+  )
+}
+
 function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]; onClose: () => void }) {
   const { data: session } = useSession()
   const [msg, setMsg] = useState('')
@@ -34,13 +46,8 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
 
   const send = async () => {
     if (!msg.trim()) { toast.error('Напишите сообщение'); return }
+    if (!session?.user) { toast.error('Войдите чтобы написать автору'); return }
 
-    if (!session?.user) {
-      toast.error('Войдите чтобы написать автору')
-      return
-    }
-
-    // Статичные авторы не имеют реального userId — просто показываем success
     const isStaticCreator = ['c1','c2','c3','c4','c5','c6'].includes(creator.id)
     if (isStaticCreator) {
       setSent(true)
@@ -75,7 +82,7 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
       <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-scale-in">
         <div className="flex items-center justify-between p-5 border-b border-[var(--border)]">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 font-display text-lg font-bold flex items-center justify-center">{creator.avatar}</div>
+            <AvatarCircle avatar={creator.avatar} name={creator.name}/>
             <div>
               <h2 className="font-display font-bold">{creator.name}</h2>
               <p className="text-xs text-[var(--muted)]">{creator.speciality} · {creator.city}</p>
@@ -119,7 +126,6 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
             </a>
           )}
 
-          {/* Форма сообщения */}
           <div className="border-t border-[var(--border)] pt-4">
             <p className="text-sm font-medium mb-3 flex items-center gap-1.5">
               <Mail size={14}/>Написать автору
@@ -143,7 +149,7 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
                   <button onClick={send} disabled={sending} className="btn-primary text-sm">
                     <Send size={13}/>{sending ? 'Отправляю...' : 'Отправить'}
                   </button>
-                  {!creator.id.startsWith('c') && (
+                  {!['c1','c2','c3','c4','c5','c6'].includes(creator.id) && (
                     <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1">
                       <MessageCircle size={11}/>Все переписки
                     </Link>
@@ -196,9 +202,7 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
           <div key={creator.id} className={`card-hover p-5 cursor-pointer animate-fadeInUp stagger-${Math.min(i+1,6)}`}
             onClick={() => setSelected(creator)}>
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 font-display text-lg font-bold flex items-center justify-center shrink-0">
-                {creator.avatar || creator.name?.charAt(0)}
-              </div>
+              <AvatarCircle avatar={creator.avatar} name={creator.name}/>
               <div>
                 <h3 className="font-display font-bold leading-snug">{creator.name}</h3>
                 <p className="text-xs text-[var(--muted)] flex items-center gap-1"><MapPin size={10}/>{creator.city}</p>
