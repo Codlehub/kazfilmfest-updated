@@ -334,3 +334,15 @@ model EventRegistration {
 
   @@unique([eventId, userId])
 }
+
+model SponsorApplication {
+  id          String   @id @default(cuid())
+  company     String
+  contactName String?
+  email       String
+  phone       String?
+  message     String?
+  tier        String
+  status      String   @default("NEW")
+  createdAt   DateTime @default(now())
+}
