@@ -12,6 +12,92 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
 
 type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors'
 
+function SponsorApplicationsTab() {
+  const [sponsors, setSponsors] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch('/api/admin/sponsors')
+      .then(r => r.json())
+      .then(setSponsors)
+      .catch(() => toast.error('Ошибка загрузки'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const updateStatus = async (id: string, status: string) => {
+    try {
+      const res = await fetch('/api/admin/sponsors', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      })
+      if (!res.ok) throw new Error()
+      setSponsors(prev => prev.map(s => s.id === id ? { ...s, status } : s))
+      toast.success('Статус обновлён')
+    } catch { toast.error('Ошибка') }
+  }
+
+  if (loading) return <p className="text-sm text-[var(--muted)]">Загрузка...</p>
+  if (!sponsors.length) return <p className="text-sm text-[var(--muted)]">Заявок от спонсоров нет</p>
+
+  return (
+    <div className="animate-fadeIn overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-[var(--muted)] border-b border-[var(--border)]">
+            <th className="pb-3 pr-4">Компания</th>
+            <th className="pb-3 pr-4">Контакт</th>
+            <th className="pb-3 pr-4">Пакет</th>
+            <th className="pb-3 pr-4">Дата</th>
+            <th className="pb-3 pr-4">Статус</th>
+            <th className="pb-3">Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sponsors.map(s => (
+            <tr key={s.id} className="border-b border-[var(--border)] hover:bg-[var(--surface)] transition-colors">
+              <td className="py-3 pr-4">
+                <p className="font-medium">{s.company}</p>
+                <p className="text-xs text-[var(--muted)]">{s.email}</p>
+              </td>
+              <td className="py-3 pr-4 text-[var(--muted)]">
+                <p>{s.contactName || '—'}</p>
+                <p className="text-xs">{s.phone || ''}</p>
+              </td>
+              <td className="py-3 pr-4 text-[var(--muted)]">{s.tier}</td>
+              <td className="py-3 pr-4 text-xs text-[var(--muted)]">
+                {new Date(s.createdAt).toLocaleDateString('ru')}
+              </td>
+              <td className="py-3 pr-4">
+                <span className={
+                  s.status === 'APPROVED' ? 'status-approved' :
+                  s.status === 'REJECTED' ? 'status-rejected' : 'status-pending'
+                }>{s.status}</span>
+              </td>
+              <td className="py-3">
+                <div className="flex items-center gap-1">
+                  {s.status !== 'APPROVED' && (
+                    <button onClick={() => updateStatus(s.id, 'APPROVED')}
+                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors" title="Одобрить">
+                      <CheckCircle size={15}/>
+                    </button>
+                  )}
+                  {s.status !== 'REJECTED' && (
+                    <button onClick={() => updateStatus(s.id, 'REJECTED')}
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors" title="Отклонить">
+                      <XCircle size={15}/>
+                    </button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('stats')
   const [loading, setLoading] = useState(false)
@@ -293,7 +379,7 @@ export default function AdminPage() {
         </div>
       )}
 
-     {/* Notifications */}
+      {/* Notifications */}
       {tab === 'notifications' && (
         <div className="animate-fadeIn max-w-lg">
           <h3 className="font-display font-bold mb-4">Отправить уведомление всем</h3>
