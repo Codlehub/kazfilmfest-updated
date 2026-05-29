@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { formatDate } from '@/lib/utils'
 import { User, Film, Heart, Ticket, Bell, Star, MapPin, Calendar, Edit2, Save, X, Camera } from 'lucide-react'
@@ -38,6 +38,9 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ name: user?.name||'', city: user?.city||'', bio: user?.bio||'' })
   const [savedForm, setSavedForm] = useState(form)
+  const [avatarUrl, setAvatarUrl] = useState<string>(user?.avatar || '')
+  const [avatarLoading, setAvatarLoading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const unread = notifications.filter(n => !n.isRead).length
 
   const saveProfile = () => {
@@ -48,20 +51,85 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
 
   const cancelEdit = () => { setForm(savedForm); setEditing(false) }
 
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Только изображения')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Максимум 2MB')
+      return
+    }
+
+    setAvatarLoading(true)
+    try {
+      const formData = new FormData()
+      formData.append('avatar', file)
+
+      const res = await fetch('/api/profile/avatar', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Ошибка загрузки')
+
+      setAvatarUrl(data.avatarUrl)
+      toast.success('Фото обновлено!')
+    } catch (err: any) {
+      toast.error(err.message || 'Ошибка загрузки фото')
+    } finally {
+      setAvatarLoading(false)
+      // сбрасываем input чтобы можно было загрузить тот же файл снова
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 page-enter">
       {/* Header */}
       <div className="card p-6 mb-6 animate-fadeInUp">
         <div className="flex items-start gap-4">
           <div className="relative">
-            <div className="w-18 h-18 w-[72px] h-[72px] rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 font-display text-2xl font-bold">
-              {form.name?.charAt(0) || 'U'}
+            {/* Скрытый input для выбора файла */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
+
+            {/* Аватар */}
+            <div className="w-[72px] h-[72px] rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 font-display text-2xl font-bold overflow-hidden">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover"/>
+              ) : (
+                form.name?.charAt(0) || 'U'
+              )}
             </div>
-            <button className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[var(--border)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors"
-              onClick={() => toast('Загрузка фото — coming soon')}>
-              <Camera size={12} className="text-[var(--muted)]"/>
+
+            {/* Кнопка камеры */}
+            <button
+              className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[var(--border)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors disabled:opacity-50"
+              onClick={handleAvatarClick}
+              disabled={avatarLoading}
+              title="Загрузить фото"
+            >
+              {avatarLoading
+                ? <span className="w-3 h-3 border border-brand-500 border-t-transparent rounded-full animate-spin"/>
+                : <Camera size={12} className="text-[var(--muted)]"/>
+              }
             </button>
           </div>
+
           <div className="flex-1">
             {!editing ? (
               <>
