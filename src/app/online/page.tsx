@@ -32,7 +32,7 @@ const STREAMS = [
     }
   },
   {
-    id: '3', youtubeId: 'ScMzIvxBSi4',
+    id: '3', youtubeId: 'g4tpuu-Up90',
     title: 'Turan FF — Q&A с режиссёрами',
     festival: 'Turan Film Festival', date: '22 мая 2025', status: 'archive',
     description: 'Открытый разговор с режиссёрами конкурсной программы о тюркском кино и идентичности.',
