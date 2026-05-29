@@ -117,6 +117,7 @@ export default function AdminPage() {
     { id: 'users', label: 'Пользователи', icon: Users },
     { id: 'festivals', label: 'Фестивали', icon: Calendar },
     { id: 'notifications', label: 'Уведомления', icon: Bell },
+    { id: 'sponsors', label: 'Спонсоры', icon: Star },
   ]
 
   return (
@@ -292,7 +293,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Notifications */}
+     {/* Notifications */}
       {tab === 'notifications' && (
         <div className="animate-fadeIn max-w-lg">
           <h3 className="font-display font-bold mb-4">Отправить уведомление всем</h3>
@@ -317,6 +318,12 @@ export default function AdminPage() {
           </p>
         </div>
       )}
+
+      {/* Sponsors */}
+      {tab === 'sponsors' && (
+        <SponsorApplicationsTab />
+      )}
+
     </div>
   )
 }
