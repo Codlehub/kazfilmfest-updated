@@ -1,37 +1,49 @@
+// src/app/profile/page.tsx
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { CreatorsClient } from './CreatorsClient'
+import { ProfileClient } from './ProfileClient'
 
-export const metadata = { title: 'Авторы — KazFilmFest' }
+export const metadata = { title: 'Личный кабинет — KazFilmFest' }
 
-export default async function CreatorsPage() {
-  const creators = await prisma.user.findMany({
-    include: { creatorProfile: true },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  }).catch(() => [])
+export default async function ProfilePage() {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) redirect('/auth/login')
 
-  const mapped = creators.map(u => ({
-    id: u.id,
-    name: u.name,
-    city: u.city,
-    bio: u.bio,
-    avatar: u.avatar ?? null,
-    initials: u.name?.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2) ?? '',
-    speciality: u.creatorProfile?.speciality || 'Кино',
-    level: u.creatorProfile?.level || 'Новичок',
-    needs: u.creatorProfile?.needs || [],
-    portfolio: u.creatorProfile?.portfolio,
-    lookingFor: u.creatorProfile?.lookingFor,
-    films: [],
-  }))
+  const userId = (session.user as any).id
+
+  const [user, applications, favorites, tickets, notifications] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, include: { creatorProfile: true } }).catch(() => null),
+    prisma.application.findMany({
+      where: { userId },
+      include: { festival: { select: { name: true, city: true, slug: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    }).catch(() => []),
+    prisma.favorite.findMany({
+      where: { userId },
+      include: { festival: { select: { name: true, city: true, slug: true, month: true, type: true } } },
+    }).catch(() => []),
+    prisma.ticket.findMany({
+      where: { userId },
+      include: { festival: { select: { name: true, city: true, startDate: true, slug: true } } },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => []),
+    prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    }).catch(() => []),
+  ])
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <div className="mb-8">
-        <h1 className="section-title mb-2">Авторы</h1>
-        <p className="text-[var(--muted)]">Режиссёры, сценаристы и аниматоры Казахстана</p>
-      </div>
-      <CreatorsClient creators={mapped}/>
-    </div>
+    <ProfileClient
+      user={user}
+      applications={applications}
+      favorites={favorites}
+      tickets={tickets}
+      notifications={notifications}
+    />
   )
 }
