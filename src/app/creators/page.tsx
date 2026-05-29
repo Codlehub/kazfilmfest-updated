@@ -15,7 +15,7 @@ export default async function CreatorsPage() {
     name: u.name,
     city: u.city,
     bio: u.bio,
-    avatar: u.image ?? null,
+    avatar: u.avatar ?? null,
     initials: u.name?.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2) ?? '',
     speciality: u.creatorProfile?.speciality || 'Кино',
     level: u.creatorProfile?.level || 'Новичок',
