@@ -9,12 +9,12 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 
 const STATIC_CREATORS = [
-  { id: 'c1', name: 'Асель Нуркенова', city: 'Алматы', speciality: 'Документальная режиссура', level: 'Профессионал', avatar: 'АН', needs: ['Финансирование','Копродукция'], portfolio: 'https://vimeo.com', films: ['Балхаш (2024)','Аральское море (2022)'], bio: 'Документальный режиссёр, лауреат Astana Eco Film 2024. Специализируется на экологических и социальных темах. Её фильмы участвовали в фестивалях 15 стран.', lookingFor: 'Ищу европейского копродюсера для нового проекта об Арале' },
-  { id: 'c2', name: 'Бауыржан Шакенов', city: 'Алматы', speciality: 'Игровое кино', level: 'Профессионал', avatar: 'БШ', needs: ['Дистрибуция','Международные контакты'], portfolio: null, films: ['Степь зовёт (2024)','Номад (2021)'], bio: 'Режиссёр эпических драм. Победитель Turan Film Festival 2024 с фильмом «Степь зовёт». Работает с историческим и этническим материалом.', lookingFor: 'Нужен международный дистрибьютор для нового проекта' },
-  { id: 'c3', name: 'Дина Смаилова', city: 'Алматы', speciality: 'Короткометражное кино', level: 'Новичок', avatar: 'ДС', needs: ['Менторство','Финансирование'], portfolio: null, films: ['Огни Алматы (2023)'], bio: 'Молодой режиссёр, выпускница КазНАИ 2022. Победитель Almaty Film Festival в номинации «Лучший дебют».', lookingFor: 'Ищу ментора для работы над первым полным метром' },
-  { id: 'c4', name: 'Максат Алибеков', city: 'Астана', speciality: 'Документальное кино', level: 'Средний уровень', avatar: 'МА', needs: ['Финансирование','Копродукция','Оборудование'], portfolio: 'https://youtube.com', films: ['Последние пастбища (2023)','Зима в степи (2021)'], bio: 'Документальный режиссёр и оператор из Астаны. Снимает природу и жизнь казахских скотоводов.', lookingFor: 'Нужен партнёр для съёмок в труднодоступных районах Казахстана' },
-  { id: 'c5', name: 'Назгуль Сарикова', city: 'Шымкент', speciality: 'Анимация', level: 'Средний уровень', avatar: 'НС', needs: ['Менторство','Финансирование'], portfolio: null, films: ['Қыз Жібек (анимация, 2024)'], bio: 'Аниматор и режиссёр из Шымкента. Создаёт анимационные фильмы по мотивам казахского фольклора.', lookingFor: 'Ищу студию-партнёра для совместного производства' },
-  { id: 'c6', name: 'Сабира Тасова', city: 'Алматы', speciality: 'Сценарий', level: 'Профессионал', avatar: 'СТ', needs: ['Копродукция','Дистрибуция'], portfolio: null, films: ['Прощай, Аральское море (2023)','Две реки (2022)'], bio: 'Сценарист и режиссёр. Лауреат премии «Лучший дебют» на Astana IFF 2023.', lookingFor: 'Готова к копродукции с европейскими партнёрами' },
+  { id: 'c1', name: 'Асель Нуркенова', city: 'Алматы', speciality: 'Документальная режиссура', level: 'Профессионал', avatar: null, initials: 'АН', needs: ['Финансирование','Копродукция'], portfolio: 'https://vimeo.com', films: ['Балхаш (2024)','Аральское море (2022)'], bio: 'Документальный режиссёр, лауреат Astana Eco Film 2024. Специализируется на экологических и социальных темах. Её фильмы участвовали в фестивалях 15 стран.', lookingFor: 'Ищу европейского копродюсера для нового проекта об Арале' },
+  { id: 'c2', name: 'Бауыржан Шакенов', city: 'Алматы', speciality: 'Игровое кино', level: 'Профессионал', avatar: null, initials: 'БШ', needs: ['Дистрибуция','Международные контакты'], portfolio: null, films: ['Степь зовёт (2024)','Номад (2021)'], bio: 'Режиссёр эпических драм. Победитель Turan Film Festival 2024 с фильмом «Степь зовёт». Работает с историческим и этническим материалом.', lookingFor: 'Нужен международный дистрибьютор для нового проекта' },
+  { id: 'c3', name: 'Дина Смаилова', city: 'Алматы', speciality: 'Короткометражное кино', level: 'Новичок', avatar: null, initials: 'ДС', needs: ['Менторство','Финансирование'], portfolio: null, films: ['Огни Алматы (2023)'], bio: 'Молодой режиссёр, выпускница КазНАИ 2022. Победитель Almaty Film Festival в номинации «Лучший дебют».', lookingFor: 'Ищу ментора для работы над первым полным метром' },
+  { id: 'c4', name: 'Максат Алибеков', city: 'Астана', speciality: 'Документальное кино', level: 'Средний уровень', avatar: null, initials: 'МА', needs: ['Финансирование','Копродукция','Оборудование'], portfolio: 'https://youtube.com', films: ['Последние пастбища (2023)','Зима в степи (2021)'], bio: 'Документальный режиссёр и оператор из Астаны. Снимает природу и жизнь казахских скотоводов.', lookingFor: 'Нужен партнёр для съёмок в труднодоступных районах Казахстана' },
+  { id: 'c5', name: 'Назгуль Сарикова', city: 'Шымкент', speciality: 'Анимация', level: 'Средний уровень', avatar: null, initials: 'НС', needs: ['Менторство','Финансирование'], portfolio: null, films: ['Қыз Жібек (анимация, 2024)'], bio: 'Аниматор и режиссёр из Шымкента. Создаёт анимационные фильмы по мотивам казахского фольклора.', lookingFor: 'Ищу студию-партнёра для совместного производства' },
+  { id: 'c6', name: 'Сабира Тасова', city: 'Алматы', speciality: 'Сценарий', level: 'Профессионал', avatar: null, initials: 'СТ', needs: ['Копродукция','Дистрибуция'], portfolio: null, films: ['Прощай, Аральское море (2023)','Две реки (2022)'], bio: 'Сценарист и режиссёр. Лауреат премии «Лучший дебют» на Astana IFF 2023.', lookingFor: 'Готова к копродукции с европейскими партнёрами' },
 ]
 
 const NEEDS_COLORS: Record<string, string> = {
@@ -26,19 +26,45 @@ const NEEDS_COLORS: Record<string, string> = {
   'Международные контакты': 'bg-sky-50 text-sky-700',
 }
 
-function AvatarCircle({ avatar, name, size = 'md' }: { avatar?: string | null; name: string; size?: 'md' | 'lg' }) {
+function AvatarCircle({
+  avatar,
+  initials,
+  name,
+  size = 'md',
+}: {
+  avatar?: string | null
+  initials?: string | null
+  name: string
+  size?: 'md' | 'lg'
+}) {
   const dim = size === 'lg' ? 'w-12 h-12 text-lg' : 'w-12 h-12 text-lg'
-  if (avatar?.startsWith('http')) {
-    return <img src={avatar} alt={name} className={`${size === 'lg' ? 'w-12 h-12' : 'w-12 h-12'} rounded-2xl object-cover`}/>
+
+  if (avatar && avatar.startsWith('http')) {
+    return (
+      <img
+        src={avatar}
+        alt={name}
+        className={`${size === 'lg' ? 'w-12 h-12' : 'w-12 h-12'} rounded-2xl object-cover`}
+      />
+    )
   }
+
   return (
-    <div className={`${dim} rounded-2xl bg-brand-100 text-brand-700 font-display font-bold flex items-center justify-center shrink-0`}>
-      {avatar || name?.charAt(0)}
+    <div
+      className={`${dim} rounded-2xl bg-brand-100 text-brand-700 font-display font-bold flex items-center justify-center shrink-0`}
+    >
+      {initials || name?.charAt(0)}
     </div>
   )
 }
 
-function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]; onClose: () => void }) {
+function CreatorModal({
+  creator,
+  onClose,
+}: {
+  creator: typeof STATIC_CREATORS[0]
+  onClose: () => void
+}) {
   const { data: session } = useSession()
   const [msg, setMsg] = useState('')
   const [sent, setSent] = useState(false)
@@ -77,12 +103,14 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fadeIn"
-      onClick={e => e.target === e.currentTarget && onClose()}>
+    <div
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fadeIn"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-scale-in">
         <div className="flex items-center justify-between p-5 border-b border-[var(--border)]">
           <div className="flex items-center gap-3">
-            <AvatarCircle avatar={creator.avatar} name={creator.name}/>
+            <AvatarCircle avatar={creator.avatar} initials={creator.initials} name={creator.name} />
             <div>
               <h2 className="font-display font-bold">{creator.name}</h2>
               <p className="text-xs text-[var(--muted)]">{creator.speciality} · {creator.city}</p>
@@ -108,7 +136,9 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
           <div>
             <p className="text-xs font-semibold text-[var(--muted)] mb-2">ИЩЕТ</p>
             <div className="flex flex-wrap gap-1">
-              {creator.needs.map(n => <span key={n} className={`badge ${NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600'}`}>{n}</span>)}
+              {creator.needs.map(n => (
+                <span key={n} className={`badge ${NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600'}`}>{n}</span>
+              ))}
             </div>
           </div>
 
@@ -120,8 +150,12 @@ function CreatorModal({ creator, onClose }: { creator: typeof STATIC_CREATORS[0]
           )}
 
           {creator.portfolio && (
-            <a href={creator.portfolio} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-sm text-brand-500 hover:underline">
+            <a
+              href={creator.portfolio}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-sm text-brand-500 hover:underline"
+            >
               <Globe size={13}/>Портфолио
             </a>
           )}
@@ -189,8 +223,12 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
   return (
     <div>
       <div className="flex flex-wrap gap-3 mb-6 animate-fadeInUp">
-        <input value={search} onChange={e => setSearch(e.target.value)}
-          placeholder="Поиск авторов..." className="input-base w-auto flex-1 min-w-[200px] text-sm"/>
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Поиск авторов..."
+          className="input-base w-auto flex-1 min-w-[200px] text-sm"
+        />
         <select value={filter} onChange={e => setFilter(e.target.value)} className="select-base w-auto text-sm">
           <option value="all">Все специальности</option>
           {specialities.slice(1).map(s => <option key={s} value={s}>{s}</option>)}
@@ -199,10 +237,13 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((creator, i) => (
-          <div key={creator.id} className={`card-hover p-5 cursor-pointer animate-fadeInUp stagger-${Math.min(i+1,6)}`}
-            onClick={() => setSelected(creator)}>
+          <div
+            key={creator.id}
+            className={`card-hover p-5 cursor-pointer animate-fadeInUp stagger-${Math.min(i+1,6)}`}
+            onClick={() => setSelected(creator)}
+          >
             <div className="flex items-center gap-3 mb-3">
-              <AvatarCircle avatar={creator.avatar} name={creator.name}/>
+              <AvatarCircle avatar={creator.avatar} initials={creator.initials} name={creator.name} />
               <div>
                 <h3 className="font-display font-bold leading-snug">{creator.name}</h3>
                 <p className="text-xs text-[var(--muted)] flex items-center gap-1"><MapPin size={10}/>{creator.city}</p>
