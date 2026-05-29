@@ -4,20 +4,20 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@supabase/supabase-js'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export async function POST(req: NextRequest) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
+
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
 
   const userId = (session.user as any).id
   const formData = await req.formData()
   const file = formData.get('avatar') as File
-  if (!file) return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
 
+  if (!file) return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
   if (!file.type.startsWith('image/')) return NextResponse.json({ error: 'Только изображения' }, { status: 400 })
   if (file.size > 2 * 1024 * 1024) return NextResponse.json({ error: 'Максимум 2MB' }, { status: 400 })
 
