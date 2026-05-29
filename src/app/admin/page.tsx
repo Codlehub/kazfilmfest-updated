@@ -10,7 +10,7 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   REJECTED:  { label: 'Отклонена', cls: 'status-rejected' },
 }
 
-type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications'
+type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors'
 
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('stats')
