@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 
 // YouTube трейлеры по названию фильма
 const TRAILERS: Record<string, string> = {
-  'Ауру':                  'nBuAkFHzMpE',
+  'Ауру':                  'SFwCm8vpdbM',
   'Ayru':                  'nBuAkFHzMpE',
   'Зона интересов':        'vb-sS5BTZSU',
   'The Zone of Interest':  'vb-sS5BTZSU',
