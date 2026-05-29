@@ -10,7 +10,7 @@ const STREAMS = [
   {
     id: '1', youtubeId: 'Z7iLEm8B_MM',
     title: 'Евразия IFF — Церемония открытия 2025',
-    festival: 'Евразия IFF', date: 'Сентябрь 2025', status: 'upcoming',
+    festival: 'Евразия IFF', date: 'Сентябрь 2025', status: 'live',
     description: 'Торжественная церемония открытия флагманского кинофестиваля Казахстана с красной дорожкой.',
     viewers: null, likes: 0,
     subtitles: {
@@ -46,7 +46,7 @@ const STREAMS = [
   {
     id: '4', youtubeId: 'BSoivbAy9pU',
     title: 'Astana IFF — Питчинг казахстанских проектов',
-    festival: 'Astana IFF', date: '7 октября 2025', status: 'upcoming',
+    festival: 'Astana IFF', date: '7 октября 2025', status: 'live',
     description: 'Финальный питчинг отобранных казахстанских кинопроектов перед международными продюсерами.',
     viewers: null, likes: 89,
     subtitles: {
