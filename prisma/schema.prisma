@@ -30,6 +30,7 @@ model User {
   conversationsAsCreator Conversation[] @relation("ConversationCreator")
   conversationsAsSender  Conversation[] @relation("ConversationSender")
   sentMessages           Message[]      @relation("MessageSender")
+  eventRegistrations     EventRegistration[]
 }
 
 enum UserRole {
@@ -282,6 +283,10 @@ model IndustryEvent {
   location    String?
   isOnline    Boolean  @default(false)
   link        String?
+  spots       Int      @default(20)
+  applied     Int      @default(0)
+  fee         String?
+  deadline    String?
   createdAt   DateTime @default(now())
 }
 
@@ -319,6 +324,7 @@ model Message {
   isRead         Boolean      @default(false)
   createdAt      DateTime     @default(now())
 }
+
 model EventRegistration {
   id        String   @id @default(cuid())
   eventId   String
