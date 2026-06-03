@@ -1,19 +1,18 @@
-// src/app/creators/page.tsx
 import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
-
 export const metadata = { title: 'Авторы — KazFilmFest' }
 export const revalidate = 0
 
 export default async function CreatorsPage() {
   const creators = await prisma.user.findMany({
-  where: {
-    creatorProfile: { isNot: null },  // 
-  },
-  include: { creatorProfile: true },
-  orderBy: { createdAt: 'desc' },
-  take: 50,
-}).catch(() => [])
+    where: {
+      creatorProfile: { isNot: null },
+      privacyShowInCreators: true, // ✅ только те кто разрешил
+    },
+    include: { creatorProfile: true },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  }).catch(() => [])
 
   const mapped = creators.map(u => ({
     id: u.id,
@@ -29,6 +28,7 @@ export default async function CreatorsPage() {
     lookingFor: u.creatorProfile?.lookingFor ?? null,
     films: (u.creatorProfile as any)?.films || [],
     userType: (u.creatorProfile as any)?.userType || 'creator',
+    privacyWhoCanMessage: u.privacyWhoCanMessage, // ✅ передаём в клиент
   }))
 
   return (
