@@ -36,7 +36,15 @@ interface Application {
   filmLink?: string
   message?: string
   createdAt: string
-  metadata?: { fileUrls?: string[]; publication?: string; country?: string; timezone?: string }
+  metadata?: {
+    fileUrls?: string[]
+    publication?: string
+    country?: string
+    timezone?: string
+    subtitlesRu?: string
+    subtitlesEn?: string
+    subtitlesStatus?: string
+  }
 }
 
 function urlToAppFile(url: string): AppFile {
@@ -127,6 +135,13 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
   const fileRef = useRef<HTMLInputElement>(null)
   const st = STATUS_MAP[app.status]
 
+  const videoFile = files.find(f => f.type === 'video')
+
+  // Субтитры читаем из metadata
+  const subtitlesRu = app.metadata?.subtitlesRu
+  const subtitlesEn = app.metadata?.subtitlesEn
+  const subtitlesStatus = app.metadata?.subtitlesStatus || 'none'
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -144,8 +159,6 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
       e.target.value = ''
     }
   }
-
-  const videoFile = files.find(f => f.type === 'video')
 
   return (
     <div className="card p-5 animate-fadeInUp">
@@ -229,8 +242,10 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
               <p className="text-xs text-[var(--muted)] mb-2 font-medium">Видео</p>
               <VideoPlayer
                 videoUrl={videoFile.url}
-                subtitlesStatus="none"
-                entityType="film"
+                subtitlesRu={subtitlesRu}
+                subtitlesEn={subtitlesEn}
+                subtitlesStatus={subtitlesStatus}
+                entityType="application"
                 entityId={app.id}
                 canGenerate={true}
               />
