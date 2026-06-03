@@ -9,7 +9,6 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-// Конвертирует секунды в VTT формат: 00:00:01.000
 function secondsToVtt(seconds: number): string {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
@@ -18,7 +17,6 @@ function secondsToVtt(seconds: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`
 }
 
-// Генерирует VTT строку из Whisper segments
 function buildVtt(segments: any[]): string {
   let vtt = 'WEBVTT\n\n'
   segments.forEach((seg, i) => {
@@ -29,9 +27,7 @@ function buildVtt(segments: any[]): string {
   return vtt
 }
 
-// Переводит VTT субтитры через GPT
 async function translateVtt(vttRu: string, targetLang: 'en'): Promise<string> {
-  // Извлекаем только текстовые строки (не таймкоды)
   const lines = vttRu.split('\n')
   const textLines: { index: number; text: string }[] = []
 
@@ -44,7 +40,6 @@ async function translateVtt(vttRu: string, targetLang: 'en'): Promise<string> {
     }
   })
 
-  // Переводим батчами по 50 строк
   const batchSize = 50
   for (let i = 0; i < textLines.length; i += batchSize) {
     const batch = textLines.slice(i, i + batchSize)
@@ -89,7 +84,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { videoUrl, entityType, entityId } = await req.json()
-    // entityType: 'film' | 'event'
+    // entityType: 'film' | 'event' | 'application'
 
     if (!videoUrl || !entityType || !entityId) {
       return NextResponse.json({ error: 'Не хватает параметров' }, { status: 400 })
@@ -101,6 +96,15 @@ export async function POST(req: NextRequest) {
         where: { id: entityId },
         data: { subtitlesStatus: 'processing' } as any,
       })
+    } else if (entityType === 'application') {
+      const app = await prisma.application.findUnique({ where: { id: entityId } })
+      const existingMeta = (app?.metadata as Record<string, any>) || {}
+      await prisma.application.update({
+        where: { id: entityId },
+        data: {
+          metadata: { ...existingMeta, subtitlesStatus: 'processing' },
+        },
+      })
     } else {
       await prisma.industryEvent.update({
         where: { id: entityId },
@@ -108,14 +112,13 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // Скачиваем видео из Supabase
+    // Скачиваем видео
     const videoRes = await fetch(videoUrl)
     if (!videoRes.ok) throw new Error('Не удалось скачать видео')
 
     const videoBuffer = await videoRes.arrayBuffer()
     const videoBlob = new Blob([videoBuffer], { type: 'video/mp4' })
 
-    // Если > 24MB — берём только первые 24MB (аудио дорожка обычно меньше)
     const MAX_SIZE = 24 * 1024 * 1024
     const finalBlob = videoBlob.size > MAX_SIZE
       ? videoBlob.slice(0, MAX_SIZE, 'video/mp4')
@@ -147,13 +150,10 @@ export async function POST(req: NextRequest) {
       throw new Error('Субтитры не найдены — возможно видео без речи')
     }
 
-    // Строим русский VTT
     const vttRu = buildVtt(segments)
-
-    // Переводим на английский
     const vttEn = await translateVtt(vttRu, 'en')
 
-    // Сохраняем VTT файлы в Supabase Storage
+    // Сохраняем VTT в Supabase Storage
     const ruPath = `subtitles/${entityType}/${entityId}/ru.vtt`
     const enPath = `subtitles/${entityType}/${entityId}/en.vtt`
 
@@ -178,6 +178,20 @@ export async function POST(req: NextRequest) {
           subtitlesEn: enUrl.publicUrl,
           subtitlesStatus: 'done',
         } as any,
+      })
+    } else if (entityType === 'application') {
+      const app = await prisma.application.findUnique({ where: { id: entityId } })
+      const existingMeta = (app?.metadata as Record<string, any>) || {}
+      await prisma.application.update({
+        where: { id: entityId },
+        data: {
+          metadata: {
+            ...existingMeta,
+            subtitlesRu: ruUrl.publicUrl,
+            subtitlesEn: enUrl.publicUrl,
+            subtitlesStatus: 'done',
+          },
+        },
       })
     } else {
       await prisma.industryEvent.update({
