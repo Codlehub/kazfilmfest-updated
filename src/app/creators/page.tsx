@@ -3,11 +3,12 @@ import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
 
 export const metadata = { title: 'Авторы — KazFilmFest' }
+export const revalidate = 0
 
 export default async function CreatorsPage() {
   const creators = await prisma.user.findMany({
   where: {
-    creatorProfile: { isNot: null },  // ← добавь это
+    creatorProfile: { isNot: null },  // 
   },
   include: { creatorProfile: true },
   orderBy: { createdAt: 'desc' },
