@@ -523,6 +523,12 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
                 {(creator.needs || []).slice(0,3).map((n: string) => (
                   <span key={n} className={`badge text-xs ${NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600'}`}>{n}</span>
                 ))}
+                 {creator.lookingFor && (
+              <span className="badge text-xs bg-gray-100 text-gray-600 truncate max-w-[150px]">
+                {creator.lookingFor}
+                </span>
+              )}
+                </div>
               </div>
               <button className="text-xs text-brand-500 font-medium hover:underline">{t('creatorView')} →</button>
             </div>
