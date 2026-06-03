@@ -236,15 +236,16 @@ model CreatorProfile {
   id           String   @id @default(cuid())
   userId       String   @unique
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  speciality   String
-  level        String
+  speciality   String   @default("Кино")
+  level        String   @default("Новичок")
   needs        String[]
   portfolio    String?
   lookingFor   String?
+  films        String[] // <-- НОВОЕ: список фильмов автора
+  userType     String   @default("creator") // <-- НОВОЕ: 'creator' | 'sponsor' | 'viewer'
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
-
 model Accreditation {
   id         String            @id @default(cuid())
   userId     String
