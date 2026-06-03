@@ -315,17 +315,6 @@ model Conversation {
   @@unique([creatorId, senderId])
 }
 
-model Message {
-  id             String       @id @default(cuid())
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  senderId       String
-  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  text           String
-  isRead         Boolean      @default(false)
-  createdAt      DateTime     @default(now())
-}
-
 model EventRegistration {
   id        String   @id @default(cuid())
   eventId   String
@@ -352,12 +341,15 @@ model Message {
   id             String       @id @default(cuid())
   conversationId String
   senderId       String
-  text           String?      // сделать необязательным
+
+  text           String?
   fileUrl        String?
   fileName       String?
   fileType       String?
+
   isRead         Boolean      @default(false)
   createdAt      DateTime     @default(now())
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-  sender         User         @relation(fields: [senderId], references: [id])
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
 }
