@@ -31,6 +31,20 @@ model User {
   conversationsAsSender  Conversation[] @relation("ConversationSender")
   sentMessages           Message[]      @relation("MessageSender")
   eventRegistrations     EventRegistration[]
+  // Уведомления
+  notifDeadlines    Boolean @default(true)
+  notifNewFestivals Boolean @default(true)
+  notifMessages     Boolean @default(false)
+  notifApplications Boolean @default(true)
+  notifDigest       Boolean @default(false)
+
+  // Приватность
+  privacyShowInCreators  Boolean @default(true)
+  privacyShowPortfolio   Boolean @default(true)
+  privacyWhoCanMessage   String  @default("EVERYONE") // EVERYONE | VERIFIED | NOBODY
+
+  // Тема
+  theme  String @default("system") // light | dark | system
 }
 
 enum UserRole {
