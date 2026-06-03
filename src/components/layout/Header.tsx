@@ -155,7 +155,7 @@ export function Header() {
               <div className="relative">
                 <button onClick={() => setUserOpen(!userOpen)}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-[var(--surface)] transition-colors text-sm">
-                  <div className="w-6 h-6 rounded-lg bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
+                  {(session.user as any)?.avatar ? (
                     <img
                       src={(session.user as any).avatar}
                       alt={session.user?.name || ''}
