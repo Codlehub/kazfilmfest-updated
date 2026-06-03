@@ -8,7 +8,7 @@ interface VideoPlayerProps {
   subtitlesRu?: string | null
   subtitlesEn?: string | null
   subtitlesStatus?: string | null
-  entityType: 'film' | 'event'
+  entityType: 'film' | 'event' | 'application'
   entityId: string
   canGenerate?: boolean // показывать кнопку только админам/владельцам
 }
