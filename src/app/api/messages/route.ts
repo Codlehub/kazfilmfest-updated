@@ -1,12 +1,8 @@
-// src/app/api/messages/route.ts
-// ✅ ЗАМЕНИТЬ существующий файл: src/app/api/messages/route.ts
-
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 
-// GET /api/messages — список всех переписок текущего пользователя
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
@@ -17,18 +13,13 @@ export async function GET(req: NextRequest) {
     include: {
       creator: { select: { id: true, name: true, city: true } },
       sender: { select: { id: true, name: true, city: true } },
-      messages: {
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-      },
+      messages: { orderBy: { createdAt: 'desc' }, take: 1 },
     },
     orderBy: { updatedAt: 'desc' },
   })
-
   return NextResponse.json({ conversations })
 }
 
-// POST /api/messages — отправить сообщение (с текстом и/или файлом)
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
@@ -36,12 +27,31 @@ export async function POST(req: NextRequest) {
 
   const { creatorId, text, fileUrl, fileName, fileType } = await req.json()
 
-  if (!creatorId || (!text?.trim() && !fileUrl)) {
+  if (!creatorId || (!text?.trim() && !fileUrl))
     return NextResponse.json({ error: 'Нужен текст или файл' }, { status: 400 })
+
+  if (creatorId === userId)
+    return NextResponse.json({ error: 'Нельзя написать самому себе' }, { status: 400 })
+
+  // ✅ Проверяем настройку приватности получателя
+  const recipient = await prisma.user.findUnique({
+    where: { id: creatorId },
+    select: { privacyWhoCanMessage: true },
+  })
+
+  if (recipient?.privacyWhoCanMessage === 'NOBODY') {
+    return NextResponse.json({ error: 'Этот пользователь отключил сообщения' }, { status: 403 })
   }
 
-  if (creatorId === userId) {
-    return NextResponse.json({ error: 'Нельзя написать самому себе' }, { status: 400 })
+  if (recipient?.privacyWhoCanMessage === 'VERIFIED') {
+    // Проверяем верифицирован ли отправитель
+    const sender = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { creatorProfile: { select: { id: true } } },
+    })
+    if (!sender?.creatorProfile) {
+      return NextResponse.json({ error: 'Только верифицированные авторы могут писать этому пользователю' }, { status: 403 })
+    }
   }
 
   // Найти или создать переписку
@@ -71,7 +81,6 @@ export async function POST(req: NextRequest) {
     include: { sender: { select: { id: true, name: true } } },
   })
 
-  // Уведомление получателю
   const recipientId = conversation.creatorId === userId ? conversation.senderId : conversation.creatorId
   const senderName = (session.user as any).name || 'Пользователь'
   const notifText = fileUrl
