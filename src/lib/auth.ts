@@ -1,4 +1,3 @@
-// src/lib/auth.ts
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
@@ -14,40 +13,40 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
-
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
         })
         if (!user) return null
-
         const valid = await bcrypt.compare(credentials.password, user.password)
         if (!valid) return null
-
         return {
           id: user.id,
           email: user.email,
           name: user.name,
           role: user.role,
+          avatar: user.avatar ?? null,  // ← добавили
         }
       },
     }),
   ],
- callbacks: {
-  async jwt({ token, user }) {
-    if (user) {
-      token.id = user.id
-      token.role = user.role  // теперь без as any
-    }
-    return token
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id
+        token.role = user.role
+        token.avatar = (user as any).avatar ?? null  // ← добавили
+      }
+      return token
+    },
+    async session({ session, token }) {
+      if (session.user) {
+        session.user.id = token.id
+        session.user.role = token.role
+        ;(session.user as any).avatar = token.avatar ?? null  // ← добавили
+      }
+      return session
+    },
   },
-  async session({ session, token }) {
-    if (session.user) {
-      session.user.id = token.id    // теперь без as any
-      session.user.role = token.role
-    }
-    return session
-  },
-},
   pages: {
     signIn: '/auth/login',
   },
