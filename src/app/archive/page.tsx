@@ -143,7 +143,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
+      <div className="bg-white border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
 
         {/* Шапка */}
         <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
