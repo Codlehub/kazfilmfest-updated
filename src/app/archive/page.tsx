@@ -141,7 +141,6 @@ const FEST_COLORS: Record<string, string> = {
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
 }
 
-// Модальное окно — стиль страницы /films
 function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
   return (
     <div
@@ -150,7 +149,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
     >
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
 
-        {/* Шапка-обложка */}
+        {/* Шапка */}
         <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
             {entry.festival}
@@ -162,22 +161,6 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           >
             <X size={16} />
           </button>
-        </div>
-
-
-          {/* Кнопка закрыть */}
-          <button
-            onClick={onClose}
-            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors"
-            aria-label="Закрыть"
-          >
-            <X size={16} />
-          </button>
-
-          {/* Бейдж фестиваля */}
-          <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
-            {entry.festival}
-          </span>
         </div>
 
         {/* Контент */}
