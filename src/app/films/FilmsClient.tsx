@@ -36,7 +36,7 @@ const STATIC_FILMS = [
     director: 'Айторе Жолдаскали', year: 2025, duration: 117,
     genre: ['Драма', 'Триллер'], country: ['Казахстан'],
     synopsis: 'Азамат и Таншолпан — молодая семья, утонувшая в долгах. На грани отчаяния Азамат придумывает схему: выдать жену за смертельно больную и собрать деньги на «лечение».',
-    poster: 'https://avatars.mds.yandex.net/get-ott/1531675/2a0000019c7531c022eabe01dced28f4f23b/300x450',
+    poster: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Auru.jpg',
     awards: ['Награды', 'Выбор критиков'], isKazakh: true, avgRating: 4.0,
   },
   {
