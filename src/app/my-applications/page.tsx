@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Film, Calendar, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Upload, Play, FileAudio, Image, X } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { VideoPlayer } from '@/components/ui/VideoPlayer'
 
 const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
@@ -84,9 +85,11 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
           <span className="text-sm truncate">{file.name}</span>
         </div>
         <div className="flex gap-1 items-center">
-          <button onClick={() => setOpen(!open)} className="text-xs text-brand-600 hover:underline">
-            {open ? 'Скрыть' : 'Открыть'}
-          </button>
+          {file.type !== 'video' && (
+            <button onClick={() => setOpen(!open)} className="text-xs text-brand-600 hover:underline">
+              {open ? 'Скрыть' : 'Открыть'}
+            </button>
+          )}
           <a href={file.url} target="_blank" rel="noopener noreferrer"
             className="text-xs text-[var(--muted)] hover:text-brand-600 px-1">↗</a>
           {onRemove && (
@@ -99,7 +102,7 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
       {open && (
         <div className="mt-3">
           {file.type === 'video' ? (
-            <video controls className="w-full rounded-lg max-h-64" src={file.url}/>
+            <p className="text-xs text-[var(--muted)] italic">Видео отображается выше в плеере</p>
           ) : file.type === 'audio' ? (
             <audio controls className="w-full" src={file.url}/>
           ) : file.type === 'image' ? (
@@ -141,6 +144,8 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
       e.target.value = ''
     }
   }
+
+  const videoFile = files.find(f => f.type === 'video')
 
   return (
     <div className="card p-5 animate-fadeInUp">
@@ -215,6 +220,20 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
             <div>
               <p className="text-xs text-[var(--muted)] mb-1">Сообщение</p>
               <p className="text-sm bg-[var(--surface)] rounded-xl p-3">{app.message}</p>
+            </div>
+          )}
+
+          {/* Видеоплеер с субтитрами */}
+          {videoFile && (
+            <div>
+              <p className="text-xs text-[var(--muted)] mb-2 font-medium">Видео</p>
+              <VideoPlayer
+                videoUrl={videoFile.url}
+                subtitlesStatus="none"
+                entityType="film"
+                entityId={app.id}
+                canGenerate={true}
+              />
             </div>
           )}
 
