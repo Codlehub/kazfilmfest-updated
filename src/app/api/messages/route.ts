@@ -1,4 +1,6 @@
 // src/app/api/messages/route.ts
+// ✅ ЗАМЕНИТЬ существующий файл: src/app/api/messages/route.ts
+
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -26,16 +28,18 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ conversations })
 }
 
-// POST /api/messages — отправить сообщение
+// POST /api/messages — отправить сообщение (с текстом и/или файлом)
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
   const userId = (session.user as any).id
 
-  const { creatorId, text } = await req.json()
-  if (!creatorId || !text?.trim()) {
-    return NextResponse.json({ error: 'creatorId и text обязательны' }, { status: 400 })
+  const { creatorId, text, fileUrl, fileName, fileType } = await req.json()
+
+  if (!creatorId || (!text?.trim() && !fileUrl)) {
+    return NextResponse.json({ error: 'Нужен текст или файл' }, { status: 400 })
   }
+
   if (creatorId === userId) {
     return NextResponse.json({ error: 'Нельзя написать самому себе' }, { status: 400 })
   }
@@ -45,7 +49,6 @@ export async function POST(req: NextRequest) {
     where: { creatorId_senderId: { creatorId, senderId: userId } },
   })
   if (!conversation) {
-    // Проверяем обратную сторону
     conversation = await prisma.conversation.findUnique({
       where: { creatorId_senderId: { creatorId: userId, senderId: creatorId } },
     })
@@ -57,19 +60,30 @@ export async function POST(req: NextRequest) {
   }
 
   const message = await prisma.message.create({
-    data: { conversationId: conversation.id, senderId: userId, text: text.trim() },
+    data: {
+      conversationId: conversation.id,
+      senderId: userId,
+      text: text?.trim() || null,
+      fileUrl: fileUrl || null,
+      fileName: fileName || null,
+      fileType: fileType || null,
+    },
     include: { sender: { select: { id: true, name: true } } },
   })
 
   // Уведомление получателю
   const recipientId = conversation.creatorId === userId ? conversation.senderId : conversation.creatorId
   const senderName = (session.user as any).name || 'Пользователь'
+  const notifText = fileUrl
+    ? `${senderName} прислал файл: ${fileName}`
+    : `${senderName}: ${text?.trim().slice(0, 60)}${(text?.length ?? 0) > 60 ? '...' : ''}`
+
   await prisma.notification.create({
     data: {
       userId: recipientId,
       type: 'SYSTEM',
       title: 'Новое сообщение',
-      message: `${senderName}: ${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}`,
+      message: notifText,
       link: '/my-messages',
     },
   }).catch(() => {})
