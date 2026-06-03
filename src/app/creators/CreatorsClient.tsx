@@ -127,14 +127,12 @@ function EditProfileModal({ creator, onClose, onSaved }: { creator: any; onClose
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-scale-in">
-        {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[var(--border)] sticky top-0 bg-white z-10">
           <h2 className="font-display font-bold text-lg">Редактировать профиль</h2>
           <button onClick={onClose} className="text-[var(--muted)] hover:text-dark"><X size={18}/></button>
         </div>
 
         <div className="p-5 space-y-5">
-          {/* Тип пользователя */}
           <div>
             <p className="text-xs font-semibold text-[var(--muted)] mb-2">Я ЯВЛЯЮСЬ</p>
             <div className="grid grid-cols-3 gap-2">
@@ -155,80 +153,49 @@ function EditProfileModal({ creator, onClose, onSaved }: { creator: any; onClose
             </div>
           </div>
 
-          {/* Имя и город */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-[var(--muted)] block mb-1">ИМЯ</label>
-              <input
-                value={form.name}
-                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                className="input-base text-sm w-full"
-                placeholder="Ваше имя"
-              />
+              <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="input-base text-sm w-full" placeholder="Ваше имя"/>
             </div>
             <div>
               <label className="text-xs font-semibold text-[var(--muted)] block mb-1">ГОРОД</label>
-              <input
-                value={form.city}
-                onChange={e => setForm(f => ({ ...f, city: e.target.value }))}
-                className="input-base text-sm w-full"
-                placeholder="Алматы"
-              />
+              <input value={form.city} onChange={e => setForm(f => ({ ...f, city: e.target.value }))} className="input-base text-sm w-full" placeholder="Алматы"/>
             </div>
           </div>
 
-          {/* Био */}
           <div>
             <label className="text-xs font-semibold text-[var(--muted)] block mb-1">О СЕБЕ</label>
-            <textarea
-              value={form.bio}
-              onChange={e => setForm(f => ({ ...f, bio: e.target.value }))}
-              rows={3}
-              className="input-base text-sm resize-none w-full"
-              placeholder="Расскажите о себе..."
-            />
+            <textarea value={form.bio} onChange={e => setForm(f => ({ ...f, bio: e.target.value }))} rows={3} className="input-base text-sm resize-none w-full" placeholder="Расскажите о себе..."/>
           </div>
 
-          {/* Специальность и уровень — только для авторов */}
           {form.userType === 'creator' && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-[var(--muted)] block mb-1">СПЕЦИАЛЬНОСТЬ</label>
-                <select
-                  value={form.speciality}
-                  onChange={e => setForm(f => ({ ...f, speciality: e.target.value }))}
-                  className="select-base text-sm w-full"
-                >
+                <select value={form.speciality} onChange={e => setForm(f => ({ ...f, speciality: e.target.value }))} className="select-base text-sm w-full">
                   {SPECIALITIES.map(s => <option key={s}>{s}</option>)}
                 </select>
               </div>
               <div>
                 <label className="text-xs font-semibold text-[var(--muted)] block mb-1">УРОВЕНЬ</label>
-                <select
-                  value={form.level}
-                  onChange={e => setForm(f => ({ ...f, level: e.target.value }))}
-                  className="select-base text-sm w-full"
-                >
+                <select value={form.level} onChange={e => setForm(f => ({ ...f, level: e.target.value }))} className="select-base text-sm w-full">
                   {LEVELS.map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
             </div>
           )}
 
-          {/* Что ищет */}
           <div>
             <label className="text-xs font-semibold text-[var(--muted)] block mb-2">ЧТО ИЩЕТЕ</label>
             <div className="flex flex-wrap gap-2">
               {NEEDS_OPTIONS.map(n => (
-                <button
-                  key={n}
-                  onClick={() => toggleNeed(n)}
+                <button key={n} onClick={() => toggleNeed(n)}
                   className={`badge cursor-pointer transition-all ${
                     form.needs.includes(n)
                       ? (NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600') + ' ring-2 ring-offset-1 ring-current'
                       : 'bg-[var(--surface)] text-[var(--muted)] hover:bg-gray-100'
-                  }`}
-                >
+                  }`}>
                   {form.needs.includes(n) && <Check size={10} className="mr-1"/>}
                   {n}
                 </button>
@@ -236,19 +203,11 @@ function EditProfileModal({ creator, onClose, onSaved }: { creator: any; onClose
             </div>
           </div>
 
-          {/* Запрос / lookingFor */}
           <div>
             <label className="text-xs font-semibold text-[var(--muted)] block mb-1">МОЙ ЗАПРОС (виден другим)</label>
-            <textarea
-              value={form.lookingFor}
-              onChange={e => setForm(f => ({ ...f, lookingFor: e.target.value }))}
-              rows={2}
-              className="input-base text-sm resize-none w-full"
-              placeholder="Например: ищу копродюсера для нового проекта..."
-            />
+            <textarea value={form.lookingFor} onChange={e => setForm(f => ({ ...f, lookingFor: e.target.value }))} rows={2} className="input-base text-sm resize-none w-full" placeholder="Например: ищу копродюсера для нового проекта..."/>
           </div>
 
-          {/* Фильмы — только для авторов */}
           {form.userType === 'creator' && (
             <div>
               <label className="text-xs font-semibold text-[var(--muted)] block mb-2">МОИ ФИЛЬМЫ</label>
@@ -257,39 +216,22 @@ function EditProfileModal({ creator, onClose, onSaved }: { creator: any; onClose
                   <div key={i} className="flex items-center gap-2 bg-[var(--surface)] rounded-lg px-3 py-2">
                     <Film size={12} className="text-[var(--muted)] shrink-0"/>
                     <span className="text-sm flex-1">{film}</span>
-                    <button onClick={() => removeFilm(i)} className="text-[var(--muted)] hover:text-red-500 transition-colors">
-                      <Trash2 size={13}/>
-                    </button>
+                    <button onClick={() => removeFilm(i)} className="text-[var(--muted)] hover:text-red-500 transition-colors"><Trash2 size={13}/></button>
                   </div>
                 ))}
               </div>
               <div className="flex gap-2">
-                <input
-                  value={newFilm}
-                  onChange={e => setNewFilm(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && addFilm()}
-                  className="input-base text-sm flex-1"
-                  placeholder="Название фильма (2024)"
-                />
-                <button onClick={addFilm} className="btn-primary text-sm px-3 py-2">
-                  <Plus size={14}/>
-                </button>
+                <input value={newFilm} onChange={e => setNewFilm(e.target.value)} onKeyDown={e => e.key === 'Enter' && addFilm()} className="input-base text-sm flex-1" placeholder="Название фильма (2024)"/>
+                <button onClick={addFilm} className="btn-primary text-sm px-3 py-2"><Plus size={14}/></button>
               </div>
             </div>
           )}
 
-          {/* Портфолио */}
           <div>
             <label className="text-xs font-semibold text-[var(--muted)] block mb-1">ССЫЛКА НА ПОРТФОЛИО</label>
-            <input
-              value={form.portfolio}
-              onChange={e => setForm(f => ({ ...f, portfolio: e.target.value }))}
-              className="input-base text-sm w-full"
-              placeholder="https://vimeo.com/yourname"
-            />
+            <input value={form.portfolio} onChange={e => setForm(f => ({ ...f, portfolio: e.target.value }))} className="input-base text-sm w-full" placeholder="https://vimeo.com/yourname"/>
           </div>
 
-          {/* Actions */}
           <div className="flex gap-3 pt-2">
             <button onClick={onClose} className="btn-ghost flex-1 text-sm">Отмена</button>
             <button onClick={save} disabled={saving} className="btn-primary flex-1 text-sm">
@@ -311,6 +253,9 @@ function CreatorModal({ creator, onClose, onEdit }: { creator: any; onClose: () 
 
   const isOwn = session?.user?.id === creator.id
   const isStatic = ['c1','c2','c3','c4','c5','c6'].includes(creator.id)
+  // ✅ Проверяем настройку приватности
+  const whoCanMessage = creator.privacyWhoCanMessage || 'EVERYONE'
+  const messagesDisabled = whoCanMessage === 'NOBODY'
 
   const send = async () => {
     if (!msg.trim()) { toast.error('Напишите сообщение'); return }
@@ -327,11 +272,10 @@ function CreatorModal({ creator, onClose, onEdit }: { creator: any; onClose: () 
       const data = await res.json()
       if (res.ok) { setSent(true); toast.success(`Сообщение отправлено ${creator.name}`) }
       else toast.error(data.error || 'Ошибка отправки')
-    } catch (e) { 
-  console.error('Ошибка отправки:', e)
-  toast.error('Ошибка: ' + (e as Error).message) 
-}
-    finally { setSending(false) }
+    } catch (e) {
+      console.error('Ошибка отправки:', e)
+      toast.error('Ошибка: ' + (e as Error).message)
+    } finally { setSending(false) }
   }
 
   const userType = creator.userType || 'creator'
@@ -357,10 +301,7 @@ function CreatorModal({ creator, onClose, onEdit }: { creator: any; onClose: () 
           </div>
           <div className="flex items-center gap-2">
             {isOwn && (
-              <button
-                onClick={onEdit}
-                className="flex items-center gap-1.5 text-xs text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-lg font-medium transition-colors"
-              >
+              <button onClick={onEdit} className="flex items-center gap-1.5 text-xs text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-lg font-medium transition-colors">
                 <Pencil size={12}/>Редактировать
               </button>
             )}
@@ -408,44 +349,58 @@ function CreatorModal({ creator, onClose, onEdit }: { creator: any; onClose: () 
             </a>
           )}
 
-          {/* Написать — скрыть если это твой профиль */}
+          {/* ✅ Блок "Написать" с проверкой приватности */}
           {!isOwn && (
             <div className="border-t border-[var(--border)] pt-4">
-              <p className="text-sm font-medium mb-3 flex items-center gap-1.5">
-                <Mail size={14}/>Написать
-              </p>
-              {!session?.user ? (
-                <div className="text-center py-3 bg-[var(--surface)] rounded-xl">
-                  <p className="text-sm text-[var(--muted)] mb-2">Войдите чтобы написать</p>
-                  <Link href="/auth/login" className="btn-primary text-xs py-1.5">Войти</Link>
-                </div>
-              ) : !sent ? (
-                <div className="space-y-2">
-                  <textarea
-                    value={msg}
-                    onChange={e => setMsg(e.target.value)}
-                    placeholder="Ваше предложение о сотрудничестве..."
-                    rows={3}
-                    className="input-base text-sm resize-none"
-                  />
-                  <div className="flex items-center justify-between">
-                    <button onClick={send} disabled={sending} className="btn-primary text-sm">
-                      <Send size={13}/>{sending ? 'Отправляю...' : 'Отправить'}
-                    </button>
-                    {!isStatic && (
-                      <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1">
-                        <MessageCircle size={11}/>Все переписки
-                      </Link>
-                    )}
-                  </div>
-                </div>
+              {messagesDisabled ? (
+                // Сообщения отключены
+                <p className="text-sm text-[var(--muted)] text-center py-2 bg-[var(--surface)] rounded-xl">
+                  🔒 Этот пользователь отключил входящие сообщения
+                </p>
               ) : (
-                <div className="bg-emerald-50 rounded-xl p-4 text-center">
-                  <p className="text-sm text-emerald-700 font-medium mb-1">✓ Сообщение отправлено!</p>
-                  <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1 justify-center">
-                    <MessageCircle size={11}/>Открыть переписку
-                  </Link>
-                </div>
+                <>
+                  <p className="text-sm font-medium mb-3 flex items-center gap-1.5">
+                    <Mail size={14}/>Написать
+                    {whoCanMessage === 'VERIFIED' && (
+                      <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full ml-1">
+                        Только для авторов
+                      </span>
+                    )}
+                  </p>
+                  {!session?.user ? (
+                    <div className="text-center py-3 bg-[var(--surface)] rounded-xl">
+                      <p className="text-sm text-[var(--muted)] mb-2">Войдите чтобы написать</p>
+                      <Link href="/auth/login" className="btn-primary text-xs py-1.5">Войти</Link>
+                    </div>
+                  ) : !sent ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={msg}
+                        onChange={e => setMsg(e.target.value)}
+                        placeholder="Ваше предложение о сотрудничестве..."
+                        rows={3}
+                        className="input-base text-sm resize-none"
+                      />
+                      <div className="flex items-center justify-between">
+                        <button onClick={send} disabled={sending} className="btn-primary text-sm">
+                          <Send size={13}/>{sending ? 'Отправляю...' : 'Отправить'}
+                        </button>
+                        {!isStatic && (
+                          <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1">
+                            <MessageCircle size={11}/>Все переписки
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-emerald-50 rounded-xl p-4 text-center">
+                      <p className="text-sm text-emerald-700 font-medium mb-1">✓ Сообщение отправлено!</p>
+                      <Link href="/my-messages" className="text-xs text-brand-500 hover:underline flex items-center gap-1 justify-center">
+                        <MessageCircle size={11}/>Открыть переписку
+                      </Link>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -526,11 +481,11 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
                 {(creator.needs || []).slice(0,3).map((n: string) => (
                   <span key={n} className={`badge text-xs ${NEEDS_COLORS[n] || 'bg-gray-100 text-gray-600'}`}>{n}</span>
                 ))}
-                 {creator.lookingFor && (
-              <span className="badge text-xs bg-gray-100 text-gray-600 truncate max-w-[150px]">
-                {creator.lookingFor}
-                </span>
-              )}
+                {creator.lookingFor && (
+                  <span className="badge text-xs bg-gray-100 text-gray-600 truncate max-w-[150px]">
+                    {creator.lookingFor}
+                  </span>
+                )}
               </div>
               <button className="text-xs text-brand-500 font-medium hover:underline">{t('creatorView')} →</button>
             </div>
