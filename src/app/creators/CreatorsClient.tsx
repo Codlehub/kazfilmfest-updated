@@ -459,7 +459,7 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
   const { t } = useLang()
   const { data: session } = useSession()
 
-  const allCreators = dbCreators.length > 0 ? dbCreators : STATIC_CREATORS
+  const allCreators = dbCreators
 
   const [creatorsList, setCreatorsList] = useState(allCreators)
   const [selected, setSelected] = useState<any | null>(null)
