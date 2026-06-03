@@ -151,11 +151,19 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
 
         {/* Шапка-обложка */}
-        <div className="relative h-44 bg-[var(--subtle)] rounded-t-2xl ...">
-          <div className="flex flex-col items-center gap-2 text-white/20">
-            <Film size={48} />
-            <span className="text-xs">Обложка фильма</span>
-          </div>
+        <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
+          <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+            {entry.festival}
+          </span>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-[var(--subtle)] flex items-center justify-center hover:bg-[var(--border)] transition-colors"
+            aria-label="Закрыть"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
 
           {/* Кнопка закрыть */}
           <button
