@@ -527,7 +527,7 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
               <span className="badge text-xs bg-gray-100 text-gray-600 truncate max-w-[150px]">
                 {creator.lookingFor}
                 </span>
-              )
+              )}
               </div>
               <button className="text-xs text-brand-500 font-medium hover:underline">{t('creatorView')} →</button>
             </div>
