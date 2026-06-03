@@ -29,5 +29,11 @@ export default async function SettingsPage() {
     },
   })
 
-  return <SettingsClient user={user} />
+  const typedUser = user ? {
+    ...user,
+    privacyWhoCanMessage: (user.privacyWhoCanMessage ?? 'EVERYONE') as 'EVERYONE' | 'VERIFIED' | 'NOBODY',
+    theme: (user.theme ?? 'system') as 'light' | 'dark' | 'system',
+  } : null
+
+  return <SettingsClient user={typedUser} />
 }
