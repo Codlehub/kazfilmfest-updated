@@ -347,3 +347,17 @@ model SponsorApplication {
   status      String   @default("NEW")
   createdAt   DateTime @default(now())
 }
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  text           String?      // сделать необязательным
+  fileUrl        String?
+  fileName       String?
+  fileType       String?
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id])
+}
