@@ -1,11 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { Trophy, Filter, X, Play, MapPin, Clock, Film, Globe } from 'lucide-react'
+import { Trophy, X, Play, Clock, Film, Globe } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 
-// Добавь реальные YouTube ID трейлеров в поле trailerYoutubeId
-// Пример: 'dQw4w9WgXcQ' → https://youtube.com/watch?v=dQw4w9WgXcQ
 const ARCHIVE = [
   // 2024
   {
@@ -14,7 +12,7 @@ const ARCHIVE = [
     category: 'Гран-при', country: 'Казахстан',
     genre: 'Драма', duration: '112 мин',
     description: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации. Фильм исследует конфликт между корнями и прогрессом через призму одной семьи в бескрайних степях Центрального Казахстана.',
-    trailerYoutubeId: '', // ← вставь YouTube ID
+    trailerYoutubeId: '',
   },
   {
     id: '2', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
@@ -143,53 +141,60 @@ const FEST_COLORS: Record<string, string> = {
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
 }
 
-// Модальное окно с деталями фильма
+// Модальное окно — стиль страницы /films
 function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
-        {/* Шапка */}
-        <div className="flex items-start justify-between gap-4 p-6 pb-0">
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap gap-2 mb-3">
-              <span className={`text-xs font-medium px-2.5 py-1 rounded-full border inline-flex ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
-                {entry.festival}
-              </span>
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
-                🏆 {entry.category}
-              </span>
-            </div>
-            <h2 className="font-display text-2xl font-bold leading-tight">{entry.film}</h2>
-            <p className="text-[var(--muted)] mt-1">реж. {entry.director}</p>
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
+
+        {/* Шапка-обложка */}
+        <div className="relative h-44 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 rounded-t-2xl flex items-center justify-center overflow-hidden flex-shrink-0">
+          {/* Плейсхолдер обложки */}
+          <div className="flex flex-col items-center gap-2 text-white/20">
+            <Film size={48} />
+            <span className="text-xs">Обложка фильма</span>
           </div>
+
+          {/* Кнопка закрыть */}
           <button
             onClick={onClose}
-            className="flex-shrink-0 p-2 rounded-xl hover:bg-[var(--hover)] transition-colors text-[var(--muted)] hover:text-[var(--fg)]"
+            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors"
             aria-label="Закрыть"
           >
-            <X size={20} />
+            <X size={16} />
           </button>
+
+          {/* Бейдж фестиваля */}
+          <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+            {entry.festival}
+          </span>
         </div>
 
         {/* Контент */}
-        <div className="p-6">
-          {/* Мета-инфо */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            <div className="bg-[var(--subtle)] rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Globe size={12} /> Страна
-              </div>
-              <div className="font-medium text-sm">{entry.country}</div>
-            </div>
-            <div className="bg-[var(--subtle)] rounded-xl p-3">
-              <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Film size={12} /> Жанр
-              </div>
-              <div className="font-medium text-sm">{entry.genre}</div>
-            </div>
+        <div className="p-5">
+
+          {/* Теги */}
+          <div className="flex flex-wrap gap-2 mb-3">
+            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+              🏆 {entry.category}
+            </span>
+            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
+              {entry.genre}
+            </span>
+            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
+              {entry.country}
+            </span>
+          </div>
+
+          {/* Название и режиссёр */}
+          <h2 className="font-display text-2xl font-bold leading-tight mb-1">{entry.film}</h2>
+          <p className="text-sm text-[var(--muted)] mb-4">реж. {entry.director}</p>
+
+          {/* Мета */}
+          <div className="grid grid-cols-2 gap-2 mb-4">
             <div className="bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
                 <Clock size={12} /> Длительность
@@ -205,33 +210,30 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           </div>
 
           {/* Описание */}
-          <p className="text-sm text-[var(--muted)] leading-relaxed mb-6">
+          <p className="text-sm text-[var(--muted)] leading-relaxed mb-5">
             {entry.description}
           </p>
 
-          {/* Трейлер */}
-          <div>
-            <div className="flex items-center gap-2 text-sm font-medium mb-3">
-              <Play size={16} className="text-brand-600" />
-              Трейлер
+          {/* Кнопка трейлера */}
+          {entry.trailerYoutubeId ? (
+            <a
+              href={`https://www.youtube.com/watch?v=${entry.trailerYoutubeId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors mb-4"
+            >
+              <Play size={18} /> Смотреть трейлер
+            </a>
+          ) : (
+            <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)] mb-4">
+              <Play size={18} className="opacity-30" />
+              <span className="text-sm">Трейлер недоступен</span>
             </div>
-            {entry.trailerYoutubeId ? (
-              <div className="relative w-full rounded-xl overflow-hidden border border-[var(--border)]" style={{ paddingTop: '56.25%' }}>
-                <iframe
-                  className="absolute inset-0 w-full h-full"
-                  src={`https://www.youtube.com/embed/${entry.trailerYoutubeId}?rel=0&modestbranding=1`}
-                  title={`Трейлер — ${entry.film}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  loading="lazy"
-                />
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center gap-2 py-10 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
-                <Play size={32} className="opacity-30" />
-                <span className="text-sm">Трейлер пока недоступен</span>
-              </div>
-            )}
+          )}
+
+          {/* Поделиться */}
+          <div className="pt-4 border-t border-[var(--border)]">
+            <ShareButtons title={`${entry.film} — KazFilmFest`} />
           </div>
         </div>
       </div>
