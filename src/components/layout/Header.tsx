@@ -156,8 +156,16 @@ export function Header() {
                 <button onClick={() => setUserOpen(!userOpen)}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-[var(--surface)] transition-colors text-sm">
                   <div className="w-6 h-6 rounded-lg bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
-                    {session.user?.name?.charAt(0) || 'U'}
-                  </div>
+                    <img
+                      src={(session.user as any).avatar}
+                      alt={session.user?.name || ''}
+                      className="w-6 h-6 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="w-6 h-6 rounded-lg bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
+                      {session.user?.name?.charAt(0) || 'U'}
+                      </div>
+                    )}
                   <span className="hidden md:block text-sm font-medium max-w-[80px] truncate">{session.user?.name}</span>
                   <ChevronDown size={12}/>
                 </button>
