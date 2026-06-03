@@ -44,7 +44,7 @@ const STATIC_FILMS = [
     director: 'Джонатан Глейзер', year: 2023, duration: 105,
     genre: ['Драма', 'Исторический'], country: ['Великобритания', 'Польша', 'США'],
     synopsis: 'Жизнь коменданта Освенцима и его семьи по другую сторону стены концентрационного лагеря. Лауреат премии «Оскар» за лучший международный фильм.',
-    poster: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&fit=crop',
+    poster: 'https://holocaustmusic.ort.org/fileadmin/_processed_/c/9/csm_zone-of-interest-2wgen9p_6d761edc8d.jpg',
     awards: ['Оскар — Лучший международный фильм 2024', 'Гран-при Каннского МКФ 2023'], isKazakh: false, avgRating: 4.5,
   },
   {
@@ -52,7 +52,7 @@ const STATIC_FILMS = [
     director: 'Жюстин Трие', year: 2023, duration: 152,
     genre: ['Детектив', 'Драма'], country: ['Франция'],
     synopsis: 'Женщина обвиняется в убийстве мужа. Её сын-очевидец должен выбрать правду. Победитель Золотой пальмовой ветви Каннского МКФ.',
-    poster: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&fit=crop',
+    poster: 'https://cdn.forbes.ru/forbes-static/new/2023/12/Anatomie-d-une-chute-1-6576d15819898.jpg',
     awards: ['Золотая пальмовая ветвь — Канны 2023', 'Оскар — Лучший оригинальный сценарий 2024'], isKazakh: false, avgRating: 4.6,
   },
   {
@@ -60,7 +60,7 @@ const STATIC_FILMS = [
     director: 'Рубен Эстлунд', year: 2022, duration: 147,
     genre: ['Комедия', 'Сатира'], country: ['Швеция', 'Франция', 'Германия'],
     synopsis: 'Модели, олигархи и уборщица на роскошной яхте — жёсткая сатира на классовое общество. Вторая Золотая пальма для Эстлунда.',
-    poster: 'https://images.unsplash.com/photo-1464746133101-a2c3f88e0dd9?w=400&fit=crop',
+    poster: 'https://avatars.mds.yandex.net/get-kinopoisk-post-img/2268018/c2aec92bdbf675009bdb1972b9f4eed5/960x540',
     awards: ['Золотая пальмовая ветвь — Канны 2022'], isKazakh: false, avgRating: 4.1,
   },
   {
@@ -68,7 +68,7 @@ const STATIC_FILMS = [
     director: 'Адилхан Ержанов', year: 2023, duration: 98,
     genre: ['Драма', 'Спорт'], country: ['Казахстан', 'Франция'],
     synopsis: 'История казахстанского спортсмена, преодолевающего физические и бюрократические барьеры на пути к Паралимпийским играм.',
-    poster: 'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=400&fit=crop',
+    poster: 'https://cdn.kino.kz/movies/Paralimpiets/p1192x597.jpg',
     awards: ['Номинация — Евразия IFF 2023'], isKazakh: true, avgRating: 4.3,
   },
   {
@@ -76,7 +76,7 @@ const STATIC_FILMS = [
     director: 'Сергей Дворцевой', year: 2018, duration: 93,
     genre: ['Драма'], country: ['Казахстан', 'Россия', 'Германия', 'Польша', 'Китай'],
     synopsis: 'Молодая женщина из Киргизии бросает новорождённого ребёнка и скрывается в зимней Москве. Саамал Еслямова получила приз за лучшую женскую роль в Каннах.',
-    poster: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&fit=crop',
+    poster: 'https://kazpravda.kz/media/uploads/publication2/164/86/164867-image.jpg',
     awards: ['Лучшая женская роль — Канны 2018', 'Номинация на Оскар от Казахстана'], isKazakh: true, avgRating: 4.7,
   },
   {
