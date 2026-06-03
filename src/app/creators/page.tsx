@@ -1,3 +1,4 @@
+// src/app/creators/page.tsx
 import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
 
@@ -20,9 +21,10 @@ export default async function CreatorsPage() {
     speciality: u.creatorProfile?.speciality || 'Кино',
     level: u.creatorProfile?.level || 'Новичок',
     needs: u.creatorProfile?.needs || [],
-    portfolio: u.creatorProfile?.portfolio,
-    lookingFor: u.creatorProfile?.lookingFor,
-    films: [],
+    portfolio: u.creatorProfile?.portfolio ?? null,
+    lookingFor: u.creatorProfile?.lookingFor ?? null,
+    films: (u.creatorProfile as any)?.films || [],
+    userType: (u.creatorProfile as any)?.userType || 'creator',
   }))
 
   return (
@@ -31,7 +33,7 @@ export default async function CreatorsPage() {
         <h1 className="section-title mb-2">Авторы</h1>
         <p className="text-[var(--muted)]">Режиссёры, сценаристы и аниматоры Казахстана</p>
       </div>
-      <CreatorsClient creators={mapped}/>
+      <CreatorsClient creators={mapped} />
     </div>
   )
 }
