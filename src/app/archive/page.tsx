@@ -1,11 +1,10 @@
 'use client'
 import { useState } from 'react'
-import { Trophy, X, Play, Clock, Film, Globe } from 'lucide-react'
+import { Trophy, X, Play, Clock } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 
 const ARCHIVE = [
-  // 2024
   {
     id: '1', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
     winner: 'Бауыржан Шакенов', film: 'Степь зовёт', director: 'Бауыржан Шакенов',
@@ -46,7 +45,6 @@ const ARCHIVE = [
     description: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации.',
     trailerYoutubeId: '',
   },
-  // 2023
   {
     id: '6', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2023,
     winner: 'Yermek Tursunov', film: 'Son of the Nomad', director: 'Yermek Tursunov',
@@ -87,7 +85,6 @@ const ARCHIVE = [
     description: 'Дебютная городская драма о трёх молодых людях, чьи пути пересекаются в ночном Алматы. Нуар-атмосфера мегаполиса и истории о мечтах, потерях и надежде.',
     trailerYoutubeId: '',
   },
-  // 2022
   {
     id: '11', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2022,
     winner: 'Рустем Абенов', film: 'Алатау', director: 'Рустем Абенов',
@@ -112,7 +109,6 @@ const ARCHIVE = [
     description: 'Первый казахстанский screenlife-фильм, действие которого разворачивается на экранах устройств. Молодой хакер из Астаны расследует исчезновение отца через цифровые следы.',
     trailerYoutubeId: '',
   },
-  // 2021
   {
     id: '14', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2021,
     winner: 'Дарежан Омирбаев', film: 'Шахматист', director: 'Дарежан Омирбаев',
@@ -149,13 +145,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
     >
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
 
-       "
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Контент */} {/* Шапка */}
+        {/* Шапка */}
         <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
             {entry.festival}
@@ -163,7 +153,13 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-[var(--subtle)] flex items-center justify-center hover:bg-[var(--border)] transition-colors"
-            aria-label="Закрыть
+            aria-label="Закрыть"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Контент */}
         <div className="p-5">
 
           {/* Теги */}
@@ -313,7 +309,6 @@ export default function ArchivePage() {
         <ShareButtons title="Архив победителей кинофестивалей Казахстана — KazFilmFest" />
       </div>
 
-      {/* Модальное окно */}
       {selectedFilm && (
         <FilmModal
           entry={selectedFilm}
