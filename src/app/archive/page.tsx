@@ -151,8 +151,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
 
         {/* Шапка-обложка */}
-        <div className="relative h-44 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-700 rounded-t-2xl flex items-center justify-center overflow-hidden flex-shrink-0">
-          {/* Плейсхолдер обложки */}
+        <div className="relative h-44 bg-[var(--subtle)] rounded-t-2xl ...">
           <div className="flex flex-col items-center gap-2 text-white/20">
             <Film size={48} />
             <span className="text-xs">Обложка фильма</span>
