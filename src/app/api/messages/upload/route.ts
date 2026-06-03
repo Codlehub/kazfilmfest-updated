@@ -48,13 +48,13 @@ export async function POST(req: NextRequest) {
   const buffer = await file.arrayBuffer()
 
   const { error } = await supabase.storage
-    .from('attachments') // ← название вашего бакета в Supabase
+    .from('applications') // ← название вашего бакета в Supabase
     .upload(path, buffer, { contentType: file.type })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const { data: urlData } = supabase.storage
-    .from('attachments')
+    .from('applications')
     .getPublicUrl(path)
 
   return NextResponse.json({
