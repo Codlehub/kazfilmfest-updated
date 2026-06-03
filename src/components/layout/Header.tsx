@@ -24,7 +24,6 @@ export function Header() {
   const isAdmin = (session?.user as any)?.role === 'ADMIN'
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
-  // Загружаем счётчик непрочитанных уведомлений
   useEffect(() => {
     if (!session) return
     const fetchUnread = async () => {
@@ -37,12 +36,10 @@ export function Header() {
       } catch {}
     }
     fetchUnread()
-    // Обновляем каждые 30 секунд
     const interval = setInterval(fetchUnread, 30000)
     return () => clearInterval(interval)
   }, [session])
 
-  // Сбрасываем счётчик когда заходим на страницу уведомлений
   useEffect(() => {
     if (pathname === '/notifications') setUnreadCount(0)
   }, [pathname])
@@ -164,14 +161,16 @@ export function Header() {
                   ) : (
                     <div className="w-6 h-6 rounded-lg bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xs">
                       {session.user?.name?.charAt(0) || 'U'}
-                      </div>
-                    )}
+                    </div>
+                  )}
                   <span className="hidden md:block text-sm font-medium max-w-[80px] truncate">{session.user?.name}</span>
                   <ChevronDown size={12}/>
                 </button>
                 {userOpen && (
                   <div className="absolute top-full right-0 bg-white border border-[var(--border)] rounded-xl shadow-lg py-1 min-w-[200px] animate-fadeIn z-50">
                     <Link href="/profile" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors"><User size={14}/>{t('profile')}</Link>
+                    {/* ✅ Настройки */}
+                    <Link href="/settings" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors"><Settings size={14}/>Настройки</Link>
                     <Link href="/my-applications" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors"><ClipboardList size={14}/>{t('myApplications')}</Link>
                     <Link href="/my-tickets" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors"><Ticket size={14}/>{t('myTickets')}</Link>
                     <Link href="/notifications" onClick={() => setUserOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-[var(--surface)] transition-colors">
@@ -231,6 +230,8 @@ export function Header() {
               <>
                 <div className="border-t border-[var(--border)] pt-2 mt-2"/>
                 <Link href="/profile" onClick={() => setMobileOpen(false)} className="block px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--surface)]">{t('profile')}</Link>
+                {/* ✅ Настройки в мобильном меню */}
+                <Link href="/settings" onClick={() => setMobileOpen(false)} className="block px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--surface)]">Настройки</Link>
                 <Link href="/my-applications" onClick={() => setMobileOpen(false)} className="block px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--surface)]">{t('myApplications')}</Link>
                 <Link href="/my-tickets" onClick={() => setMobileOpen(false)} className="block px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--surface)]">{t('myTickets')}</Link>
                 <Link href="/notifications" onClick={() => setMobileOpen(false)} className="block px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[var(--surface)]">{t('notifications')}</Link>
