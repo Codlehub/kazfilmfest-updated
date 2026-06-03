@@ -327,7 +327,10 @@ function CreatorModal({ creator, onClose, onEdit }: { creator: any; onClose: () 
       const data = await res.json()
       if (res.ok) { setSent(true); toast.success(`Сообщение отправлено ${creator.name}`) }
       else toast.error(data.error || 'Ошибка отправки')
-    } catch { toast.error('Ошибка сети') }
+    } catch (e) { 
+  console.error('Ошибка отправки:', e)
+  toast.error('Ошибка: ' + (e as Error).message) 
+}
     finally { setSending(false) }
   }
 
