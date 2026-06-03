@@ -10,7 +10,7 @@ const TRAILERS: Record<string, string> = {
   'Ауру':                  'SFwCm8vpdbM',
   'Ayru':                  'nBuAkFHzMpE',
   'Зона интересов':        'jQhSA9ViC9k',
-  'The Zone of Interest':  'vb-sS5BTZSU'
+  'The Zone of Interest':  'vb-sS5BTZSU',
   'Анатомия падения':      'cDtaI3KFumsk',
   'Anatomy of a Fall':     'EJQM1nEhv5k',
   'Треугольник печали':    'AJq2TZYuPjI',
