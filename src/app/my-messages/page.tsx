@@ -1,18 +1,23 @@
 'use client'
 // src/app/my-messages/page.tsx
+// ✅ ЗАМЕНИТЬ существующий файл: src/app/my-messages/page.tsx
+
 import { useState, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
-import { Send, MessageCircle, ArrowLeft } from 'lucide-react'
+import { Send, MessageCircle, ArrowLeft, Paperclip, FileText, FileArchive, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 interface Message {
   id: string
-  text: string
+  text: string | null
   senderId: string
   sender: { id: string; name: string }
   createdAt: string
   isRead: boolean
+  fileUrl?: string | null
+  fileName?: string | null
+  fileType?: string | null
 }
 
 interface Conversation {
@@ -25,6 +30,14 @@ interface Conversation {
   updatedAt: string
 }
 
+function FileIcon({ type }: { type?: string | null }) {
+  if (!type) return <FileText size={15} />
+  if (type === 'application/pdf') return <FileText size={15} className="text-red-400" />
+  if (type.includes('zip')) return <FileArchive size={15} className="text-yellow-400" />
+  if (type.includes('word') || type.includes('msword')) return <FileText size={15} className="text-blue-400" />
+  return <FileText size={15} />
+}
+
 export default function MyMessagesPage() {
   const { data: session } = useSession()
   const userId = (session?.user as any)?.id
@@ -34,7 +47,9 @@ export default function MyMessagesPage() {
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     fetch('/api/messages')
@@ -51,20 +66,75 @@ export default function MyMessagesPage() {
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
   }
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const allowed = [
+      'application/pdf',
+      'application/zip',
+      'application/x-zip-compressed',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ]
+
+    if (!allowed.includes(file.type)) {
+      toast.error('Только PDF, ZIP, DOC, DOCX')
+      e.target.value = ''
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Макс. размер файла — 10MB')
+      e.target.value = ''
+      return
+    }
+
+    setPendingFile(file)
+    e.target.value = ''
+  }
+
   const sendMessage = async () => {
-    if (!text.trim() || !active) return
+    if (!text.trim() && !pendingFile) return
+    if (!active) return
     setSending(true)
+
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+      let fileUrl: string | null = null
+      let fileName: string | null = null
+      let fileType: string | null = null
+
+      if (pendingFile) {
+        const fd = new FormData()
+        fd.append('file', pendingFile)
+        const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
+        const uploadData = await uploadRes.json()
+        if (!uploadRes.ok) {
+          toast.error(uploadData.error || 'Ошибка загрузки файла')
+          return
+        }
+        fileUrl = uploadData.url
+        fileName = uploadData.fileName
+        fileType = uploadData.fileType
+      }
+
       const res = await fetch('/api/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ creatorId: recipientId, text }),
+        body: JSON.stringify({
+          creatorId: recipientId,
+          text: text.trim() || null,
+          fileUrl,
+          fileName,
+          fileType,
+        }),
       })
       const data = await res.json()
+
       if (res.ok) {
         setMessages(prev => [...prev, data.message])
         setText('')
+        setPendingFile(null)
         setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
       } else {
         toast.error(data.error || 'Ошибка')
@@ -77,8 +147,10 @@ export default function MyMessagesPage() {
   const getOther = (conv: Conversation) =>
     conv.creatorId === userId ? conv.sender : conv.creator
 
-  const formatTime = (d: string) => new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
-  const formatDate = (d: string) => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'short' })
+  const formatTime = (d: string) =>
+    new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
+  const formatDate = (d: string) =>
+    new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'short' })
 
   if (!session) return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
@@ -92,6 +164,7 @@ export default function MyMessagesPage() {
       <h1 className="section-title mb-6">Сообщения</h1>
 
       <div className="flex gap-4 h-[600px]">
+
         {/* Список переписок */}
         <div className={`w-72 shrink-0 border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col ${active ? 'hidden sm:flex' : 'flex'}`}>
           <div className="p-4 border-b border-[var(--border)] bg-[var(--surface)]">
@@ -100,11 +173,13 @@ export default function MyMessagesPage() {
           <div className="flex-1 overflow-y-auto">
             {loading ? (
               <div className="p-4 space-y-3">
-                {[1,2,3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse"/>)}
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />
+                ))}
               </div>
             ) : conversations.length === 0 ? (
               <div className="p-6 text-center">
-                <MessageCircle size={32} className="mx-auto text-[var(--muted)] mb-2"/>
+                <MessageCircle size={32} className="mx-auto text-[var(--muted)] mb-2" />
                 <p className="text-sm text-[var(--muted)]">Нет переписок</p>
                 <Link href="/creators" className="text-xs text-brand-500 hover:underline mt-1 block">
                   Найти автора →
@@ -126,9 +201,15 @@ export default function MyMessagesPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{other.name}</p>
-                        {last && <p className="text-xs text-[var(--muted)] truncate">{last.text}</p>}
+                        {last && (
+                          <p className="text-xs text-[var(--muted)] truncate">
+                            {last.fileUrl ? `📎 ${last.fileName}` : last.text}
+                          </p>
+                        )}
                       </div>
-                      {last && <p className="text-xs text-[var(--muted)] shrink-0">{formatDate(last.createdAt)}</p>}
+                      {last && (
+                        <p className="text-xs text-[var(--muted)] shrink-0">{formatDate(last.createdAt)}</p>
+                      )}
                     </div>
                   </button>
                 )
@@ -142,7 +223,7 @@ export default function MyMessagesPage() {
           {!active ? (
             <div className="flex-1 flex items-center justify-center text-[var(--muted)]">
               <div className="text-center">
-                <MessageCircle size={40} className="mx-auto mb-2 opacity-30"/>
+                <MessageCircle size={40} className="mx-auto mb-2 opacity-30" />
                 <p className="text-sm">Выберите переписку</p>
               </div>
             </div>
@@ -151,7 +232,7 @@ export default function MyMessagesPage() {
               {/* Шапка */}
               <div className="p-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3">
                 <button onClick={() => setActive(null)} className="sm:hidden text-[var(--muted)]">
-                  <ArrowLeft size={18}/>
+                  <ArrowLeft size={18} />
                 </button>
                 <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center">
                   {getOther(active).name?.charAt(0).toUpperCase()}
@@ -173,7 +254,24 @@ export default function MyMessagesPage() {
                           ? 'bg-brand-500 text-white rounded-br-sm'
                           : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
                       }`}>
-                        <p>{msg.text}</p>
+                        {/* Файл */}
+                        {msg.fileUrl && (
+                          <a
+                            href={msg.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
+                              isMine ? 'text-white' : 'text-brand-600'
+                            }`}
+                          >
+                            <FileIcon type={msg.fileType} />
+                            <span className="text-xs font-medium truncate max-w-[180px]">
+                              {msg.fileName}
+                            </span>
+                          </a>
+                        )}
+                        {/* Текст */}
+                        {msg.text && <p>{msg.text}</p>}
                         <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
                           {formatTime(msg.createdAt)}
                         </p>
@@ -181,11 +279,41 @@ export default function MyMessagesPage() {
                     </div>
                   )
                 })}
-                <div ref={bottomRef}/>
+                <div ref={bottomRef} />
               </div>
 
+              {/* Превью прикреплённого файла */}
+              {pendingFile && (
+                <div className="px-4 pb-2">
+                  <div className="flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-xl px-3 py-2">
+                    <FileIcon type={pendingFile.type} />
+                    <span className="flex-1 truncate text-xs text-brand-700">{pendingFile.name}</span>
+                    <button
+                      onClick={() => setPendingFile(null)}
+                      className="text-[var(--muted)] hover:text-red-500 transition-colors"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Ввод */}
-              <div className="p-4 border-t border-[var(--border)] flex gap-2">
+              <div className="p-4 border-t border-[var(--border)] flex gap-2 items-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.zip,.doc,.docx"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Прикрепить файл (PDF, ZIP, DOC, DOCX)"
+                  className="text-[var(--muted)] hover:text-brand-500 transition-colors shrink-0"
+                >
+                  <Paperclip size={18} />
+                </button>
                 <input
                   value={text}
                   onChange={e => setText(e.target.value)}
@@ -195,10 +323,10 @@ export default function MyMessagesPage() {
                 />
                 <button
                   onClick={sendMessage}
-                  disabled={sending || !text.trim()}
+                  disabled={sending || (!text.trim() && !pendingFile)}
                   className="btn-primary px-4"
                 >
-                  <Send size={14}/>
+                  <Send size={14} />
                 </button>
               </div>
             </>
