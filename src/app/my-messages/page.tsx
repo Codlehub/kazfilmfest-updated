@@ -153,7 +153,7 @@ export default function MyMessagesPage() {
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
 
-      const mimeType = blob.type || 'video/webm'
+      const mimeType = (blob.type || 'video/mp4').split(';')[0]
       const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
 
       const fd = new FormData()
