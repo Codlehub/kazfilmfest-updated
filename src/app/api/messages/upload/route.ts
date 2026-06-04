@@ -29,10 +29,8 @@ export async function POST(req: NextRequest) {
   const file = formData.get('file') as File
   if (!file) return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
 
-  const isAllowed =
-    ALLOWED_TYPES.includes(file.type) ||
-    file.type.startsWith('video/mp4') ||
-    file.type.startsWith('video/webm')
+  const baseType = file.type.split(';')[0].trim()
+  const isAllowed = ALLOWED_TYPES.includes(baseType) || baseType.startsWith('video/')
 
   if (!isAllowed) {
     return NextResponse.json(
@@ -52,7 +50,7 @@ export async function POST(req: NextRequest) {
 
   const { error } = await supabase.storage
     .from('applications')
-    .upload(path, buffer, { contentType: file.type })
+    .upload(path, buffer, { contentType: base.type })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -63,6 +61,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     url: urlData.publicUrl,
     fileName: file.name,
-    fileType: file.type,
+    fileType: base.type,
   })
 }
