@@ -1,4 +1,5 @@
 'use client'
+// src/app/profile/ProfileClient.tsx
 import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { formatDate } from '@/lib/utils'
@@ -36,6 +37,7 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
   const { t } = useLang()
   const [tab, setTab] = useState('overview')
   const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false) // ← состояние загрузки сохранения
   const [form, setForm] = useState({ name: user?.name||'', city: user?.city||'', bio: user?.bio||'' })
   const [savedForm, setSavedForm] = useState(form)
   const [avatarUrl, setAvatarUrl] = useState<string>(user?.avatar || '')
@@ -43,10 +45,27 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
   const fileInputRef = useRef<HTMLInputElement>(null)
   const unread = notifications.filter(n => !n.isRead).length
 
-  const saveProfile = () => {
-    setSavedForm(form)
-    setEditing(false)
-    toast.success('Профиль обновлён!')
+  // ✅ Теперь реально сохраняет в БД
+  const saveProfile = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Ошибка сохранения')
+
+      setSavedForm(form)
+      setEditing(false)
+      toast.success('Профиль обновлён!')
+    } catch (err: any) {
+      toast.error(err.message || 'Ошибка сохранения')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const cancelEdit = () => { setForm(savedForm); setEditing(false) }
@@ -87,7 +106,6 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
       toast.error(err.message || 'Ошибка загрузки фото')
     } finally {
       setAvatarLoading(false)
-      // сбрасываем input чтобы можно было загрузить тот же файл снова
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
@@ -98,7 +116,6 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
       <div className="card p-6 mb-6 animate-fadeInUp">
         <div className="flex items-start gap-4">
           <div className="relative">
-            {/* Скрытый input для выбора файла */}
             <input
               ref={fileInputRef}
               type="file"
@@ -106,8 +123,6 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
               className="hidden"
               onChange={handleAvatarChange}
             />
-
-            {/* Аватар */}
             <div className="w-[72px] h-[72px] rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 font-display text-2xl font-bold overflow-hidden">
               {avatarUrl ? (
                 <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover"/>
@@ -115,8 +130,6 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
                 form.name?.charAt(0) || 'U'
               )}
             </div>
-
-            {/* Кнопка камеры */}
             <button
               className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[var(--border)] flex items-center justify-center hover:bg-[var(--surface)] transition-colors disabled:opacity-50"
               onClick={handleAvatarClick}
@@ -152,12 +165,19 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
               </div>
             )}
           </div>
+
           <div className="flex gap-2">
             {!editing
               ? <button onClick={() => setEditing(true)} className="btn-outline text-sm flex items-center gap-1.5"><Edit2 size={13}/>{t('editProfile')}</button>
               : <>
-                  <button onClick={saveProfile} className="btn-primary text-sm flex items-center gap-1.5"><Save size={13}/>{t('saveChanges')}</button>
-                  <button onClick={cancelEdit} className="btn-ghost text-sm"><X size={13}/></button>
+                  <button onClick={saveProfile} disabled={saving} className="btn-primary text-sm flex items-center gap-1.5 disabled:opacity-60">
+                    {saving
+                      ? <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin"/>
+                      : <Save size={13}/>
+                    }
+                    {saving ? 'Сохранение...' : t('saveChanges')}
+                  </button>
+                  <button onClick={cancelEdit} disabled={saving} className="btn-ghost text-sm"><X size={13}/></button>
                 </>
             }
           </div>
