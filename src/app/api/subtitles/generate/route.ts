@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
     const segments = whisperData.segments || []
     const detectedLang: string = whisperData.language || 'ru' // 'ru', 'en', 'kk', etc.
     console.log('[Whisper] detectedLang:', detectedLang)
-    console.log('[Whisper] segments count:', segments.length
+    console.log('[Whisper] segments count:', segments.length)
 
     if (segments.length === 0) {
       throw new Error('Субтитры не найдены — возможно видео без речи')
