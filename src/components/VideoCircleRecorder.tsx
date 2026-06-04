@@ -7,6 +7,16 @@ interface Props {
   onClose: () => void
 }
 
+const getSupportedMimeType = () => {
+  const types = [
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm',
+  ]
+  return types.find(t => MediaRecorder.isTypeSupported(t)) ?? ''
+}
+
 export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
@@ -50,13 +60,18 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   const startRecording = () => {
     if (!streamRef.current) return
     chunksRef.current = []
-    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-      ? 'video/webm;codecs=vp9,opus'
-      : 'video/webm'
-    const recorder = new MediaRecorder(streamRef.current, { mimeType })
-    recorder.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data) }
+
+    const mimeType = getSupportedMimeType()
+    const options = mimeType ? { mimeType } : {}
+    const recorder = new MediaRecorder(streamRef.current, options)
+
+    recorder.ondataavailable = e => {
+      if (e.data.size > 0) chunksRef.current.push(e.data)
+    }
+
     recorder.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: 'video/webm' })
+      const type = mimeType.includes('mp4') ? 'video/mp4' : 'video/webm'
+      const blob = new Blob(chunksRef.current, { type })
       const url = URL.createObjectURL(blob)
       setPreviewBlob(blob)
       setPreviewUrl(url)
@@ -69,6 +84,7 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
         videoRef.current.play()
       }
     }
+
     recorder.start(100)
     mediaRecorderRef.current = recorder
     setPhase('recording')
@@ -103,11 +119,10 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
     }
   }
 
-  const progress = (seconds / MAX_SEC) * 283 // circumference of r=45
+  const progress = (seconds / MAX_SEC) * 283
 
   return (
     <div className="flex flex-col items-center gap-4 p-4 bg-[var(--surface)] border border-[var(--border)] rounded-2xl w-72">
-      {/* Кружок с видео */}
       <div className="relative">
         <svg className="absolute inset-0 -rotate-90" width="200" height="200" viewBox="0 0 100 100">
           <circle cx="50" cy="50" r="45" fill="none" stroke="var(--border)" strokeWidth="3" />
@@ -136,7 +151,6 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
         )}
       </div>
 
-      {/* Кнопки */}
       <div className="flex items-center gap-3">
         {phase === 'idle' && (
           <>
