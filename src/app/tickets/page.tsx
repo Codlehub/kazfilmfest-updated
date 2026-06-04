@@ -69,14 +69,6 @@ function TicketsContent() {
         <h1 className="font-display text-2xl font-bold mb-2">Билет куплен!</h1>
         <p className="text-[var(--muted)] mb-6">Оплатите и покажите QR-код на входе</p>
 
-        <div className="card p-6 mb-4">
-          <div className="text-sm font-semibold mb-1">{ticket.ticket?.festival?.name}</div>
-          <div className="text-xs text-[var(--muted)] mb-4">
-            {paidType?.label} · {paidType?.price.toLocaleString()} ₸
-          </div>
-          <div className="font-mono text-sm text-brand-500 font-bold">{ticket.ticket?.id}</div>
-        </div>
-
         {/* ✅ QR для оплаты */}
         <div className="card p-6 mb-6">
           <p className="text-sm font-semibold mb-1">Оплата через Halyk Bank</p>
