@@ -26,6 +26,7 @@ export function VideoPlayer({
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [activeLang, setActiveLang] = useState<'ru' | 'en' | 'kk' | 'off'>('off')
+  const [videoKey, setVideoKey] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [status, setStatus] = useState(subtitlesStatus || 'none')
   const [ruUrl, setRuUrl] = useState(subtitlesRu)
@@ -53,6 +54,7 @@ export function VideoPlayer({
         setKkUrl(data.subtitlesKk)
         setStatus('done')
         setActiveLang('ru')
+        setVideoKey(k => k + 1)
         toast.success('Субтитры готовы!', { id: 'subs' })
       } else {
         setStatus('error')
@@ -68,24 +70,14 @@ export function VideoPlayer({
 
   const switchLang = (lang: 'ru' | 'en' | 'kk' | 'off') => {
     setActiveLang(lang)
-    const video = videoRef.current
-    if (!video) return
-    Array.from(video.textTracks).forEach(track => {
-      if (lang === 'off') {
-        track.mode = 'disabled'
-      } else if (track.language === lang) {
-        track.mode = 'showing'
-      } else {
-        track.mode = 'disabled'
-      }
-    })
+    setVideoKey(k => k + 1)
   }
 
   return (
     <div className="space-y-2">
-      {/* Видео */}
       <div className="relative rounded-2xl overflow-hidden bg-black">
         <video
+          key={videoKey}
           ref={videoRef}
           src={videoUrl}
           controls
@@ -93,20 +85,18 @@ export function VideoPlayer({
           crossOrigin="anonymous"
         >
           {ruUrl && (
-            <track key={`ru-${activeLang}`} src={ruUrl} kind="subtitles" srcLang="ru" label="Русский" default={activeLang === 'ru'} />
+            <track src={ruUrl} kind="subtitles" srcLang="ru" label="Русский" default={activeLang === 'ru'} />
           )}
           {enUrl && (
-            <track key={`en-${activeLang}`} src={enUrl} kind="subtitles" srcLang="en" label="English" default={activeLang === 'en'} />
+            <track src={enUrl} kind="subtitles" srcLang="en" label="English" default={activeLang === 'en'} />
           )}
           {kkUrl && (
-            <track key={`kk-${activeLang}`} src={kkUrl} kind="subtitles" srcLang="kk" label="Қазақша" default={activeLang === 'kk'} />
+            <track src={kkUrl} kind="subtitles" srcLang="kk" label="Қазақша" default={activeLang === 'kk'} />
           )}
         </video>
       </div>
 
-      {/* Панель субтитров */}
       <div className="flex items-center gap-3 flex-wrap">
-
         {hasSubtitles && (
           <div className="flex items-center gap-1 bg-[var(--surface)] rounded-xl p-1">
             <Subtitles size={14} className="text-[var(--muted)] ml-1" />
