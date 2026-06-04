@@ -111,7 +111,6 @@ export default function MyMessagesPage() {
         fd.append('file', pendingFile)
         const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
         const uploadData = await uploadRes.json()
-        toast(`upload: ${uploadRes.status} ${JSON.stringify(uploadData)}`)
         if (!uploadRes.ok) {
           toast.error(uploadData.error || 'Ошибка загрузки файла')
           return
@@ -120,8 +119,7 @@ export default function MyMessagesPage() {
         fileName = uploadData.fileName
         fileType = uploadData.fileType
       }
-      
-      toast(`blob: ${mimeType} ${blob.size}b`)
+
       const res = await fetch('/api/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
