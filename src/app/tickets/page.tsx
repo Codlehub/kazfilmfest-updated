@@ -9,10 +9,10 @@ import { Ticket, QrCode, CheckCircle, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const TYPES = [
-  { id: 'STANDARD', label: 'Стандарт', price: 3000, desc: 'Доступ ко всем публичным показам' },
-  { id: 'VIP',      label: 'VIP',      price: 15000, desc: 'VIP-зона, приёмы, встречи с режиссёрами' },
-  { id: 'INDUSTRY', label: 'Индустрия',price: 8000, desc: 'Питчинги, копродукционный рынок' },
-  { id: 'ONLINE',   label: 'Онлайн',   price: 500, desc: 'Онлайн-трансляции со всего мира' },
+  { id: 'STANDARD', label: 'Стандарт', price: 3000, desc: 'Доступ ко всем публичным показам', qr: 'https://ТВОЯ_ССЫЛКА/standard.jpg' },
+  { id: 'VIP',      label: 'VIP',      price: 15000, desc: 'VIP-зона, приёмы, встречи с режиссёрами', qr: 'https://ТВОЯ_ССЫЛКА/vip.jpg' },
+  { id: 'INDUSTRY', label: 'Индустрия',price: 8000, desc: 'Питчинги, копродукционный рынок', qr: 'https://ТВОЯ_ССЫЛКА/industry.jpg' },
+  { id: 'ONLINE',   label: 'Онлайн',   price: 500, desc: 'Онлайн-трансляции со всего мира', qr: 'https://ТВОЯ_ССЫЛКА/online.jpg' },
 ]
 
 const FESTIVALS = [
@@ -31,6 +31,8 @@ function TicketsContent() {
   const [ticketType, setTicketType] = useState('STANDARD')
   const [purchasing, setPurchasing] = useState(false)
   const [ticket, setTicket] = useState<any>(null)
+
+  const selectedType = TYPES.find(t => t.id === ticketType)
 
   const buy = async () => {
     if (!session) { toast.error('Войдите для покупки билета'); router.push('/auth/login'); return }
@@ -116,17 +118,38 @@ function TicketsContent() {
           </div>
         </div>
 
-        <div className="card p-5 flex items-center justify-between">
-          <div>
-            <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
-            <div className="font-display text-2xl font-bold text-brand-500">
-              {(TYPES.find(t => t.id === ticketType)?.price || 0).toLocaleString()} ₸
+        <div className="card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
+              <div className="font-display text-2xl font-bold text-brand-500">
+                {(selectedType?.price || 0).toLocaleString()} ₸
+              </div>
             </div>
+            <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
+              <QrCode size={16} />
+              {purchasing ? 'Оформляем...' : 'Купить билет'}
+            </button>
           </div>
-          <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
-            <QrCode size={16} />
-            {purchasing ? 'Оформляем...' : 'Купить билет'}
-          </button>
+
+          {/* ✅ QR для оплаты */}
+          <div className="border-t border-[var(--border)] pt-4 text-center">
+            <p className="text-xs text-[var(--muted)] mb-3">
+              Отсканируйте QR для оплаты через Halyk Bank
+            </p>
+            <img
+              src={selectedType?.qr}
+              alt="QR оплата"
+              className="w-40 h-40 mx-auto rounded-xl border border-[var(--border)]"
+            />
+            <p className="text-xs text-[var(--muted)] mt-2">
+              Переведите ровно{' '}
+              <span className="font-bold text-brand-500">
+                {(selectedType?.price || 0).toLocaleString()} ₸
+              </span>{' '}
+              и нажмите «Купить билет»
+            </p>
+          </div>
         </div>
 
         {!session && (
