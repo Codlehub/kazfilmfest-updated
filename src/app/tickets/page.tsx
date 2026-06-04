@@ -9,7 +9,7 @@ import { Ticket, QrCode, CheckCircle, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const TYPES = [
-  { id: 'STANDARD', label: 'Стандарт', price: 3000, desc: 'Доступ ко всем публичным показам', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3000.jpg },
+  { id: 'STANDARD', label: 'Стандарт', price: 3000, desc: 'Доступ ко всем публичным показам', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3000.jpg' },
   { id: 'VIP',      label: 'VIP',      price: 15000, desc: 'VIP-зона, приёмы, встречи с режиссёрами', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/15000.jpg' },
   { id: 'INDUSTRY', label: 'Индустрия',price: 8000, desc: 'Питчинги, копродукционный рынок', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/5000.jpg' },
   { id: 'ONLINE',   label: 'Онлайн',   price: 500, desc: 'Онлайн-трансляции со всего мира', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/500.jpg' },
