@@ -70,8 +70,8 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
     }
 
     recorder.onstop = () => {
-      const type = mimeType.includes('mp4') ? 'video/mp4' : 'video/webm'
-      const blob = new Blob(chunksRef.current, { type })
+      const detectedType = (mimeType || recorder.mimeType || 'video/mp4').split(';')[0]
+      const blob = new Blob(chunksRef.current, { type: detectedType })
       const url = URL.createObjectURL(blob)
       setPreviewBlob(blob)
       setPreviewUrl(url)
