@@ -1,12 +1,12 @@
 'use client'
 // src/app/my-messages/page.tsx
-// ✅ ЗАМЕНИТЬ существующий файл: src/app/my-messages/page.tsx
 
 import { useState, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
-import { Send, MessageCircle, ArrowLeft, Paperclip, FileText, FileArchive, X } from 'lucide-react'
+import { Send, MessageCircle, ArrowLeft, Paperclip, FileText, FileArchive, X, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
+import VideoCircleRecorder from '@/components/VideoCircleRecorder'
 
 interface Message {
   id: string
@@ -48,6 +48,7 @@ export default function MyMessagesPage() {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [showVideoRecorder, setShowVideoRecorder] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -60,6 +61,7 @@ export default function MyMessagesPage() {
 
   const openConversation = async (conv: Conversation) => {
     setActive(conv)
+    setShowVideoRecorder(false)
     const res = await fetch(`/api/messages/${conv.id}`)
     const data = await res.json()
     setMessages(data.conversation?.messages || [])
@@ -144,6 +146,44 @@ export default function MyMessagesPage() {
     }
   }
 
+  const sendVideoCircle = async (blob: Blob) => {
+    if (!active) return
+    setShowVideoRecorder(false)
+    setSending(true)
+    try {
+      const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+      const fd = new FormData()
+      fd.append('file', new File([blob], `video_${Date.now()}.webm`, { type: 'video/webm' }))
+      const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
+      const uploadData = await uploadRes.json()
+      if (!uploadRes.ok) {
+        toast.error(uploadData.error || 'Ошибка загрузки видео')
+        return
+      }
+
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creatorId: recipientId,
+          text: null,
+          fileUrl: uploadData.url,
+          fileName: uploadData.fileName,
+          fileType: 'video/webm',
+        }),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setMessages(prev => [...prev, data.message])
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+      } else {
+        toast.error(data.error || 'Ошибка отправки')
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
   const getOther = (conv: Conversation) =>
     conv.creatorId === userId ? conv.sender : conv.creator
 
@@ -203,7 +243,11 @@ export default function MyMessagesPage() {
                         <p className="text-sm font-semibold truncate">{other.name}</p>
                         {last && (
                           <p className="text-xs text-[var(--muted)] truncate">
-                            {last.fileUrl ? `📎 ${last.fileName}` : last.text}
+                            {last.fileType === 'video/webm'
+                              ? '🎥 Видео-сообщение'
+                              : last.fileUrl
+                              ? `📎 ${last.fileName}`
+                              : last.text}
                           </p>
                         )}
                       </div>
@@ -219,7 +263,7 @@ export default function MyMessagesPage() {
         </div>
 
         {/* Чат */}
-        <div className={`flex-1 border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col ${!active ? 'hidden sm:flex' : 'flex'}`}>
+        <div className={`relative flex-1 border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col ${!active ? 'hidden sm:flex' : 'flex'}`}>
           {!active ? (
             <div className="flex-1 flex items-center justify-center text-[var(--muted)]">
               <div className="text-center">
@@ -231,7 +275,7 @@ export default function MyMessagesPage() {
             <>
               {/* Шапка */}
               <div className="p-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3">
-                <button onClick={() => setActive(null)} className="sm:hidden text-[var(--muted)]">
+                <button onClick={() => { setActive(null); setShowVideoRecorder(false) }} className="sm:hidden text-[var(--muted)]">
                   <ArrowLeft size={18} />
                 </button>
                 <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center">
@@ -247,40 +291,77 @@ export default function MyMessagesPage() {
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {messages.map(msg => {
                   const isMine = msg.senderId === userId
+                  const isVideo = msg.fileType === 'video/webm' || msg.fileType === 'video/mp4'
                   return (
                     <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
-                        isMine
-                          ? 'bg-brand-500 text-white rounded-br-sm'
-                          : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
-                      }`}>
-                        {/* Файл */}
-                        {msg.fileUrl && (
-                          <a
-                            href={msg.fileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
-                              isMine ? 'text-white' : 'text-brand-600'
-                            }`}
-                          >
-                            <FileIcon type={msg.fileType} />
-                            <span className="text-xs font-medium truncate max-w-[180px]">
-                              {msg.fileName}
-                            </span>
-                          </a>
-                        )}
-                        {/* Текст */}
-                        {msg.text && <p>{msg.text}</p>}
-                        <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
-                          {formatTime(msg.createdAt)}
-                        </p>
-                      </div>
+                      {/* Видео-кружок — без обычного пузыря */}
+                      {isVideo && msg.fileUrl ? (
+                        <div className={`flex flex-col items-${isMine ? 'end' : 'start'} gap-1`}>
+                          <div className="relative">
+                            <video
+                              src={msg.fileUrl}
+                              className="w-[160px] h-[160px] rounded-full object-cover shadow-md ring-2 ring-brand-200"
+                              controls={false}
+                              loop
+                              playsInline
+                              onClick={e => e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause()}
+                              style={{ cursor: 'pointer' }}
+                            />
+                            {/* Иконка play поверх */}
+                            <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none">
+                              <div className="w-10 h-10 rounded-full bg-black/30 flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 ml-0.5">
+                                  <path d="M8 5v14l11-7z" />
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[var(--muted)] px-1">{formatTime(msg.createdAt)}</p>
+                        </div>
+                      ) : (
+                        <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
+                          isMine
+                            ? 'bg-brand-500 text-white rounded-br-sm'
+                            : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
+                        }`}>
+                          {/* Обычный файл */}
+                          {msg.fileUrl && !isVideo && (
+                            <a
+                              href={msg.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
+                                isMine ? 'text-white' : 'text-brand-600'
+                              }`}
+                            >
+                              <FileIcon type={msg.fileType} />
+                              <span className="text-xs font-medium truncate max-w-[180px]">
+                                {msg.fileName}
+                              </span>
+                            </a>
+                          )}
+                          {/* Текст */}
+                          {msg.text && <p>{msg.text}</p>}
+                          <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
+                            {formatTime(msg.createdAt)}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )
                 })}
                 <div ref={bottomRef} />
               </div>
+
+              {/* Видео-рекордер (попап над инпутом) */}
+              {showVideoRecorder && (
+                <div className="absolute bottom-20 left-4 z-50 shadow-xl">
+                  <VideoCircleRecorder
+                    onSend={sendVideoCircle}
+                    onClose={() => setShowVideoRecorder(false)}
+                  />
+                </div>
+              )}
 
               {/* Превью прикреплённого файла */}
               {pendingFile && (
@@ -313,6 +394,13 @@ export default function MyMessagesPage() {
                   className="text-[var(--muted)] hover:text-brand-500 transition-colors shrink-0"
                 >
                   <Paperclip size={18} />
+                </button>
+                <button
+                  onClick={() => setShowVideoRecorder(v => !v)}
+                  title="Записать видео-кружок"
+                  className={`transition-colors shrink-0 ${showVideoRecorder ? 'text-brand-500' : 'text-[var(--muted)] hover:text-brand-500'}`}
+                >
+                  <Video size={18} />
                 </button>
                 <input
                   value={text}
