@@ -72,7 +72,8 @@ async function translateVtt(vtt: string, targetLang: 'ru' | 'en' | 'kk'): Promis
     })
 
     const data = await res.json()
-    const translated = data.choices?.[0]?.message?.content?.split('\n---\n') || []
+    const rawTranslated = data.choices?.[0]?.message?.content || ''
+    const translated = rawTranslated.split(/\n?---\n?/)
 
     batch.forEach((b, j) => {
       if (translated[j]) lines[b.index] = translated[j].trim()
