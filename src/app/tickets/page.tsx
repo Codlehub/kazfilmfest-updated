@@ -141,32 +141,19 @@ function TicketsContent() {
         </div>
 
         <div className="card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
-              <div className="font-display text-2xl font-bold text-brand-500">
-                {(selectedType?.price || 0).toLocaleString()} ₸
-              </div>
-            </div>
-            <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
-              <QrCode size={16} />
-              {purchasing ? 'Оформляем...' : 'Купить билет'}
-            </button>
-          </div>
-
-          <div className="card p-5 flex items-center justify-between">
-  <div>
-    <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
-    <div className="font-display text-2xl font-bold text-brand-500">
-      {(selectedType?.price || 0).toLocaleString()} ₸
+  <div className="flex items-center justify-between">
+    <div>
+      <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
+      <div className="font-display text-2xl font-bold text-brand-500">
+        {(selectedType?.price || 0).toLocaleString()} ₸
+      </div>
     </div>
+    <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
+      <QrCode size={16} />
+      {purchasing ? 'Оформляем...' : 'Купить билет'}
+    </button>
   </div>
-  <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
-    <QrCode size={16} />
-    {purchasing ? 'Оформляем...' : 'Купить билет'}
-  </button>
 </div>
-        </div>
 
         {!session && (
           <p className="text-sm text-center text-[var(--muted)]">
