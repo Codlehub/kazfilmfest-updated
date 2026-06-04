@@ -74,9 +74,6 @@ function TicketsContent() {
           <div className="text-xs text-[var(--muted)] mb-4">
             {paidType?.label} · {paidType?.price.toLocaleString()} ₸
           </div>
-          {ticket.qrCode && (
-            <img src={ticket.qrCode} alt="QR билет" className="w-40 h-40 mx-auto rounded-xl border border-[var(--border)] mb-3" />
-          )}
           <div className="font-mono text-sm text-brand-500 font-bold">{ticket.ticket?.id}</div>
         </div>
 
