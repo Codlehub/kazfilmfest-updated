@@ -27,8 +27,14 @@ function buildVtt(segments: any[]): string {
   return vtt
 }
 
-async function translateVtt(vttRu: string, targetLang: 'en'): Promise<string> {
-  const lines = vttRu.split('\n')
+async function translateVtt(vtt: string, targetLang: 'ru' | 'en' | 'kk'): Promise<string> {
+  const langNames: Record<string, string> = {
+    ru: 'русский',
+    en: 'английский',
+    kk: 'казахский',
+  }
+
+  const lines = vtt.split('\n')
   const textLines: { index: number; text: string }[] = []
 
   lines.forEach((line, i) => {
@@ -56,7 +62,7 @@ async function translateVtt(vttRu: string, targetLang: 'en'): Promise<string> {
         messages: [
           {
             role: 'system',
-            content: `Ты переводчик субтитров. Переведи каждую строку с русского на английский. 
+            content: `Ты переводчик субтитров. Переведи каждую строку на ${langNames[targetLang]} язык.
 Строки разделены "---". Верни ТОЛЬКО переведённые строки, разделённые "---", без пояснений.`,
           },
           { role: 'user', content: toTranslate },
@@ -84,7 +90,6 @@ export async function POST(req: NextRequest) {
     }
 
     const { videoUrl, entityType, entityId } = await req.json()
-    // entityType: 'film' | 'event' | 'application'
 
     if (!videoUrl || !entityType || !entityId) {
       return NextResponse.json({ error: 'Не хватает параметров' }, { status: 400 })
@@ -101,9 +106,7 @@ export async function POST(req: NextRequest) {
       const existingMeta = (app?.metadata as Record<string, any>) || {}
       await prisma.application.update({
         where: { id: entityId },
-        data: {
-          metadata: { ...existingMeta, subtitlesStatus: 'processing' },
-        },
+        data: { metadata: { ...existingMeta, subtitlesStatus: 'processing' } },
       })
     } else {
       await prisma.industryEvent.update({
@@ -124,11 +127,10 @@ export async function POST(req: NextRequest) {
       ? videoBlob.slice(0, MAX_SIZE, 'video/mp4')
       : videoBlob
 
-    // Отправляем в Whisper
+    // Отправляем в Whisper без указания языка — автоопределение
     const formData = new FormData()
     formData.append('file', finalBlob, 'video.mp4')
     formData.append('model', 'whisper-1')
-    formData.append('language', 'ru')
     formData.append('response_format', 'verbose_json')
     formData.append('timestamp_granularities[]', 'segment')
 
@@ -145,29 +147,48 @@ export async function POST(req: NextRequest) {
 
     const whisperData = await whisperRes.json()
     const segments = whisperData.segments || []
+    const detectedLang: string = whisperData.language || 'ru' // 'ru', 'en', 'kk', etc.
 
     if (segments.length === 0) {
       throw new Error('Субтитры не найдены — возможно видео без речи')
     }
 
-    const vttRu = buildVtt(segments)
-    const vttEn = await translateVtt(vttRu, 'en')
+    const vttOriginal = buildVtt(segments)
+
+    // Генерируем все три языка на основе определённого языка
+    let vttRu: string, vttEn: string, vttKk: string
+
+    if (detectedLang === 'ru') {
+      vttRu = vttOriginal
+      vttEn = await translateVtt(vttOriginal, 'en')
+      vttKk = await translateVtt(vttOriginal, 'kk')
+    } else if (detectedLang === 'en') {
+      vttEn = vttOriginal
+      vttRu = await translateVtt(vttOriginal, 'ru')
+      vttKk = await translateVtt(vttOriginal, 'kk')
+    } else if (detectedLang === 'kk') {
+      vttKk = vttOriginal
+      vttRu = await translateVtt(vttOriginal, 'ru')
+      vttEn = await translateVtt(vttOriginal, 'en')
+    } else {
+      // Для других языков переводим на все три
+      vttRu = await translateVtt(vttOriginal, 'ru')
+      vttEn = await translateVtt(vttOriginal, 'en')
+      vttKk = await translateVtt(vttOriginal, 'kk')
+    }
 
     // Сохраняем VTT в Supabase Storage
     const ruPath = `subtitles/${entityType}/${entityId}/ru.vtt`
     const enPath = `subtitles/${entityType}/${entityId}/en.vtt`
+    const kkPath = `subtitles/${entityType}/${entityId}/kk.vtt`
 
-    await supabase.storage.from('applications').upload(ruPath, Buffer.from(vttRu), {
-      contentType: 'text/vtt',
-      upsert: true,
-    })
-    await supabase.storage.from('applications').upload(enPath, Buffer.from(vttEn), {
-      contentType: 'text/vtt',
-      upsert: true,
-    })
+    await supabase.storage.from('applications').upload(ruPath, Buffer.from(vttRu), { contentType: 'text/vtt', upsert: true })
+    await supabase.storage.from('applications').upload(enPath, Buffer.from(vttEn), { contentType: 'text/vtt', upsert: true })
+    await supabase.storage.from('applications').upload(kkPath, Buffer.from(vttKk), { contentType: 'text/vtt', upsert: true })
 
     const { data: ruUrl } = supabase.storage.from('applications').getPublicUrl(ruPath)
     const { data: enUrl } = supabase.storage.from('applications').getPublicUrl(enPath)
+    const { data: kkUrl } = supabase.storage.from('applications').getPublicUrl(kkPath)
 
     // Сохраняем ссылки в БД
     if (entityType === 'film') {
@@ -176,6 +197,7 @@ export async function POST(req: NextRequest) {
         data: {
           subtitlesRu: ruUrl.publicUrl,
           subtitlesEn: enUrl.publicUrl,
+          subtitlesKk: kkUrl.publicUrl,
           subtitlesStatus: 'done',
         } as any,
       })
@@ -189,6 +211,7 @@ export async function POST(req: NextRequest) {
             ...existingMeta,
             subtitlesRu: ruUrl.publicUrl,
             subtitlesEn: enUrl.publicUrl,
+            subtitlesKk: kkUrl.publicUrl,
             subtitlesStatus: 'done',
           },
         },
@@ -199,6 +222,7 @@ export async function POST(req: NextRequest) {
         data: {
           subtitlesRu: ruUrl.publicUrl,
           subtitlesEn: enUrl.publicUrl,
+          subtitlesKk: kkUrl.publicUrl,
           subtitlesStatus: 'done',
         } as any,
       })
@@ -206,8 +230,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      detectedLang,
       subtitlesRu: ruUrl.publicUrl,
       subtitlesEn: enUrl.publicUrl,
+      subtitlesKk: kkUrl.publicUrl,
     })
 
   } catch (err: any) {
