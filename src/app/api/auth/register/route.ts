@@ -1,5 +1,6 @@
 // src/app/api/auth/register/route.ts
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 
@@ -24,7 +25,6 @@ export async function POST(req: NextRequest) {
         password: hashed,
         city,
         role: 'USER',
-        // Автоматически создаём профиль автора для каждого пользователя
         creatorProfile: {
           create: {
             speciality: 'Кино',
@@ -34,6 +34,10 @@ export async function POST(req: NextRequest) {
         }
       }
     })
+
+    // Сбрасываем кеш страниц где отображаются пользователи
+    revalidatePath('/creators')
+    revalidatePath('/search')
 
     return NextResponse.json({ id: user.id, name: user.name, email: user.email })
   } catch (error) {
