@@ -152,8 +152,13 @@ export default function MyMessagesPage() {
     setSending(true)
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+
+      const mimeType = blob.type || 'video/webm'
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
+
       const fd = new FormData()
-      fd.append('file', new File([blob], `video_${Date.now()}.webm`, { type: 'video/webm' }))
+      fd.append('file', new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType }))
+
       const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
       const uploadData = await uploadRes.json()
       if (!uploadRes.ok) {
@@ -169,7 +174,7 @@ export default function MyMessagesPage() {
           text: null,
           fileUrl: uploadData.url,
           fileName: uploadData.fileName,
-          fileType: 'video/webm',
+          fileType: mimeType,
         }),
       })
       const data = await res.json()
@@ -243,7 +248,7 @@ export default function MyMessagesPage() {
                         <p className="text-sm font-semibold truncate">{other.name}</p>
                         {last && (
                           <p className="text-xs text-[var(--muted)] truncate">
-                            {last.fileType === 'video/webm'
+                            {last.fileType?.startsWith('video/')
                               ? '🎥 Видео-сообщение'
                               : last.fileUrl
                               ? `📎 ${last.fileName}`
@@ -291,10 +296,9 @@ export default function MyMessagesPage() {
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {messages.map(msg => {
                   const isMine = msg.senderId === userId
-                  const isVideo = msg.fileType === 'video/webm' || msg.fileType === 'video/mp4'
+                  const isVideo = msg.fileType?.startsWith('video/')
                   return (
                     <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                      {/* Видео-кружок — без обычного пузыря */}
                       {isVideo && msg.fileUrl ? (
                         <div className={`flex flex-col items-${isMine ? 'end' : 'start'} gap-1`}>
                           <div className="relative">
@@ -307,7 +311,6 @@ export default function MyMessagesPage() {
                               onClick={e => e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause()}
                               style={{ cursor: 'pointer' }}
                             />
-                            {/* Иконка play поверх */}
                             <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none">
                               <div className="w-10 h-10 rounded-full bg-black/30 flex items-center justify-center">
                                 <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 ml-0.5">
@@ -324,7 +327,6 @@ export default function MyMessagesPage() {
                             ? 'bg-brand-500 text-white rounded-br-sm'
                             : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
                         }`}>
-                          {/* Обычный файл */}
                           {msg.fileUrl && !isVideo && (
                             <a
                               href={msg.fileUrl}
@@ -340,7 +342,6 @@ export default function MyMessagesPage() {
                               </span>
                             </a>
                           )}
-                          {/* Текст */}
                           {msg.text && <p>{msg.text}</p>}
                           <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
                             {formatTime(msg.createdAt)}
@@ -353,7 +354,7 @@ export default function MyMessagesPage() {
                 <div ref={bottomRef} />
               </div>
 
-              {/* Видео-рекордер (попап над инпутом) */}
+              {/* Видео-рекордер */}
               {showVideoRecorder && (
                 <div className="absolute bottom-20 left-4 z-50 shadow-xl">
                   <VideoCircleRecorder
