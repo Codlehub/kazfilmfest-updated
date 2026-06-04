@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
   const { error } = await supabase.storage
     .from('applications')
-    .upload(path, buffer, { contentType: base.type })
+    .upload(path, buffer, { contentType: baseType })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -61,6 +61,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     url: urlData.publicUrl,
     fileName: file.name,
-    fileType: base.type,
+    fileType: baseType,
   })
 }
