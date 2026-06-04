@@ -49,12 +49,14 @@ export function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center h-14 gap-4">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 font-display font-bold text-dark shrink-0 hover:text-brand-500 transition-colors">
-            <div className="w-7 h-7 rounded-lg bg-dark flex items-center justify-center">
-              <Film size={14} className="text-brand-400"/>
-            </div>
-            <span className="hidden sm:block">KazFilmFest</span>
-          </Link>
+          {/* Logo */}
+<Link href="/" className="flex items-center gap-2 font-display font-bold text-dark shrink-0 hover:text-brand-500 transition-colors">
+  <img src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana%20IT%20University.png" alt="Университет" className="h-7 w-auto" />
+  <div className="w-7 h-7 rounded-lg bg-dark flex items-center justify-center">
+    <Film size={14} className="text-brand-400"/>
+  </div>
+  <span className="hidden sm:block">KazFilmFest</span>
+</Link>
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1 flex-1 ml-2">
