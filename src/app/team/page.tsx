@@ -5,15 +5,15 @@ export const metadata = { title: 'О команде — KazFilmFest' }
 
 const TEAM = [
   {
-    name: 'Айгерим Бекова',
-    role: 'Project Lead / Full-Stack Developer',
+    name: 'Torejan Nurmaganbet',
+    role: 'Full-Stack Developer',
     bio: 'Отвечает за архитектуру платформы, базу данных и серверную логику. Next.js, Prisma, PostgreSQL.',
     avatar: '🎬',
     color: 'bg-brand-100 text-brand-700',
-    links: { github: '#', linkedin: '#', email: 'aigurim@kazfilmfest.kz' },
+    links: { github: '#', linkedin: '#', email: 'torejannurmaganbet@gmail.com' },
   },
   {
-    name: 'Данияр Сейткали',
+    name: 'Nurtay Baimagambetov',
     role: 'Frontend Developer',
     bio: 'Разработал пользовательский интерфейс, компоненты и адаптивную вёрстку. React, Tailwind CSS.',
     avatar: '💻',
@@ -21,36 +21,12 @@ const TEAM = [
     links: { github: '#', linkedin: '#', email: 'daniyar@kazfilmfest.kz' },
   },
   {
-    name: 'Малика Омарова',
+    name: 'Aziz Ernatov',
     role: 'UI/UX Designer',
-    bio: 'Создала дизайн-систему, прототипы и визуальную концепцию платформы. Figma, Adobe Illustrator.',
+    bio: 'Создал дизайн-систему, прототипы и визуальную концепцию платформы. Figma, Adobe Illustrator.',
     avatar: '🎨',
     color: 'bg-violet-100 text-violet-700',
     links: { github: '#', linkedin: '#', email: 'malika@kazfilmfest.kz' },
-  },
-  {
-    name: 'Нурлан Ахметов',
-    role: 'Content Manager / Researcher',
-    bio: 'Собрал и структурировал информацию о фестивалях, фильмах и казахстанской киноиндустрии.',
-    avatar: '📚',
-    color: 'bg-emerald-100 text-emerald-700',
-    links: { github: '#', linkedin: '#', email: 'nurlan@kazfilmfest.kz' },
-  },
-  {
-    name: 'Зарина Касымова',
-    role: 'Backend Developer / AI Integration',
-    bio: 'Реализовала API-маршруты, AI-ассистента на базе Claude, систему авторизации.',
-    avatar: '🤖',
-    color: 'bg-amber-100 text-amber-700',
-    links: { github: '#', linkedin: '#', email: 'zarina@kazfilmfest.kz' },
-  },
-  {
-    name: 'Тимур Джаксыбеков',
-    role: 'QA Engineer / DevOps',
-    bio: 'Тестирование платформы, настройка деплоя на Vercel и CI/CD пайплайнов.',
-    avatar: '🛡️',
-    color: 'bg-red-100 text-red-700',
-    links: { github: '#', linkedin: '#', email: 'timur@kazfilmfest.kz' },
   },
 ]
 
@@ -71,7 +47,7 @@ export default function TeamPage() {
       {/* Header */}
       <div className="text-center mb-12">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-sm font-semibold mb-4">
-          🎓 Учебный проект
+          🎓 Дипломный проект
         </div>
         <h1 className="font-display text-4xl font-bold mb-4">О проекте и команде</h1>
         <p className="text-[var(--muted)] max-w-2xl mx-auto leading-relaxed">
@@ -144,7 +120,7 @@ export default function TeamPage() {
         <div className="text-4xl mb-3">🎓</div>
         <h3 className="font-display text-xl font-bold mb-2">Учебное заведение</h3>
         <p className="text-white/60 text-sm">
-          Проект разработан в рамках учебной программы<br />
+          Проект разработан в рамках дипломной работы<br />
           по направлению «Информационные технологии»
         </p>
         <p className="text-white/40 text-xs mt-4">© 2025 KazFilmFest Team · Казахстан</p>
