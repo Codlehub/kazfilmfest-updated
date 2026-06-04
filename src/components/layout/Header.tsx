@@ -51,7 +51,7 @@ export function Header() {
           {/* Logo */}
           {/* Logo */}
 <Link href="/" className="flex items-center gap-2 font-display font-bold text-dark shrink-0 hover:text-brand-500 transition-colors">
-  <img src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana%20IT%20University.png" alt="Университет" className="h-10 w-auto" />
+  <img src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana%20IT%20University.png" alt="Университет" className="h-12 w-auto" />
   <div className="w-7 h-7 rounded-lg bg-dark flex items-center justify-center">
     <Film size={14} className="text-brand-400"/>
   </div>
