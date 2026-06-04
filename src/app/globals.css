@@ -210,3 +210,8 @@
   background: linear-gradient(90deg, #1a1a1a 25%, #222 50%, #1a1a1a 75%);
   background-size: 200% 100%;
 }
+.chat-widget {
+  @apply fixed right-6 z-50;
+  top: 50%;
+  transform: translateY(-50%);
+}
