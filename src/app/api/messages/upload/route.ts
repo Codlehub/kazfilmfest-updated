@@ -17,9 +17,11 @@ const ALLOWED_TYPES = [
   'application/x-zip-compressed',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'video/webm',
+  'video/mp4', 
 ]
 
-const MAX_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_SIZE = 60 * 1024 * 1024 // 10MB
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
