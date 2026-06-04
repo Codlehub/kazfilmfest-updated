@@ -212,6 +212,6 @@
 }
 .chat-widget {
   @apply fixed right-6 z-50;
-  top: 50%;
+  top: 65%;
   transform: translateY(-50%);
 }
