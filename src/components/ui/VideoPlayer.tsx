@@ -7,29 +7,32 @@ interface VideoPlayerProps {
   videoUrl: string
   subtitlesRu?: string | null
   subtitlesEn?: string | null
+  subtitlesKk?: string | null
   subtitlesStatus?: string | null
   entityType: 'film' | 'event' | 'application'
   entityId: string
-  canGenerate?: boolean // показывать кнопку только админам/владельцам
+  canGenerate?: boolean
 }
 
 export function VideoPlayer({
   videoUrl,
   subtitlesRu,
   subtitlesEn,
+  subtitlesKk,
   subtitlesStatus,
   entityType,
   entityId,
   canGenerate = false,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [activeLang, setActiveLang] = useState<'ru' | 'en' | 'off'>('off')
+  const [activeLang, setActiveLang] = useState<'ru' | 'en' | 'kk' | 'off'>('off')
   const [generating, setGenerating] = useState(false)
   const [status, setStatus] = useState(subtitlesStatus || 'none')
   const [ruUrl, setRuUrl] = useState(subtitlesRu)
   const [enUrl, setEnUrl] = useState(subtitlesEn)
+  const [kkUrl, setKkUrl] = useState(subtitlesKk)
 
-  const hasSubtitles = status === 'done' && (ruUrl || enUrl)
+  const hasSubtitles = status === 'done' && (ruUrl || enUrl || kkUrl)
 
   const generate = async () => {
     setGenerating(true)
@@ -47,6 +50,7 @@ export function VideoPlayer({
       if (res.ok) {
         setRuUrl(data.subtitlesRu)
         setEnUrl(data.subtitlesEn)
+        setKkUrl(data.subtitlesKk)
         setStatus('done')
         setActiveLang('ru')
         toast.success('Субтитры готовы!', { id: 'subs' })
@@ -62,6 +66,21 @@ export function VideoPlayer({
     }
   }
 
+  const switchLang = (lang: 'ru' | 'en' | 'kk' | 'off') => {
+    setActiveLang(lang)
+    const video = videoRef.current
+    if (!video) return
+    Array.from(video.textTracks).forEach(track => {
+      if (lang === 'off') {
+        track.mode = 'disabled'
+      } else if (track.language === lang) {
+        track.mode = 'showing'
+      } else {
+        track.mode = 'disabled'
+      }
+    })
+  }
+
   return (
     <div className="space-y-2">
       {/* Видео */}
@@ -73,27 +92,14 @@ export function VideoPlayer({
           className="w-full max-h-[500px]"
           crossOrigin="anonymous"
         >
-          {/* Русские субтитры */}
           {ruUrl && (
-            <track
-              key={`ru-${activeLang}`}
-              src={ruUrl}
-              kind="subtitles"
-              srcLang="ru"
-              label="Русский"
-              default={activeLang === 'ru'}
-            />
+            <track key={`ru-${activeLang}`} src={ruUrl} kind="subtitles" srcLang="ru" label="Русский" default={activeLang === 'ru'} />
           )}
-          {/* Английские субтитры */}
           {enUrl && (
-            <track
-              key={`en-${activeLang}`}
-              src={enUrl}
-              kind="subtitles"
-              srcLang="en"
-              label="English"
-              default={activeLang === 'en'}
-            />
+            <track key={`en-${activeLang}`} src={enUrl} kind="subtitles" srcLang="en" label="English" default={activeLang === 'en'} />
+          )}
+          {kkUrl && (
+            <track key={`kk-${activeLang}`} src={kkUrl} kind="subtitles" srcLang="kk" label="Қазақша" default={activeLang === 'kk'} />
           )}
         </video>
       </div>
@@ -101,41 +107,25 @@ export function VideoPlayer({
       {/* Панель субтитров */}
       <div className="flex items-center gap-3 flex-wrap">
 
-        {/* Переключатель языка */}
         {hasSubtitles && (
           <div className="flex items-center gap-1 bg-[var(--surface)] rounded-xl p-1">
             <Subtitles size={14} className="text-[var(--muted)] ml-1" />
-            {(['off', 'ru', 'en'] as const).map(lang => (
+            {(['off', 'ru', 'en', 'kk'] as const).map(lang => (
               <button
                 key={lang}
-                onClick={() => {
-                  setActiveLang(lang)
-                  // Управляем треками через DOM
-                  const video = videoRef.current
-                  if (!video) return
-                  Array.from(video.textTracks).forEach(track => {
-                    if (lang === 'off') {
-                      track.mode = 'disabled'
-                    } else if (track.language === lang) {
-                      track.mode = 'showing'
-                    } else {
-                      track.mode = 'disabled'
-                    }
-                  })
-                }}
+                onClick={() => switchLang(lang)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                   activeLang === lang
                     ? 'bg-white shadow text-brand-600'
                     : 'text-[var(--muted)] hover:text-dark'
                 }`}
               >
-                {lang === 'off' ? 'Выкл' : lang === 'ru' ? '🇷🇺 RU' : '🇬🇧 EN'}
+                {lang === 'off' ? 'Выкл' : lang === 'ru' ? '🇷🇺 RU' : lang === 'en' ? '🇬🇧 EN' : '🇰🇿 KK'}
               </button>
             ))}
           </div>
         )}
 
-        {/* Статус / кнопка генерации */}
         {canGenerate && (
           <>
             {status === 'none' && (
