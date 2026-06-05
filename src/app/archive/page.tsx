@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Trophy, X, Play, Clock } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
+import { createPortal } from 'react-dom'
 
 const ARCHIVE = [
   {
@@ -170,11 +171,25 @@ function TrailerButton({ youtubeId }: { youtubeId: string }) {
 // ─── Модалка ──────────────────────────────────────────────────────────────────
 function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
   const modalRef = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
 
+  // Монтируем только на клиенте (SSR-safe)
+  useEffect(() => { setMounted(true) }, [])
+
+  // Блокируем скролл страницы — сохраняем scrollY чтобы не прыгало
   useEffect(() => {
-    const prev = document.body.style.overflow
+    const scrollY = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.width = '100%'
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.width = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, scrollY)
+    }
   }, [])
 
   useEffect(() => {
@@ -188,7 +203,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     )
     firstFocusable?.focus()
-  }, [])
+  }, [mounted])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key !== 'Tab') return
@@ -205,9 +220,11 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
     }
   }, [])
 
-  return (
+  const modal = (
+    // Portal-обёртка — position:fixed всегда от viewport, не от родителя
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4"
+      style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -216,10 +233,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       <div
         ref={modalRef}
         onKeyDown={handleKeyDown}
-        // ↓ УБРАЛИ animate-fadeInUp — он ломал bottom sheet на iOS
-        // ↓ ДОБАВИЛИ pb-[env(safe-area-inset-bottom)] — Home Indicator на iPhone
-        // ↓ [-webkit-overflow-scrolling:touch] через style — Tailwind не поддерживает
-        style={{ WebkitOverflowScrolling: 'touch' }}
+        style={{ WebkitOverflowScrolling: 'touch' as any }}
         className="
           bg-white border border-[var(--border)]
           w-full sm:max-w-2xl
@@ -227,8 +241,9 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           max-h-[85dvh] sm:max-h-[88vh]
           overflow-y-auto overscroll-contain
           shadow-2xl
-          pb-[env(safe-area-inset-bottom,0px)]
         "
+        // Останавливаем всплытие тача — скролл внутри модалки не скроллит страницу
+        onTouchMove={(e) => e.stopPropagation()}
       >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
@@ -292,6 +307,10 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       </div>
     </div>
   )
+
+  // Рендерим прямо в body — не зависит от скролла и трансформов родителя
+  if (!mounted) return null
+  return createPortal(modal, document.body)
 }
 // ─── Карточка фильма ──────────────────────────────────────────────────────────
 function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void }) {
