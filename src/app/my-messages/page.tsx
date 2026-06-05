@@ -30,9 +30,7 @@ interface Conversation {
   updatedAt: string
 }
 
-// ─── Вспомогательные функции ──────────────────────────────────────────────────
 function getOther(conv: Conversation, userId?: string) {
-  // Возвращаем собеседника (не текущего пользователя)
   if (conv.creatorId === userId) return conv.sender
   return conv.creator
 }
@@ -42,23 +40,16 @@ function formatDate(dateStr: string): string {
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-  if (diffDays === 0) {
-    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-  } else if (diffDays === 1) {
-    return 'Вчера'
-  } else if (diffDays < 7) {
-    return date.toLocaleDateString('ru-RU', { weekday: 'short' })
-  } else {
-    return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
-  }
+  if (diffDays === 0) return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  if (diffDays === 1) return 'Вчера'
+  if (diffDays < 7) return date.toLocaleDateString('ru-RU', { weekday: 'short' })
+  return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 }
 
 function formatTime(dateStr: string): string {
   return new Date(dateStr).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
-// ─── Иконка файла ─────────────────────────────────────────────────────────────
 function FileIcon({ type }: { type?: string | null }) {
   if (!type) return <FileText size={15} />
   if (type === 'application/pdf') return <FileText size={15} className="text-red-400" />
@@ -67,11 +58,8 @@ function FileIcon({ type }: { type?: string | null }) {
   return <FileText size={15} />
 }
 
-// ─── Аватар-инициал ───────────────────────────────────────────────────────────
 function Avatar({ name, size = 'md' }: { name?: string; size?: 'sm' | 'md' }) {
-  const cls = size === 'sm'
-    ? 'w-8 h-8 text-xs'
-    : 'w-9 h-9 text-sm'
+  const cls = size === 'sm' ? 'w-8 h-8 text-xs' : 'w-9 h-9 text-sm'
   return (
     <div className={`${cls} rounded-xl bg-brand-100 text-brand-700 font-bold flex items-center justify-center shrink-0`}>
       {name?.charAt(0).toUpperCase()}
@@ -79,7 +67,6 @@ function Avatar({ name, size = 'md' }: { name?: string; size?: 'sm' | 'md' }) {
   )
 }
 
-// ─── Скелетон загрузки ────────────────────────────────────────────────────────
 function ConversationSkeleton() {
   return (
     <div className="p-4 space-y-3">
@@ -96,7 +83,6 @@ function ConversationSkeleton() {
   )
 }
 
-// ─── Пузырь сообщения ─────────────────────────────────────────────────────────
 function MessageBubble({
   msg,
   isMine,
@@ -150,9 +136,7 @@ function MessageBubble({
           }`}
         >
           <FileIcon type={msg.fileType} />
-          <span className="text-xs font-medium truncate max-w-[180px]">
-            {msg.fileName}
-          </span>
+          <span className="text-xs font-medium truncate max-w-[180px]">{msg.fileName}</span>
         </a>
       )}
       {msg.text && <p className="leading-relaxed">{msg.text}</p>}
@@ -163,7 +147,6 @@ function MessageBubble({
   )
 }
 
-// ─── Главная страница ─────────────────────────────────────────────────────────
 export default function MyMessagesPage() {
   const { data: session } = useSession()
   const userId = (session?.user as any)?.id
@@ -185,7 +168,6 @@ export default function MyMessagesPage() {
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
   }, [])
 
-  // Загрузка переписок
   useEffect(() => {
     if (!session) return
     fetch('/api/messages')
@@ -212,7 +194,6 @@ export default function MyMessagesPage() {
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-
     const allowed = [
       'application/pdf',
       'application/zip',
@@ -220,7 +201,6 @@ export default function MyMessagesPage() {
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ]
-
     if (!allowed.includes(file.type)) {
       toast.error('Только PDF, ZIP, DOC, DOCX')
       e.target.value = ''
@@ -231,7 +211,6 @@ export default function MyMessagesPage() {
       e.target.value = ''
       return
     }
-
     setPendingFile(file)
     e.target.value = ''
   }, [])
@@ -240,7 +219,6 @@ export default function MyMessagesPage() {
     if (!text.trim() && !pendingFile) return
     if (!active) return
     setSending(true)
-
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
       let fileUrl: string | null = null
@@ -273,7 +251,6 @@ export default function MyMessagesPage() {
         }),
       })
       const data = await res.json()
-
       if (res.ok) {
         setMessages(prev => [...prev, data.message])
         setText('')
@@ -289,37 +266,33 @@ export default function MyMessagesPage() {
 
   const sendVideoCircle = useCallback(async (blob: Blob) => {
     if (!active) return
-
-    console.log('=== sendVideoCircle ===')
-    console.log('blob.size:', blob.size)
-    console.log('blob.type:', blob.type)
-
     setShowVideoRecorder(false)
     setSending(true)
+
+    // ── ДЕБАГ (удалить после диагностики) ──
+    toast(`📦 ${blob.size} bytes | "${blob.type || 'пусто'}"`, { duration: 8000 })
+
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
-      const mimeType = (blob.type || 'video/mp4').split(';')[0]
+      const mimeType = (blob.type || 'video/mp4').split(';')[0].trim() || 'video/mp4'
       const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
-
-      console.log('mimeType:', mimeType, '| ext:', ext)
-
       const file = new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType })
-      console.log('file.size:', file.size, '| file.type:', file.type)
+
+      toast(`📁 File: ${file.size} bytes | "${file.type}"`, { duration: 8000 })
 
       const fd = new FormData()
       fd.append('file', file)
 
-      console.log('Uploading...')
       const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
       const uploadData = await uploadRes.json()
-      console.log('Upload response:', uploadRes.status, uploadData)
 
       if (!uploadRes.ok) {
-        toast.error(uploadData.error || 'Ошибка загрузки видео')
+        toast.error(`Upload ${uploadRes.status}: ${uploadData.error || JSON.stringify(uploadData)}`, { duration: 10000 })
         return
       }
 
-      console.log('Sending message...')
+      toast.success('✅ Upload OK', { duration: 4000 })
+
       const res = await fetch('/api/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -332,23 +305,20 @@ export default function MyMessagesPage() {
         }),
       })
       const data = await res.json()
-      console.log('Message response:', res.status, data)
 
       if (res.ok) {
         setMessages(prev => [...prev, data.message])
         scrollToBottom()
       } else {
-        toast.error(data.error || 'Ошибка отправки')
+        toast.error(`Msg ${res.status}: ${data.error || JSON.stringify(data)}`, { duration: 10000 })
       }
-    } catch (err) {
-      console.error('sendVideoCircle error:', err)
-      toast.error('Неизвестная ошибка')
+    } catch (err: any) {
+      toast.error(`CATCH: ${err?.message || String(err)}`, { duration: 10000 })
     } finally {
       setSending(false)
     }
   }, [active, userId, scrollToBottom])
 
-  // Получатель активной переписки
   const activeOther = useMemo(
     () => active ? getOther(active, userId) : null,
     [active, userId]
@@ -367,10 +337,8 @@ export default function MyMessagesPage() {
 
       <div className="flex gap-0 sm:gap-4 flex-1 sm:h-[600px] overflow-hidden">
 
-        {/* ── Список переписок ── */}
         <div className={`
-          flex-col
-          w-full sm:w-72 sm:shrink-0
+          flex-col w-full sm:w-72 sm:shrink-0
           border-0 sm:border border-[var(--border)]
           sm:rounded-2xl overflow-hidden
           ${active ? 'hidden sm:flex' : 'flex'}
@@ -400,8 +368,7 @@ export default function MyMessagesPage() {
                     onClick={() => openConversation(conv)}
                     className={`
                       w-full text-left p-4 border-b border-[var(--border)]
-                      hover:bg-brand-50 active:bg-brand-100 transition-colors
-                      min-h-[64px]
+                      hover:bg-brand-50 active:bg-brand-100 transition-colors min-h-[64px]
                       ${isActive ? 'bg-brand-50' : ''}
                     `}
                   >
@@ -430,7 +397,6 @@ export default function MyMessagesPage() {
           </div>
         </div>
 
-        {/* ── Чат ── */}
         <div className={`
           relative flex-1
           border-0 sm:border border-[var(--border)]
@@ -446,7 +412,6 @@ export default function MyMessagesPage() {
             </div>
           ) : (
             <>
-              {/* Шапка чата */}
               <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3 shrink-0">
                 <button
                   onClick={handleBack}
@@ -462,7 +427,6 @@ export default function MyMessagesPage() {
                 </div>
               </div>
 
-              {/* Лента сообщений */}
               <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
                 {messages.map(msg => (
                   <div
@@ -479,7 +443,6 @@ export default function MyMessagesPage() {
                 <div ref={bottomRef} />
               </div>
 
-              {/* Видеорекордер — bottom sheet */}
               {showVideoRecorder && (
                 <div className="absolute bottom-20 left-2 sm:left-4 z-50 shadow-xl">
                   <VideoCircleRecorder
@@ -489,7 +452,6 @@ export default function MyMessagesPage() {
                 </div>
               )}
 
-              {/* Превью прикреплённого файла */}
               {pendingFile && (
                 <div className="px-3 sm:px-4 pb-2 shrink-0">
                   <div className="flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-xl px-3 py-2">
@@ -506,7 +468,6 @@ export default function MyMessagesPage() {
                 </div>
               )}
 
-              {/* Панель ввода */}
               <div
                 className="px-3 sm:px-4 py-3 border-t border-[var(--border)] flex gap-2 items-center shrink-0"
                 style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
@@ -518,10 +479,8 @@ export default function MyMessagesPage() {
                   className="hidden"
                   onChange={handleFileChange}
                 />
-
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  title="Прикрепить файл (PDF, ZIP, DOC, DOCX)"
                   className="w-10 h-10 flex items-center justify-center text-[var(--muted)] hover:text-brand-500 active:text-brand-600 transition-colors shrink-0"
                   aria-label="Прикрепить файл"
                 >
@@ -529,7 +488,6 @@ export default function MyMessagesPage() {
                 </button>
                 <button
                   onClick={() => setShowVideoRecorder(v => !v)}
-                  title="Записать видео-кружок"
                   className={`w-10 h-10 flex items-center justify-center transition-colors shrink-0 ${
                     showVideoRecorder ? 'text-brand-500' : 'text-[var(--muted)] hover:text-brand-500'
                   }`}
@@ -537,7 +495,6 @@ export default function MyMessagesPage() {
                 >
                   <Video size={20} />
                 </button>
-
                 <input
                   ref={textInputRef}
                   value={text}
@@ -549,7 +506,6 @@ export default function MyMessagesPage() {
                   autoCorrect="off"
                   spellCheck={false}
                 />
-
                 <button
                   onClick={sendMessage}
                   disabled={sending || (!text.trim() && !pendingFile)}
