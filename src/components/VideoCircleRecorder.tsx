@@ -7,14 +7,25 @@ interface Props {
   onClose: () => void
 }
 
+// Безопасные типы которые точно поддерживает iOS
+const SAFE_IOS_MIME = 'video/mp4'
+
 const getSupportedMimeType = (): string => {
   if (typeof MediaRecorder === 'undefined') return ''
+  // webm только для Chrome/Firefox на десктопе/Android
   const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm']
   for (const t of webmTypes) {
     if (MediaRecorder.isTypeSupported(t)) return t
   }
-  // Safari/iOS Chrome — пусть сам выбирает (mp4)
+  // Safari/iOS — не передаём mimeType, пусть сам решает
   return ''
+}
+
+// Определяем iOS
+const isIOS = (): boolean => {
+  if (typeof navigator === 'undefined') return false
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
 export default function VideoCircleRecorder({ onSend, onClose }: Props) {
@@ -23,7 +34,6 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   const chunksRef = useRef<Blob[]>([])
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
-  // Флаг: остановка уже запущена (защита от двойного вызова)
   const stoppingRef = useRef(false)
 
   const [phase, setPhase] = useState<'idle' | 'recording' | 'preview'>('idle')
@@ -76,30 +86,39 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
     }
 
     recorder.onstop = () => {
-      // Небольшая задержка: на iOS последний чанк из ondataavailable
-      // может прийти чуть позже события onstop
       setTimeout(() => {
-        const detectedType = recorder.mimeType
-          ? recorder.mimeType.split(';')[0].trim()
-          : 'video/mp4'
-
-        console.log('[Recorder] onstop. chunks:', chunksRef.current.length, 'type:', detectedType)
-
         if (chunksRef.current.length === 0) {
           alert('Не удалось записать видео. Попробуйте ещё раз.')
           retakeInner()
           return
         }
 
-        const blob = new Blob(chunksRef.current, { type: detectedType })
+        // На iOS всегда используем video/mp4 — любой другой тип
+        // вызывает "The string did not match the expected pattern"
+        const ios = isIOS()
+        let blobType: string
+
+        if (ios) {
+          blobType = SAFE_IOS_MIME
+        } else {
+          blobType = recorder.mimeType
+            ? recorder.mimeType.split(';')[0].trim()
+            : 'video/webm'
+        }
+
+        let blob: Blob
+        try {
+          blob = new Blob(chunksRef.current, { type: blobType })
+        } catch {
+          // Последний шанс — создаём без указания типа
+          blob = new Blob(chunksRef.current)
+        }
 
         if (blob.size === 0) {
           alert('Видео пустое. Попробуйте ещё раз.')
           retakeInner()
           return
         }
-
-        console.log('[Recorder] blob.size:', blob.size, 'blob.type:', blob.type)
 
         const url = URL.createObjectURL(blob)
         setPreviewBlob(blob)
@@ -113,10 +132,9 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
           videoRef.current.loop = true
           videoRef.current.play().catch(() => {})
         }
-      }, 300) // 300ms — достаточно для iOS чтобы получить последний чанк
+      }, 300)
     }
 
-    // timeslice 500ms — Safari/iOS стабильнее с большим интервалом
     recorder.start(500)
     mediaRecorderRef.current = recorder
     setPhase('recording')
@@ -134,7 +152,6 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   }
 
   const stopRecording = () => {
-    // Защита от двойного вызова (таймер + кнопка одновременно)
     if (stoppingRef.current) return
     stoppingRef.current = true
 
@@ -147,12 +164,6 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
     if (!recorder || recorder.state === 'inactive') return
 
     stopStream()
-
-    // НЕ вызываем requestData() перед stop() на iOS —
-    // это приводит к race condition когда ondataavailable
-    // срабатывает уже после onstop
-    // Вместо этого используем timeslice (500ms выше) чтобы
-    // данные приходили регулярно
     recorder.stop()
   }
 
@@ -165,8 +176,6 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
     setPhase('idle')
     startCamera()
   }
-
-  const retake = () => retakeInner()
 
   const handleSend = () => {
     if (!previewBlob || previewBlob.size === 0) {
@@ -243,7 +252,7 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
               <X size={18} />
             </button>
             <button
-              onClick={retake}
+              onClick={retakeInner}
               className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
               <RotateCcw size={18} />
