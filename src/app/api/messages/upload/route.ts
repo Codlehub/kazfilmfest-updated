@@ -83,7 +83,9 @@ export async function POST(req: NextRequest) {
 
   // Расширение берём из MIME, а не из имени — надёжнее на iOS
   const ext = extFromMime(baseType)
-  const path = `messages/${userId}/${Date.now()}.${ext}`
+  // Чистим userId от спецсимволов чтобы URL не содержал невалидных символов
+  const safeUserId = String(userId).replace(/[^a-zA-Z0-9_-]/g, '_')
+  const path = `messages/${safeUserId}/${Date.now()}.${ext}`
 
   const buffer = await file.arrayBuffer()
 
