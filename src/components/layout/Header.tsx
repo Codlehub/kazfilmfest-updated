@@ -53,7 +53,7 @@ export function Header() {
           {/* ✅ Логотип — фикс: убрали лишние элементы на мобильном */}
           <Link href="/" className="flex items-center gap-1.5 font-display font-bold text-dark shrink-0 hover:text-brand-500 transition-colors">
             <img
-              src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana%20IT%20University.png"
+              src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana_IT_University-removebg-preview.png"
               alt="KazFilmFest"
               className="h-8 w-auto"  // было h-12, слишком большое
             />
