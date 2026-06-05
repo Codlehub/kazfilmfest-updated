@@ -269,29 +269,29 @@ export default function MyMessagesPage() {
     setShowVideoRecorder(false)
     setSending(true)
 
-    // ── ДЕБАГ (удалить после диагностики) ──
-    toast(`📦 ${blob.size} bytes | "${blob.type || 'пусто'}"`, { duration: 8000 })
-
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+
+      // Берём чистый mimeType без параметров (iOS иногда даёт "video/mp4; codecs=...")
       const mimeType = (blob.type || 'video/mp4').split(';')[0].trim() || 'video/mp4'
       const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
-      const file = new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType })
 
-      toast(`📁 File: ${file.size} bytes | "${file.type}"`, { duration: 8000 })
+      // iOS Safari падает на new File() с некоторыми именами/типами —
+      // создаём Blob с правильным type и кладём в FormData напрямую
+      const safeBlob = new Blob([blob], { type: mimeType })
+      const fileName = `video_${Date.now()}.${ext}`
 
       const fd = new FormData()
-      fd.append('file', file)
+      // append(name, blob, filename) — все три параметра обязательны для iOS
+      fd.append('file', safeBlob, fileName)
 
       const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
       const uploadData = await uploadRes.json()
 
       if (!uploadRes.ok) {
-        toast.error(`Upload ${uploadRes.status}: ${uploadData.error || JSON.stringify(uploadData)}`, { duration: 10000 })
+        toast.error(uploadData.error || 'Ошибка загрузки видео')
         return
       }
-
-      toast.success('✅ Upload OK', { duration: 4000 })
 
       const res = await fetch('/api/messages', {
         method: 'POST',
@@ -310,10 +310,10 @@ export default function MyMessagesPage() {
         setMessages(prev => [...prev, data.message])
         scrollToBottom()
       } else {
-        toast.error(`Msg ${res.status}: ${data.error || JSON.stringify(data)}`, { duration: 10000 })
+        toast.error(data.error || 'Ошибка отправки')
       }
     } catch (err: any) {
-      toast.error(`CATCH: ${err?.message || String(err)}`, { duration: 10000 })
+      toast.error(err?.message || 'Неизвестная ошибка')
     } finally {
       setSending(false)
     }
