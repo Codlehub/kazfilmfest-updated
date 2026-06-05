@@ -268,10 +268,10 @@ export default function MyMessagesPage() {
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
       const mimeType = (blob.type || 'video/mp4').split(';')[0]
-      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
+      const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
 
       const fd = new FormData()
-      fd.append('file', new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType }))
+      fd.append('file', new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType || 'video/mp4' }))
 
       const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
       const uploadData = await uploadRes.json()
