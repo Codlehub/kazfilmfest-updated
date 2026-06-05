@@ -262,61 +262,66 @@ export default function MyMessagesPage() {
   }, [text, pendingFile, active, userId, scrollToBottom])
 
   const sendVideoCircle = useCallback(async (blob: Blob) => {
-    if (!active) return
-    setShowVideoRecorder(false)
-    setSending(true)
-    try {
-      const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
-      const mimeType = (blob.type || 'video/mp4').split(';')[0]
-      const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
+  if (!active) return
+  
+  // ВРЕМЕННЫЕ ЛОГИ — удалить после фикса
+  console.log('=== sendVideoCircle ===')
+  console.log('blob.size:', blob.size)
+  console.log('blob.type:', blob.type)
+  
+  setShowVideoRecorder(false)
+  setSending(true)
+  try {
+    const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+    const mimeType = (blob.type || 'video/mp4').split(';')[0]
+    const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
+    
+    console.log('mimeType:', mimeType, '| ext:', ext)
 
-      const fd = new FormData()
-      fd.append('file', new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType || 'video/mp4' }))
+    const file = new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType })
+    console.log('file.size:', file.size, '| file.type:', file.type)
 
-      const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
-      const uploadData = await uploadRes.json()
-      if (!uploadRes.ok) {
-        toast.error(uploadData.error || 'Ошибка загрузки видео')
-        return
-      }
+    const fd = new FormData()
+    fd.append('file', file)
 
-      const res = await fetch('/api/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          creatorId: recipientId,
-          text: null,
-          fileUrl: uploadData.url,
-          fileName: uploadData.fileName,
-          fileType: mimeType,
-        }),
-      })
-      const data = await res.json()
-      if (res.ok) {
-        setMessages(prev => [...prev, data.message])
-        scrollToBottom()
-      } else {
-        toast.error(data.error || 'Ошибка отправки')
-      }
-    } finally {
-      setSending(false)
+    console.log('Uploading...')
+    const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
+    const uploadData = await uploadRes.json()
+    console.log('Upload response:', uploadRes.status, uploadData)
+
+    if (!uploadRes.ok) {
+      toast.error(uploadData.error || 'Ошибка загрузки видео')
+      return
     }
-  }, [active, userId, scrollToBottom])
 
-  const getOther = useCallback(
-    (conv: Conversation) => conv.creatorId === userId ? conv.sender : conv.creator,
-    [userId]
-  )
+    console.log('Sending message...')
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        creatorId: recipientId,
+        text: null,
+        fileUrl: uploadData.url,
+        fileName: uploadData.fileName,
+        fileType: mimeType,
+      }),
+    })
+    const data = await res.json()
+    console.log('Message response:', res.status, data)
 
-  const formatTime = useCallback(
-    (d: string) => new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }),
-    []
-  )
-  const formatDate = useCallback(
-    (d: string) => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'short' }),
-    []
-  )
-
+    if (res.ok) {
+      setMessages(prev => [...prev, data.message])
+      scrollToBottom()
+    } else {
+      toast.error(data.error || 'Ошибка отправки')
+    }
+  } catch (err) {
+    console.error('sendVideoCircle error:', err)
+    toast.error('Неизвестная ошибка')
+  } finally {
+    setSending(false)
+  }
+}, [active, userId, scrollToBottom])
   // Получатель активной переписки
   const activeOther = useMemo(
     () => active ? getOther(active) : null,
