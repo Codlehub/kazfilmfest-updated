@@ -50,6 +50,23 @@ function formatTime(dateStr: string): string {
   return new Date(dateStr).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
+// Безопасно кодируем URL для iOS Safari
+// "The string did not match the expected pattern" возникает когда
+// video.src содержит незаэскейпленные символы (пробелы, кириллица, скобки)
+function safeUrl(url?: string | null): string {
+  if (!url) return ''
+  try {
+    const u = new URL(url)
+    u.pathname = u.pathname
+      .split('/')
+      .map(segment => encodeURIComponent(decodeURIComponent(segment)))
+      .join('/')
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 function FileIcon({ type }: { type?: string | null }) {
   if (!type) return <FileText size={15} />
   if (type === 'application/pdf') return <FileText size={15} className="text-red-400" />
@@ -99,7 +116,7 @@ function MessageBubble({
       <div className={`flex flex-col items-${isMine ? 'end' : 'start'} gap-1`}>
         <div className="relative">
           <video
-            src={msg.fileUrl}
+            src={safeUrl(msg.fileUrl)}
             className="w-[130px] h-[130px] sm:w-[160px] sm:h-[160px] rounded-full object-cover shadow-md ring-2 ring-brand-200"
             controls={false}
             loop
@@ -128,7 +145,7 @@ function MessageBubble({
     }`}>
       {msg.fileUrl && !isVideo && (
         <a
-          href={msg.fileUrl}
+          href={safeUrl(msg.fileUrl)}
           target="_blank"
           rel="noopener noreferrer"
           className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
@@ -272,17 +289,13 @@ export default function MyMessagesPage() {
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
 
-      // Берём чистый mimeType без параметров (iOS иногда даёт "video/mp4; codecs=...")
       const mimeType = (blob.type || 'video/mp4').split(';')[0].trim() || 'video/mp4'
       const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
 
-      // iOS Safari падает на new File() с некоторыми именами/типами —
-      // создаём Blob с правильным type и кладём в FormData напрямую
       const safeBlob = new Blob([blob], { type: mimeType })
       const fileName = `video_${Date.now()}.${ext}`
 
       const fd = new FormData()
-      // append(name, blob, filename) — все три параметра обязательны для iOS
       fd.append('file', safeBlob, fileName)
 
       const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
