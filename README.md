@@ -7,7 +7,7 @@
 - **Frontend**: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS
 - **База данных**: PostgreSQL + Prisma ORM
 - **Аутентификация**: NextAuth.js (email/password)
-- **AI**: Claude API (Anthropic) — чат-бот + AI-подбор + генерация питч-листов
+- **AI**: OpenAI API — чат-бот + AI-подбор + генерация питч-листов
 - **Билеты**: QR-коды через `qrcode` библиотеку
 - **Деплой**: Vercel (рекомендуется) или любой Node.js хостинг
 
@@ -38,8 +38,8 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/kazfilmfest?schema=public"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-random-secret-here"
 
-# Claude API ключ (получить на console.anthropic.com)
-ANTHROPIC_API_KEY="sk-ant-..."
+# OpenAI API ключ (получить на console.anthropic.com)
+OpenAI_API_KEY="sk-ant-..."
 ```
 
 ### 3. Инициализация базы данных
