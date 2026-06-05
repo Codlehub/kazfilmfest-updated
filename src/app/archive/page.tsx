@@ -171,23 +171,18 @@ function TrailerButton({ youtubeId }: { youtubeId: string }) {
 function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
   const modalRef = useRef<HTMLDivElement>(null)
 
-  // Блокировка скролла фона (важно для iOS)
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
   }, [])
 
-  // Закрытие по Escape
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onClose])
 
-  // Focus trap — переводим фокус в модалку при открытии
   useEffect(() => {
     const firstFocusable = modalRef.current?.querySelector<HTMLElement>(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -195,7 +190,6 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
     firstFocusable?.focus()
   }, [])
 
-  // Focus trap — не даём фокусу уйти за пределы модалки
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key !== 'Tab') return
     const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
@@ -212,7 +206,6 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
   }, [])
 
   return (
-    // Оверлей с затемнением — backdrop для мобильного и десктопа
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
@@ -220,22 +213,24 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       aria-modal="true"
       aria-label={entry.film}
     >
-      {/* Контейнер модалки:
-          — на мобильном: bottom sheet (rounded-t-2xl, полная ширина)
-          — на sm+: центрированное окно с max-w-2xl и двухколоночным лейаутом */}
       <div
         ref={modalRef}
         onKeyDown={handleKeyDown}
+        // ↓ УБРАЛИ animate-fadeInUp — он ломал bottom sheet на iOS
+        // ↓ ДОБАВИЛИ pb-[env(safe-area-inset-bottom)] — Home Indicator на iPhone
+        // ↓ [-webkit-overflow-scrolling:touch] через style — Tailwind не поддерживает
+        style={{ WebkitOverflowScrolling: 'touch' }}
         className="
           bg-white border border-[var(--border)]
           w-full sm:max-w-2xl
           rounded-t-2xl sm:rounded-2xl
-          max-h-[92dvh] sm:max-h-[88vh]
+          max-h-[85dvh] sm:max-h-[88vh]
           overflow-y-auto overscroll-contain
-          shadow-2xl animate-fadeInUp
+          shadow-2xl
+          pb-[env(safe-area-inset-bottom,0px)]
         "
       >
-        {/* Drag handle — только на мобильном */}
+        {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
           <div className="w-10 h-1 rounded-full bg-[var(--border)]" />
         </div>
@@ -254,12 +249,9 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           </button>
         </div>
 
-        {/* Контент — двухколоночный на sm+ */}
+        {/* Контент */}
         <div className="p-4 sm:p-6 sm:grid sm:grid-cols-[1fr_auto] sm:gap-6">
-
-          {/* Левая колонка */}
           <div className="min-w-0">
-            {/* Теги */}
             <div className="flex flex-wrap gap-2 mb-3">
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
                 🏆 {entry.category}
@@ -272,39 +264,28 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
               </span>
             </div>
 
-            {/* Название и режиссёр */}
             <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight mb-1">{entry.film}</h2>
             <p className="text-sm text-[var(--muted)] mb-4">реж. {entry.director}</p>
-
-            {/* Описание */}
-            <p className="text-base leading-relaxed text-[var(--muted)] mb-5">
-              {entry.description}
-            </p>
-
-            {/* Кнопка трейлера */}
+            <p className="text-base leading-relaxed text-[var(--muted)] mb-5">{entry.description}</p>
             <TrailerButton youtubeId={entry.trailerYoutubeId} />
           </div>
 
-          {/* Правая колонка — метаданные */}
           <div className="mt-4 sm:mt-0 sm:w-36 flex sm:flex-col gap-2">
             <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Clock size={12} />
-                <span>Длительность</span>
+                <Clock size={12} /><span>Длительность</span>
               </div>
               <div className="font-medium text-sm">{entry.duration}</div>
             </div>
             <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Trophy size={12} className="text-amber-500" />
-                <span>Год</span>
+                <Trophy size={12} className="text-amber-500" /><span>Год</span>
               </div>
               <div className="font-medium text-sm">{entry.year}</div>
             </div>
           </div>
         </div>
 
-        {/* Поделиться */}
         <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-[var(--border)]">
           <ShareButtons title={`${entry.film} — KazFilmFest`} />
         </div>
@@ -312,7 +293,6 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
     </div>
   )
 }
-
 // ─── Карточка фильма ──────────────────────────────────────────────────────────
 function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void }) {
   return (
