@@ -17,42 +17,85 @@ const ALLOWED_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'video/webm',
   'video/mp4',
+  'video/quicktime', // iOS иногда отдаёт именно этот тип
 ]
 
 const MAX_SIZE = 60 * 1024 * 1024
 
+// Определяем расширение по MIME, не по имени файла (надёжнее на iOS)
+function extFromMime(mime: string): string {
+  const map: Record<string, string> = {
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+    'video/quicktime': 'mov',
+    'application/pdf': 'pdf',
+    'application/zip': 'zip',
+    'application/x-zip-compressed': 'zip',
+    'application/msword': 'doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  }
+  return map[mime] ?? 'bin'
+}
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+  if (!session?.user)
+    return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
 
   const formData = await req.formData()
   const file = formData.get('file') as File
-  if (!file) return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
+  if (!file)
+    return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
 
-  const baseType = file.type.split(';')[0].trim()
-  const isAllowed = ALLOWED_TYPES.includes(baseType) || baseType.startsWith('video/')
+  // Очищаем MIME от параметров (iOS: "video/mp4; codecs=avc1")
+  const rawType = (file.type || '').split(';')[0].trim()
 
+  // Если тип пустой — пробуем угадать по расширению имени файла
+  const nameExt = file.name.split('.').pop()?.toLowerCase() ?? ''
+  const extMimeMap: Record<string, string> = {
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+    pdf: 'application/pdf',
+    zip: 'application/zip',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  }
+  const baseType = rawType || extMimeMap[nameExt] || 'application/octet-stream'
+
+  const isAllowed =
+    ALLOWED_TYPES.includes(baseType) || baseType.startsWith('video/')
   if (!isAllowed) {
     return NextResponse.json(
-      { error: 'Недопустимый тип файла. Разрешены: PDF, ZIP, DOC, DOCX' },
+      { error: 'Недопустимый тип файла. Разрешены: PDF, ZIP, DOC, DOCX, видео' },
       { status: 400 }
     )
   }
 
   if (file.size > MAX_SIZE) {
-    return NextResponse.json({ error: 'Файл слишком большой (макс. 60MB)' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'Файл слишком большой (макс. 60MB)' },
+      { status: 400 }
+    )
   }
 
   const userId = (session.user as any).id
-  const ext = file.name.split('.').pop()
+
+  // Расширение берём из MIME, а не из имени — надёжнее на iOS
+  const ext = extFromMime(baseType)
   const path = `messages/${userId}/${Date.now()}.${ext}`
+
   const buffer = await file.arrayBuffer()
 
   const { error } = await supabase.storage
     .from('applications')
-    .upload(path, buffer, { contentType: baseType })
+    .upload(path, buffer, {
+      contentType: baseType,
+      upsert: false,
+    })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error)
+    return NextResponse.json({ error: error.message }, { status: 500 })
 
   const { data: urlData } = supabase.storage
     .from('applications')
@@ -60,7 +103,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     url: urlData.publicUrl,
-    fileName: file.name,
+    fileName: file.name || `file_${Date.now()}.${ext}`,
     fileType: baseType,
   })
 }
