@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Trophy, X, Play, Clock } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
@@ -137,110 +137,241 @@ const FEST_COLORS: Record<string, string> = {
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
 }
 
-function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
+// ─── YouTube превью ────────────────────────────────────────────────────────────
+function TrailerButton({ youtubeId }: { youtubeId: string }) {
+  if (!youtubeId) {
+    return (
+      <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
+        <Play size={18} className="opacity-30" />
+        <span className="text-sm">Трейлер недоступен</span>
+      </div>
+    )
+  }
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    <a
+      href={`https://www.youtube.com/watch?v=${youtubeId}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-medium transition-colors min-h-[44px]"
     >
-      <div className="bg-white border border-[var(--border)] rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-fadeInUp">
+      <img
+        src={`https://img.youtube.com/vi/${youtubeId}/default.jpg`}
+        alt=""
+        className="w-8 h-6 object-cover rounded opacity-80"
+        loading="lazy"
+      />
+      <Play size={18} />
+      Смотреть трейлер
+    </a>
+  )
+}
+
+// ─── Модалка ──────────────────────────────────────────────────────────────────
+function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
+  const modalRef = useRef<HTMLDivElement>(null)
+
+  // Блокировка скролла фона (важно для iOS)
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
+  // Закрытие по Escape
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  // Focus trap — переводим фокус в модалку при открытии
+  useEffect(() => {
+    const firstFocusable = modalRef.current?.querySelector<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )
+    firstFocusable?.focus()
+  }, [])
+
+  // Focus trap — не даём фокусу уйти за пределы модалки
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab') return
+    const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )
+    if (!focusable || focusable.length === 0) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (e.shiftKey) {
+      if (document.activeElement === first) { e.preventDefault(); last.focus() }
+    } else {
+      if (document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+  }, [])
+
+  return (
+    // Оверлей с затемнением — backdrop для мобильного и десктопа
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={entry.film}
+    >
+      {/* Контейнер модалки:
+          — на мобильном: bottom sheet (rounded-t-2xl, полная ширина)
+          — на sm+: центрированное окно с max-w-2xl и двухколоночным лейаутом */}
+      <div
+        ref={modalRef}
+        onKeyDown={handleKeyDown}
+        className="
+          bg-white border border-[var(--border)]
+          w-full sm:max-w-2xl
+          rounded-t-2xl sm:rounded-2xl
+          max-h-[92dvh] sm:max-h-[88vh]
+          overflow-y-auto overscroll-contain
+          shadow-2xl animate-fadeInUp
+        "
+      >
+        {/* Drag handle — только на мобильном */}
+        <div className="flex justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
+          <div className="w-10 h-1 rounded-full bg-[var(--border)]" />
+        </div>
 
         {/* Шапка */}
-        <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
             {entry.festival}
           </span>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--subtle)] flex items-center justify-center hover:bg-[var(--border)] transition-colors"
+            className="w-10 h-10 rounded-full bg-[var(--subtle)] flex items-center justify-center hover:bg-[var(--border)] transition-colors min-w-[44px] min-h-[44px]"
             aria-label="Закрыть"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Контент */}
-        <div className="p-5">
+        {/* Контент — двухколоночный на sm+ */}
+        <div className="p-4 sm:p-6 sm:grid sm:grid-cols-[1fr_auto] sm:gap-6">
 
-          {/* Теги */}
-          <div className="flex flex-wrap gap-2 mb-3">
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
-              🏆 {entry.category}
-            </span>
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
-              {entry.genre}
-            </span>
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
-              {entry.country}
-            </span>
+          {/* Левая колонка */}
+          <div className="min-w-0">
+            {/* Теги */}
+            <div className="flex flex-wrap gap-2 mb-3">
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+                🏆 {entry.category}
+              </span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
+                {entry.genre}
+              </span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
+                {entry.country}
+              </span>
+            </div>
+
+            {/* Название и режиссёр */}
+            <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight mb-1">{entry.film}</h2>
+            <p className="text-sm text-[var(--muted)] mb-4">реж. {entry.director}</p>
+
+            {/* Описание */}
+            <p className="text-base leading-relaxed text-[var(--muted)] mb-5">
+              {entry.description}
+            </p>
+
+            {/* Кнопка трейлера */}
+            <TrailerButton youtubeId={entry.trailerYoutubeId} />
           </div>
 
-          {/* Название и режиссёр */}
-          <h2 className="font-display text-2xl font-bold leading-tight mb-1">{entry.film}</h2>
-          <p className="text-sm text-[var(--muted)] mb-4">реж. {entry.director}</p>
-
-          {/* Мета */}
-          <div className="grid grid-cols-2 gap-2 mb-4">
-            <div className="bg-[var(--subtle)] rounded-xl p-3">
+          {/* Правая колонка — метаданные */}
+          <div className="mt-4 sm:mt-0 sm:w-36 flex sm:flex-col gap-2">
+            <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Clock size={12} /> Длительность
+                <Clock size={12} />
+                <span>Длительность</span>
               </div>
               <div className="font-medium text-sm">{entry.duration}</div>
             </div>
-            <div className="bg-[var(--subtle)] rounded-xl p-3">
+            <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Trophy size={12} className="text-amber-500" /> Год
+                <Trophy size={12} className="text-amber-500" />
+                <span>Год</span>
               </div>
               <div className="font-medium text-sm">{entry.year}</div>
             </div>
           </div>
+        </div>
 
-          {/* Описание */}
-          <p className="text-sm text-[var(--muted)] leading-relaxed mb-5">
-            {entry.description}
-          </p>
-
-          {/* Кнопка трейлера */}
-          {entry.trailerYoutubeId ? (
-            <a
-              href={`https://www.youtube.com/watch?v=${entry.trailerYoutubeId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors mb-4"
-            >
-              <Play size={18} /> Смотреть трейлер
-            </a>
-          ) : (
-            <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)] mb-4">
-              <Play size={18} className="opacity-30" />
-              <span className="text-sm">Трейлер недоступен</span>
-            </div>
-          )}
-
-          {/* Поделиться */}
-          <div className="pt-4 border-t border-[var(--border)]">
-            <ShareButtons title={`${entry.film} — KazFilmFest`} />
-          </div>
+        {/* Поделиться */}
+        <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-[var(--border)]">
+          <ShareButtons title={`${entry.film} — KazFilmFest`} />
         </div>
       </div>
     </div>
   )
 }
 
+// ─── Карточка фильма ──────────────────────────────────────────────────────────
+function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="card p-4 hover:-translate-y-0.5 active:scale-[0.98] transition-transform text-left w-full group cursor-pointer min-h-[44px]"
+    >
+      <div className={`text-xs font-medium px-2 py-0.5 rounded-full border inline-flex mb-2 ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+        {entry.festival}
+      </div>
+      <div className="badge bg-amber-50 text-amber-700 border border-amber-200 mb-2 block w-fit">
+        🏆 {entry.category}
+      </div>
+      <h3 className="font-display font-bold text-base leading-snug group-hover:text-brand-600 transition-colors">
+        {entry.film}
+      </h3>
+      <p className="text-sm text-[var(--muted)]">реж. {entry.director}</p>
+      <p className="text-xs text-[var(--muted)] mt-1">{entry.country}</p>
+      <div className="mt-3 flex items-center gap-1 text-xs text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Play size={12} /> Подробнее
+      </div>
+    </button>
+  )
+}
+
+// ─── Главная страница ─────────────────────────────────────────────────────────
 export default function ArchivePage() {
   const { t } = useLang()
   const [festFilter, setFestFilter] = useState('all')
   const [yearFilter, setYearFilter] = useState('all')
   const [selectedFilm, setSelectedFilm] = useState<ArchiveEntry | null>(null)
 
-  const years = [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => b - a)
-  const festivals = [...new Set(ARCHIVE.map(a => a.festival))]
+  // Стабильный колбек для закрытия модалки
+  const handleClose = useCallback(() => setSelectedFilm(null), [])
 
-  const filtered = ARCHIVE
-    .filter(a => festFilter === 'all' || a.festival === festFilter)
-    .filter(a => yearFilter === 'all' || a.year === Number(yearFilter))
+  // Уникальные годы и фестивали — вычисляем один раз
+  const years = useMemo(
+    () => [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => b - a),
+    []
+  )
+  const festivals = useMemo(
+    () => [...new Set(ARCHIVE.map(a => a.festival))],
+    []
+  )
 
-  const groupedYears = [...new Set(filtered.map(a => a.year))].sort((a, b) => b - a)
+  // Фильтрация — пересчитывается только при смене фильтров
+  const filtered = useMemo(
+    () =>
+      ARCHIVE
+        .filter(a => festFilter === 'all' || a.festival === festFilter)
+        .filter(a => yearFilter === 'all' || a.year === Number(yearFilter)),
+    [festFilter, yearFilter]
+  )
+
+  // Уникальные годы в отфильтрованном наборе
+  const groupedYears = useMemo(
+    () => [...new Set(filtered.map(a => a.year))].sort((a, b) => b - a),
+    [filtered]
+  )
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 page-enter">
@@ -251,12 +382,19 @@ export default function ArchivePage() {
         <p className="text-[var(--muted)]">{t('archiveDesc')}</p>
       </div>
 
-      {/* Фильтры */}
-      <div className="flex flex-wrap gap-3 mb-8 animate-fadeInUp stagger-1">
+      {/* Фильтры:
+          — мобильный: flex-col, полная ширина селектов
+          — sm+: flex-row как было */}
+      <div
+        className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-8 animate-fadeInUp stagger-1"
+        role="group"
+        aria-label="Фильтры архива"
+      >
         <select
           value={yearFilter}
           onChange={e => setYearFilter(e.target.value)}
-          className="select-base w-auto text-sm"
+          className="select-base w-full sm:w-auto text-sm min-h-[44px]"
+          aria-label="Фильтр по году"
         >
           <option value="all">Все годы</option>
           {years.map(y => <option key={y} value={y}>{y}</option>)}
@@ -264,43 +402,48 @@ export default function ArchivePage() {
         <select
           value={festFilter}
           onChange={e => setFestFilter(e.target.value)}
-          className="select-base w-auto text-sm"
+          className="select-base w-full sm:w-auto text-sm min-h-[44px]"
+          aria-label="Фильтр по фестивалю"
         >
           <option value="all">Все фестивали</option>
           {festivals.map(f => <option key={f} value={f}>{f}</option>)}
         </select>
-        <span className="text-sm text-[var(--muted)] self-center">Найдено: {filtered.length}</span>
+        <span className="text-sm text-[var(--muted)] sm:self-center">
+          Найдено: {filtered.length}
+        </span>
       </div>
+
+      {/* Пустое состояние */}
+      {filtered.length === 0 && (
+        <div className="text-center py-16 text-[var(--muted)]">
+          <Trophy size={40} className="mx-auto mb-3 opacity-20" />
+          <p className="font-medium">Ничего не найдено</p>
+          <p className="text-sm mt-1">Попробуйте изменить фильтры</p>
+        </div>
+      )}
 
       {/* Список по годам */}
       {groupedYears.map((year, yi) => (
         <div key={year} className={`mb-10 animate-fadeInUp stagger-${Math.min(yi + 2, 6)}`}>
           <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-3">
-            {year}<span className="h-px flex-1 bg-[var(--border)]" />
+            {year}
+            <span className="h-px flex-1 bg-[var(--border)]" />
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filtered.filter(a => a.year === year).map(entry => (
-              <button
-                key={entry.id}
-                onClick={() => setSelectedFilm(entry)}
-                className="card p-4 hover:-translate-y-0.5 transition-transform text-left w-full group cursor-pointer"
-              >
-                <div className={`text-xs font-medium px-2 py-0.5 rounded-full border inline-flex mb-2 ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
-                  {entry.festival}
-                </div>
-                <div className="badge bg-amber-50 text-amber-700 border border-amber-200 mb-2 block w-fit">
-                  🏆 {entry.category}
-                </div>
-                <h3 className="font-display font-bold text-base leading-snug group-hover:text-brand-600 transition-colors">
-                  {entry.film}
-                </h3>
-                <p className="text-sm text-[var(--muted)]">реж. {entry.director}</p>
-                <p className="text-xs text-[var(--muted)] mt-1">{entry.country}</p>
-                <div className="mt-3 flex items-center gap-1 text-xs text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Play size={12} /> Подробнее
-                </div>
-              </button>
-            ))}
+          {/* Сетка:
+              — 1 колонка на мобильном
+              — 2 на sm
+              — 3 на lg
+              — 4 на xl (широкие десктопы) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {filtered
+              .filter(a => a.year === year)
+              .map(entry => (
+                <FilmCard
+                  key={entry.id}
+                  entry={entry}
+                  onClick={() => setSelectedFilm(entry)}
+                />
+              ))}
           </div>
         </div>
       ))}
@@ -309,10 +452,11 @@ export default function ArchivePage() {
         <ShareButtons title="Архив победителей кинофестивалей Казахстана — KazFilmFest" />
       </div>
 
+      {/* Модалка — рендерится только когда выбран фильм */}
       {selectedFilm && (
         <FilmModal
           entry={selectedFilm}
-          onClose={() => setSelectedFilm(null)}
+          onClose={handleClose}
         />
       )}
     </div>
