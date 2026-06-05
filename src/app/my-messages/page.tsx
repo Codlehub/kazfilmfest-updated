@@ -30,6 +30,34 @@ interface Conversation {
   updatedAt: string
 }
 
+// ─── Вспомогательные функции ──────────────────────────────────────────────────
+function getOther(conv: Conversation, userId?: string) {
+  // Возвращаем собеседника (не текущего пользователя)
+  if (conv.creatorId === userId) return conv.sender
+  return conv.creator
+}
+
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffDays === 0) {
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  } else if (diffDays === 1) {
+    return 'Вчера'
+  } else if (diffDays < 7) {
+    return date.toLocaleDateString('ru-RU', { weekday: 'short' })
+  } else {
+    return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
+  }
+}
+
+function formatTime(dateStr: string): string {
+  return new Date(dateStr).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+}
+
 // ─── Иконка файла ─────────────────────────────────────────────────────────────
 function FileIcon({ type }: { type?: string | null }) {
   if (!type) return <FileText size={15} />
@@ -86,7 +114,6 @@ function MessageBubble({
         <div className="relative">
           <video
             src={msg.fileUrl}
-            // На мобильном чуть меньше, чтобы не занимать весь экран
             className="w-[130px] h-[130px] sm:w-[160px] sm:h-[160px] rounded-full object-cover shadow-md ring-2 ring-brand-200"
             controls={false}
             loop
@@ -174,7 +201,6 @@ export default function MyMessagesPage() {
     const data = await res.json()
     setMessages(data.conversation?.messages || [])
     scrollToBottom()
-    // На мобильном фокусируем поле ввода после открытия переписки
     setTimeout(() => textInputRef.current?.focus(), 300)
   }, [scrollToBottom])
 
@@ -262,70 +288,70 @@ export default function MyMessagesPage() {
   }, [text, pendingFile, active, userId, scrollToBottom])
 
   const sendVideoCircle = useCallback(async (blob: Blob) => {
-  if (!active) return
-  
-  // ВРЕМЕННЫЕ ЛОГИ — удалить после фикса
-  console.log('=== sendVideoCircle ===')
-  console.log('blob.size:', blob.size)
-  console.log('blob.type:', blob.type)
-  
-  setShowVideoRecorder(false)
-  setSending(true)
-  try {
-    const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
-    const mimeType = (blob.type || 'video/mp4').split(';')[0]
-    const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
-    
-    console.log('mimeType:', mimeType, '| ext:', ext)
+    if (!active) return
 
-    const file = new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType })
-    console.log('file.size:', file.size, '| file.type:', file.type)
+    console.log('=== sendVideoCircle ===')
+    console.log('blob.size:', blob.size)
+    console.log('blob.type:', blob.type)
 
-    const fd = new FormData()
-    fd.append('file', file)
+    setShowVideoRecorder(false)
+    setSending(true)
+    try {
+      const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
+      const mimeType = (blob.type || 'video/mp4').split(';')[0]
+      const ext = (mimeType.includes('mp4') || mimeType.includes('quicktime')) ? 'mp4' : 'webm'
 
-    console.log('Uploading...')
-    const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
-    const uploadData = await uploadRes.json()
-    console.log('Upload response:', uploadRes.status, uploadData)
+      console.log('mimeType:', mimeType, '| ext:', ext)
 
-    if (!uploadRes.ok) {
-      toast.error(uploadData.error || 'Ошибка загрузки видео')
-      return
+      const file = new File([blob], `video_${Date.now()}.${ext}`, { type: mimeType })
+      console.log('file.size:', file.size, '| file.type:', file.type)
+
+      const fd = new FormData()
+      fd.append('file', file)
+
+      console.log('Uploading...')
+      const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
+      const uploadData = await uploadRes.json()
+      console.log('Upload response:', uploadRes.status, uploadData)
+
+      if (!uploadRes.ok) {
+        toast.error(uploadData.error || 'Ошибка загрузки видео')
+        return
+      }
+
+      console.log('Sending message...')
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          creatorId: recipientId,
+          text: null,
+          fileUrl: uploadData.url,
+          fileName: uploadData.fileName,
+          fileType: mimeType,
+        }),
+      })
+      const data = await res.json()
+      console.log('Message response:', res.status, data)
+
+      if (res.ok) {
+        setMessages(prev => [...prev, data.message])
+        scrollToBottom()
+      } else {
+        toast.error(data.error || 'Ошибка отправки')
+      }
+    } catch (err) {
+      console.error('sendVideoCircle error:', err)
+      toast.error('Неизвестная ошибка')
+    } finally {
+      setSending(false)
     }
+  }, [active, userId, scrollToBottom])
 
-    console.log('Sending message...')
-    const res = await fetch('/api/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        creatorId: recipientId,
-        text: null,
-        fileUrl: uploadData.url,
-        fileName: uploadData.fileName,
-        fileType: mimeType,
-      }),
-    })
-    const data = await res.json()
-    console.log('Message response:', res.status, data)
-
-    if (res.ok) {
-      setMessages(prev => [...prev, data.message])
-      scrollToBottom()
-    } else {
-      toast.error(data.error || 'Ошибка отправки')
-    }
-  } catch (err) {
-    console.error('sendVideoCircle error:', err)
-    toast.error('Неизвестная ошибка')
-  } finally {
-    setSending(false)
-  }
-}, [active, userId, scrollToBottom])
   // Получатель активной переписки
   const activeOther = useMemo(
-    () => active ? getOther(active) : null,
-    [active, getOther]
+    () => active ? getOther(active, userId) : null,
+    [active, userId]
   )
 
   if (!session) return (
@@ -336,15 +362,12 @@ export default function MyMessagesPage() {
   )
 
   return (
-    // На мобильном — полная высота экрана, на десктопе фиксированная
     <div className="max-w-4xl mx-auto px-0 sm:px-6 py-0 sm:py-10 flex flex-col h-[100dvh] sm:h-auto">
       <h1 className="section-title px-4 sm:px-0 pt-4 sm:pt-0 mb-4 sm:mb-6">Сообщения</h1>
 
       <div className="flex gap-0 sm:gap-4 flex-1 sm:h-[600px] overflow-hidden">
 
-        {/* ── Список переписок ──
-            Мобильный: показываем ЛИБО список, ЛИБО чат (не оба сразу)
-            Десктоп: всегда оба рядом */}
+        {/* ── Список переписок ── */}
         <div className={`
           flex-col
           w-full sm:w-72 sm:shrink-0
@@ -368,7 +391,7 @@ export default function MyMessagesPage() {
               </div>
             ) : (
               conversations.map(conv => {
-                const other = getOther(conv)
+                const other = getOther(conv, userId)
                 const last = conv.messages[0]
                 const isActive = active?.id === conv.id
                 return (
@@ -407,9 +430,7 @@ export default function MyMessagesPage() {
           </div>
         </div>
 
-        {/* ── Чат ──
-            Мобильный: полный экран поверх списка
-            Десктоп: правая панель */}
+        {/* ── Чат ── */}
         <div className={`
           relative flex-1
           border-0 sm:border border-[var(--border)]
@@ -427,7 +448,6 @@ export default function MyMessagesPage() {
             <>
               {/* Шапка чата */}
               <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3 shrink-0">
-                {/* Кнопка назад — только мобильный, min tap target 44px */}
                 <button
                   onClick={handleBack}
                   className="sm:hidden flex items-center justify-center w-10 h-10 -ml-1 text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
@@ -486,8 +506,7 @@ export default function MyMessagesPage() {
                 </div>
               )}
 
-              {/* Панель ввода
-                  На мобильном — safe-area-inset-bottom чтобы не перекрывала клавиатура/Home Bar */}
+              {/* Панель ввода */}
               <div
                 className="px-3 sm:px-4 py-3 border-t border-[var(--border)] flex gap-2 items-center shrink-0"
                 style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
@@ -500,7 +519,6 @@ export default function MyMessagesPage() {
                   onChange={handleFileChange}
                 />
 
-                {/* Кнопки — чуть крупнее для tap target */}
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   title="Прикрепить файл (PDF, ZIP, DOC, DOCX)"
@@ -527,7 +545,6 @@ export default function MyMessagesPage() {
                   onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
                   placeholder="Написать сообщение..."
                   className="input-base flex-1 text-sm min-h-[44px]"
-                  // Отключаем autocorrect на iOS — меньше мешает при быстрой печати
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
