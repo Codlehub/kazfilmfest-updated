@@ -1,7 +1,7 @@
 'use client'
 // src/app/my-messages/page.tsx
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { Send, MessageCircle, ArrowLeft, Paperclip, FileText, FileArchive, X, Video } from 'lucide-react'
@@ -30,6 +30,7 @@ interface Conversation {
   updatedAt: string
 }
 
+// ─── Иконка файла ─────────────────────────────────────────────────────────────
 function FileIcon({ type }: { type?: string | null }) {
   if (!type) return <FileText size={15} />
   if (type === 'application/pdf') return <FileText size={15} className="text-red-400" />
@@ -38,9 +39,108 @@ function FileIcon({ type }: { type?: string | null }) {
   return <FileText size={15} />
 }
 
+// ─── Аватар-инициал ───────────────────────────────────────────────────────────
+function Avatar({ name, size = 'md' }: { name?: string; size?: 'sm' | 'md' }) {
+  const cls = size === 'sm'
+    ? 'w-8 h-8 text-xs'
+    : 'w-9 h-9 text-sm'
+  return (
+    <div className={`${cls} rounded-xl bg-brand-100 text-brand-700 font-bold flex items-center justify-center shrink-0`}>
+      {name?.charAt(0).toUpperCase()}
+    </div>
+  )
+}
+
+// ─── Скелетон загрузки ────────────────────────────────────────────────────────
+function ConversationSkeleton() {
+  return (
+    <div className="p-4 space-y-3">
+      {[1, 2, 3].map(i => (
+        <div key={i} className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[var(--subtle)] animate-pulse shrink-0" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-3 w-24 bg-[var(--subtle)] rounded animate-pulse" />
+            <div className="h-2.5 w-36 bg-[var(--subtle)] rounded animate-pulse" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ─── Пузырь сообщения ─────────────────────────────────────────────────────────
+function MessageBubble({
+  msg,
+  isMine,
+  formatTime,
+}: {
+  msg: Message
+  isMine: boolean
+  formatTime: (d: string) => string
+}) {
+  const isVideo = msg.fileType?.startsWith('video/')
+
+  if (isVideo && msg.fileUrl) {
+    return (
+      <div className={`flex flex-col items-${isMine ? 'end' : 'start'} gap-1`}>
+        <div className="relative">
+          <video
+            src={msg.fileUrl}
+            // На мобильном чуть меньше, чтобы не занимать весь экран
+            className="w-[130px] h-[130px] sm:w-[160px] sm:h-[160px] rounded-full object-cover shadow-md ring-2 ring-brand-200"
+            controls={false}
+            loop
+            playsInline
+            onClick={e => e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause()}
+            style={{ cursor: 'pointer' }}
+          />
+          <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/30 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" fill="white" className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <p className="text-xs text-[var(--muted)] px-1">{formatTime(msg.createdAt)}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`max-w-[80%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
+      isMine
+        ? 'bg-brand-500 text-white rounded-br-sm'
+        : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
+    }`}>
+      {msg.fileUrl && !isVideo && (
+        <a
+          href={msg.fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
+            isMine ? 'text-white' : 'text-brand-600'
+          }`}
+        >
+          <FileIcon type={msg.fileType} />
+          <span className="text-xs font-medium truncate max-w-[180px]">
+            {msg.fileName}
+          </span>
+        </a>
+      )}
+      {msg.text && <p className="leading-relaxed">{msg.text}</p>}
+      <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
+        {formatTime(msg.createdAt)}
+      </p>
+    </div>
+  )
+}
+
+// ─── Главная страница ─────────────────────────────────────────────────────────
 export default function MyMessagesPage() {
   const { data: session } = useSession()
   const userId = (session?.user as any)?.id
+
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [active, setActive] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -49,26 +149,41 @@ export default function MyMessagesPage() {
   const [sending, setSending] = useState(false)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [showVideoRecorder, setShowVideoRecorder] = useState(false)
+
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const textInputRef = useRef<HTMLInputElement>(null)
 
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+  }, [])
+
+  // Загрузка переписок
   useEffect(() => {
+    if (!session) return
     fetch('/api/messages')
       .then(r => r.json())
       .then(d => setConversations(d.conversations || []))
       .finally(() => setLoading(false))
-  }, [])
+  }, [session])
 
-  const openConversation = async (conv: Conversation) => {
+  const openConversation = useCallback(async (conv: Conversation) => {
     setActive(conv)
     setShowVideoRecorder(false)
     const res = await fetch(`/api/messages/${conv.id}`)
     const data = await res.json()
     setMessages(data.conversation?.messages || [])
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
-  }
+    scrollToBottom()
+    // На мобильном фокусируем поле ввода после открытия переписки
+    setTimeout(() => textInputRef.current?.focus(), 300)
+  }, [scrollToBottom])
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBack = useCallback(() => {
+    setActive(null)
+    setShowVideoRecorder(false)
+  }, [])
+
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
@@ -93,9 +208,9 @@ export default function MyMessagesPage() {
 
     setPendingFile(file)
     e.target.value = ''
-  }
+  }, [])
 
-  const sendMessage = async () => {
+  const sendMessage = useCallback(async () => {
     if (!text.trim() && !pendingFile) return
     if (!active) return
     setSending(true)
@@ -137,22 +252,21 @@ export default function MyMessagesPage() {
         setMessages(prev => [...prev, data.message])
         setText('')
         setPendingFile(null)
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+        scrollToBottom()
       } else {
         toast.error(data.error || 'Ошибка')
       }
     } finally {
       setSending(false)
     }
-  }
+  }, [text, pendingFile, active, userId, scrollToBottom])
 
-  const sendVideoCircle = async (blob: Blob) => {
+  const sendVideoCircle = useCallback(async (blob: Blob) => {
     if (!active) return
     setShowVideoRecorder(false)
     setSending(true)
     try {
       const recipientId = active.creatorId === userId ? active.senderId : active.creatorId
-
       const mimeType = (blob.type || 'video/mp4').split(';')[0]
       const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
 
@@ -180,22 +294,34 @@ export default function MyMessagesPage() {
       const data = await res.json()
       if (res.ok) {
         setMessages(prev => [...prev, data.message])
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+        scrollToBottom()
       } else {
         toast.error(data.error || 'Ошибка отправки')
       }
     } finally {
       setSending(false)
     }
-  }
+  }, [active, userId, scrollToBottom])
 
-  const getOther = (conv: Conversation) =>
-    conv.creatorId === userId ? conv.sender : conv.creator
+  const getOther = useCallback(
+    (conv: Conversation) => conv.creatorId === userId ? conv.sender : conv.creator,
+    [userId]
+  )
 
-  const formatTime = (d: string) =>
-    new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'short' })
+  const formatTime = useCallback(
+    (d: string) => new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }),
+    []
+  )
+  const formatDate = useCallback(
+    (d: string) => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'short' }),
+    []
+  )
+
+  // Получатель активной переписки
+  const activeOther = useMemo(
+    () => active ? getOther(active) : null,
+    [active, getOther]
+  )
 
   if (!session) return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
@@ -205,23 +331,28 @@ export default function MyMessagesPage() {
   )
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="section-title mb-6">Сообщения</h1>
+    // На мобильном — полная высота экрана, на десктопе фиксированная
+    <div className="max-w-4xl mx-auto px-0 sm:px-6 py-0 sm:py-10 flex flex-col h-[100dvh] sm:h-auto">
+      <h1 className="section-title px-4 sm:px-0 pt-4 sm:pt-0 mb-4 sm:mb-6">Сообщения</h1>
 
-      <div className="flex gap-4 h-[600px]">
+      <div className="flex gap-0 sm:gap-4 flex-1 sm:h-[600px] overflow-hidden">
 
-        {/* Список переписок */}
-        <div className={`w-72 shrink-0 border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col ${active ? 'hidden sm:flex' : 'flex'}`}>
-          <div className="p-4 border-b border-[var(--border)] bg-[var(--surface)]">
+        {/* ── Список переписок ──
+            Мобильный: показываем ЛИБО список, ЛИБО чат (не оба сразу)
+            Десктоп: всегда оба рядом */}
+        <div className={`
+          flex-col
+          w-full sm:w-72 sm:shrink-0
+          border-0 sm:border border-[var(--border)]
+          sm:rounded-2xl overflow-hidden
+          ${active ? 'hidden sm:flex' : 'flex'}
+        `}>
+          <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)]">
             <p className="text-sm font-semibold">Переписки</p>
           </div>
           <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <div className="p-4 space-y-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />
-                ))}
-              </div>
+              <ConversationSkeleton />
             ) : conversations.length === 0 ? (
               <div className="p-6 text-center">
                 <MessageCircle size={32} className="mx-auto text-[var(--muted)] mb-2" />
@@ -234,16 +365,20 @@ export default function MyMessagesPage() {
               conversations.map(conv => {
                 const other = getOther(conv)
                 const last = conv.messages[0]
+                const isActive = active?.id === conv.id
                 return (
                   <button
                     key={conv.id}
                     onClick={() => openConversation(conv)}
-                    className={`w-full text-left p-4 border-b border-[var(--border)] hover:bg-brand-50 transition-colors ${active?.id === conv.id ? 'bg-brand-50' : ''}`}
+                    className={`
+                      w-full text-left p-4 border-b border-[var(--border)]
+                      hover:bg-brand-50 active:bg-brand-100 transition-colors
+                      min-h-[64px]
+                      ${isActive ? 'bg-brand-50' : ''}
+                    `}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center shrink-0">
-                        {other.name?.charAt(0).toUpperCase()}
-                      </div>
+                      <Avatar name={other.name} />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{other.name}</p>
                         {last && (
@@ -267,8 +402,15 @@ export default function MyMessagesPage() {
           </div>
         </div>
 
-        {/* Чат */}
-        <div className={`relative flex-1 border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col ${!active ? 'hidden sm:flex' : 'flex'}`}>
+        {/* ── Чат ──
+            Мобильный: полный экран поверх списка
+            Десктоп: правая панель */}
+        <div className={`
+          relative flex-1
+          border-0 sm:border border-[var(--border)]
+          sm:rounded-2xl overflow-hidden flex flex-col
+          ${!active ? 'hidden sm:flex' : 'flex'}
+        `}>
           {!active ? (
             <div className="flex-1 flex items-center justify-center text-[var(--muted)]">
               <div className="text-center">
@@ -278,85 +420,43 @@ export default function MyMessagesPage() {
             </div>
           ) : (
             <>
-              {/* Шапка */}
-              <div className="p-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3">
-                <button onClick={() => { setActive(null); setShowVideoRecorder(false) }} className="sm:hidden text-[var(--muted)]">
-                  <ArrowLeft size={18} />
+              {/* Шапка чата */}
+              <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)] flex items-center gap-3 shrink-0">
+                {/* Кнопка назад — только мобильный, min tap target 44px */}
+                <button
+                  onClick={handleBack}
+                  className="sm:hidden flex items-center justify-center w-10 h-10 -ml-1 text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                  aria-label="Назад к перепискам"
+                >
+                  <ArrowLeft size={20} />
                 </button>
-                <div className="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center">
-                  {getOther(active).name?.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="font-semibold text-sm">{getOther(active).name}</p>
-                  <p className="text-xs text-[var(--muted)]">{getOther(active).city}</p>
+                <Avatar name={activeOther?.name} />
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{activeOther?.name}</p>
+                  <p className="text-xs text-[var(--muted)] truncate">{activeOther?.city}</p>
                 </div>
               </div>
 
-              {/* Сообщения */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {messages.map(msg => {
-                  const isMine = msg.senderId === userId
-                  const isVideo = msg.fileType?.startsWith('video/')
-                  return (
-                    <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                      {isVideo && msg.fileUrl ? (
-                        <div className={`flex flex-col items-${isMine ? 'end' : 'start'} gap-1`}>
-                          <div className="relative">
-                            <video
-                              src={msg.fileUrl}
-                              className="w-[160px] h-[160px] rounded-full object-cover shadow-md ring-2 ring-brand-200"
-                              controls={false}
-                              loop
-                              playsInline
-                              onClick={e => e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause()}
-                              style={{ cursor: 'pointer' }}
-                            />
-                            <div className="absolute inset-0 rounded-full flex items-center justify-center pointer-events-none">
-                              <div className="w-10 h-10 rounded-full bg-black/30 flex items-center justify-center">
-                                <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 ml-0.5">
-                                  <path d="M8 5v14l11-7z" />
-                                </svg>
-                              </div>
-                            </div>
-                          </div>
-                          <p className="text-xs text-[var(--muted)] px-1">{formatTime(msg.createdAt)}</p>
-                        </div>
-                      ) : (
-                        <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
-                          isMine
-                            ? 'bg-brand-500 text-white rounded-br-sm'
-                            : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
-                        }`}>
-                          {msg.fileUrl && !isVideo && (
-                            <a
-                              href={msg.fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`flex items-center gap-2 mb-1 hover:underline underline-offset-2 ${
-                                isMine ? 'text-white' : 'text-brand-600'
-                              }`}
-                            >
-                              <FileIcon type={msg.fileType} />
-                              <span className="text-xs font-medium truncate max-w-[180px]">
-                                {msg.fileName}
-                              </span>
-                            </a>
-                          )}
-                          {msg.text && <p>{msg.text}</p>}
-                          <p className={`text-xs mt-1 ${isMine ? 'text-white/70' : 'text-[var(--muted)]'}`}>
-                            {formatTime(msg.createdAt)}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
+              {/* Лента сообщений */}
+              <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+                {messages.map(msg => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.senderId === userId ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <MessageBubble
+                      msg={msg}
+                      isMine={msg.senderId === userId}
+                      formatTime={formatTime}
+                    />
+                  </div>
+                ))}
                 <div ref={bottomRef} />
               </div>
 
-              {/* Видео-рекордер */}
+              {/* Видеорекордер — bottom sheet */}
               {showVideoRecorder && (
-                <div className="absolute bottom-20 left-4 z-50 shadow-xl">
+                <div className="absolute bottom-20 left-2 sm:left-4 z-50 shadow-xl">
                   <VideoCircleRecorder
                     onSend={sendVideoCircle}
                     onClose={() => setShowVideoRecorder(false)}
@@ -366,13 +466,14 @@ export default function MyMessagesPage() {
 
               {/* Превью прикреплённого файла */}
               {pendingFile && (
-                <div className="px-4 pb-2">
+                <div className="px-3 sm:px-4 pb-2 shrink-0">
                   <div className="flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-xl px-3 py-2">
                     <FileIcon type={pendingFile.type} />
                     <span className="flex-1 truncate text-xs text-brand-700">{pendingFile.name}</span>
                     <button
                       onClick={() => setPendingFile(null)}
-                      className="text-[var(--muted)] hover:text-red-500 transition-colors"
+                      className="text-[var(--muted)] hover:text-red-500 transition-colors w-6 h-6 flex items-center justify-center"
+                      aria-label="Убрать файл"
                     >
                       <X size={14} />
                     </button>
@@ -380,8 +481,12 @@ export default function MyMessagesPage() {
                 </div>
               )}
 
-              {/* Ввод */}
-              <div className="p-4 border-t border-[var(--border)] flex gap-2 items-center">
+              {/* Панель ввода
+                  На мобильном — safe-area-inset-bottom чтобы не перекрывала клавиатура/Home Bar */}
+              <div
+                className="px-3 sm:px-4 py-3 border-t border-[var(--border)] flex gap-2 items-center shrink-0"
+                style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -389,33 +494,50 @@ export default function MyMessagesPage() {
                   className="hidden"
                   onChange={handleFileChange}
                 />
+
+                {/* Кнопки — чуть крупнее для tap target */}
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   title="Прикрепить файл (PDF, ZIP, DOC, DOCX)"
-                  className="text-[var(--muted)] hover:text-brand-500 transition-colors shrink-0"
+                  className="w-10 h-10 flex items-center justify-center text-[var(--muted)] hover:text-brand-500 active:text-brand-600 transition-colors shrink-0"
+                  aria-label="Прикрепить файл"
                 >
-                  <Paperclip size={18} />
+                  <Paperclip size={20} />
                 </button>
                 <button
                   onClick={() => setShowVideoRecorder(v => !v)}
                   title="Записать видео-кружок"
-                  className={`transition-colors shrink-0 ${showVideoRecorder ? 'text-brand-500' : 'text-[var(--muted)] hover:text-brand-500'}`}
+                  className={`w-10 h-10 flex items-center justify-center transition-colors shrink-0 ${
+                    showVideoRecorder ? 'text-brand-500' : 'text-[var(--muted)] hover:text-brand-500'
+                  }`}
+                  aria-label="Записать видео"
                 >
-                  <Video size={18} />
+                  <Video size={20} />
                 </button>
+
                 <input
+                  ref={textInputRef}
                   value={text}
                   onChange={e => setText(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
                   placeholder="Написать сообщение..."
-                  className="input-base flex-1 text-sm"
+                  className="input-base flex-1 text-sm min-h-[44px]"
+                  // Отключаем autocorrect на iOS — меньше мешает при быстрой печати
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                 />
+
                 <button
                   onClick={sendMessage}
                   disabled={sending || (!text.trim() && !pendingFile)}
-                  className="btn-primary px-4"
+                  className="btn-primary w-10 h-10 flex items-center justify-center shrink-0 disabled:opacity-40"
+                  aria-label="Отправить"
                 >
-                  <Send size={14} />
+                  {sending
+                    ? <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    : <Send size={16} />
+                  }
                 </button>
               </div>
             </>
