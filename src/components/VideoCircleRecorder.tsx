@@ -7,16 +7,13 @@ interface Props {
   onClose: () => void
 }
 
-// Safari на iOS не поддерживает webm совсем, пишет только mp4
-// Не используем isTypeSupported для mp4 — Safari его не репортит, но пишет
 const getSupportedMimeType = (): string => {
   if (typeof MediaRecorder === 'undefined') return ''
-  // webm только для Chrome/Firefox
   const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm']
   for (const t of webmTypes) {
     if (MediaRecorder.isTypeSupported(t)) return t
   }
-  // Safari — не передаём mimeType вообще, он сам выберет mp4
+  // Safari/iOS Chrome — пусть сам выбирает (mp4)
   return ''
 }
 
@@ -26,6 +23,8 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   const chunksRef = useRef<Blob[]>([])
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+  // Флаг: остановка уже запущена (защита от двойного вызова)
+  const stoppingRef = useRef(false)
 
   const [phase, setPhase] = useState<'idle' | 'recording' | 'preview'>('idle')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -63,50 +62,62 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   const startRecording = () => {
     if (!streamRef.current) return
     chunksRef.current = []
+    stoppingRef.current = false
 
     const mimeType = getSupportedMimeType()
-    // Если mimeType пустой (Safari) — не передаём options вообще
     const recorder = mimeType
       ? new MediaRecorder(streamRef.current, { mimeType })
       : new MediaRecorder(streamRef.current)
 
     recorder.ondataavailable = e => {
-      if (e.data && e.data.size > 0) chunksRef.current.push(e.data)
+      if (e.data && e.data.size > 0) {
+        chunksRef.current.push(e.data)
+      }
     }
 
     recorder.onstop = () => {
-      // FIX: определяем тип из recorder.mimeType (Safari заполняет его после записи)
-      // Fallback — mp4, так как Safari пишет только mp4
-      const detectedType = recorder.mimeType
-        ? recorder.mimeType.split(';')[0]
-        : 'video/mp4'
+      // Небольшая задержка: на iOS последний чанк из ondataavailable
+      // может прийти чуть позже события onstop
+      setTimeout(() => {
+        const detectedType = recorder.mimeType
+          ? recorder.mimeType.split(';')[0].trim()
+          : 'video/mp4'
 
-      const blob = new Blob(chunksRef.current, { type: detectedType })
+        console.log('[Recorder] onstop. chunks:', chunksRef.current.length, 'type:', detectedType)
 
-      // FIX: проверяем что blob не пустой
-      if (blob.size === 0) {
-        alert('Не удалось записать видео. Попробуйте ещё раз.')
-        retake()
-        return
-      }
+        if (chunksRef.current.length === 0) {
+          alert('Не удалось записать видео. Попробуйте ещё раз.')
+          retakeInner()
+          return
+        }
 
-      const url = URL.createObjectURL(blob)
-      setPreviewBlob(blob)
-      setPreviewUrl(url)
-      setPhase('preview')
+        const blob = new Blob(chunksRef.current, { type: detectedType })
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = null
-        videoRef.current.src = url
-        videoRef.current.muted = false
-        videoRef.current.loop = true
-        // FIX: play() возвращает Promise — обрабатываем ошибку
-        videoRef.current.play().catch(() => {})
-      }
+        if (blob.size === 0) {
+          alert('Видео пустое. Попробуйте ещё раз.')
+          retakeInner()
+          return
+        }
+
+        console.log('[Recorder] blob.size:', blob.size, 'blob.type:', blob.type)
+
+        const url = URL.createObjectURL(blob)
+        setPreviewBlob(blob)
+        setPreviewUrl(url)
+        setPhase('preview')
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = null
+          videoRef.current.src = url
+          videoRef.current.muted = false
+          videoRef.current.loop = true
+          videoRef.current.play().catch(() => {})
+        }
+      }, 300) // 300ms — достаточно для iOS чтобы получить последний чанк
     }
 
-    // FIX: timeslice 250ms вместо 100ms — Safari стабильнее отдаёт чанки
-    recorder.start(250)
+    // timeslice 500ms — Safari/iOS стабильнее с большим интервалом
+    recorder.start(500)
     mediaRecorderRef.current = recorder
     setPhase('recording')
     setSeconds(0)
@@ -123,26 +134,39 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
   }
 
   const stopRecording = () => {
-    if (timerRef.current) clearInterval(timerRef.current)
+    // Защита от двойного вызова (таймер + кнопка одновременно)
+    if (stoppingRef.current) return
+    stoppingRef.current = true
+
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
 
     const recorder = mediaRecorderRef.current
     if (!recorder || recorder.state === 'inactive') return
 
-    // FIX: запрашиваем финальный чанк перед stop() — критично для iOS
-    // requestData() триггерит ondataavailable с остатком буфера
-    recorder.requestData()
-    recorder.stop()
     stopStream()
+
+    // НЕ вызываем requestData() перед stop() на iOS —
+    // это приводит к race condition когда ondataavailable
+    // срабатывает уже после onstop
+    // Вместо этого используем timeslice (500ms выше) чтобы
+    // данные приходили регулярно
+    recorder.stop()
   }
 
-  const retake = () => {
+  const retakeInner = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setPreviewUrl(null)
     setPreviewBlob(null)
     setSeconds(0)
+    stoppingRef.current = false
     setPhase('idle')
     startCamera()
   }
+
+  const retake = () => retakeInner()
 
   const handleSend = () => {
     if (!previewBlob || previewBlob.size === 0) {
@@ -188,28 +212,46 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
       <div className="flex items-center gap-3">
         {phase === 'idle' && (
           <>
-            <button onClick={onClose} className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
               <X size={18} />
             </button>
-            <button onClick={startRecording} className="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <button
+              onClick={startRecording}
+              className="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
               <Video size={20} />
             </button>
           </>
         )}
         {phase === 'recording' && (
-          <button onClick={stopRecording} className="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 animate-pulse min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <button
+            onClick={stopRecording}
+            className="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 animate-pulse min-w-[44px] min-h-[44px] flex items-center justify-center"
+          >
             <StopCircle size={20} />
           </button>
         )}
         {phase === 'preview' && (
           <>
-            <button onClick={onClose} className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
               <X size={18} />
             </button>
-            <button onClick={retake} className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <button
+              onClick={retake}
+              className="p-2 rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-gray-100 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
               <RotateCcw size={18} />
             </button>
-            <button onClick={handleSend} className="p-3 rounded-full bg-brand-500 text-white hover:bg-brand-600 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <button
+              onClick={handleSend}
+              className="p-3 rounded-full bg-brand-500 text-white hover:bg-brand-600 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+            >
               <Send size={18} />
             </button>
           </>
