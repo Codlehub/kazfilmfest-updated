@@ -7,25 +7,24 @@ interface Props {
   onClose: () => void
 }
 
-// Безопасные типы которые точно поддерживает iOS
 const SAFE_IOS_MIME = 'video/mp4'
-
-const getSupportedMimeType = (): string => {
-  if (typeof MediaRecorder === 'undefined') return ''
-  // webm только для Chrome/Firefox на десктопе/Android
-  const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm']
-  for (const t of webmTypes) {
-    if (MediaRecorder.isTypeSupported(t)) return t
-  }
-  // Safari/iOS — не передаём mimeType, пусть сам решает
-  return ''
-}
 
 // Определяем iOS
 const isIOS = (): boolean => {
   if (typeof navigator === 'undefined') return false
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
+const getSupportedMimeType = (): string => {
+  if (typeof MediaRecorder === 'undefined') return ''
+  // iOS Safari сам знает что записывать — не передаём mimeType
+  if (isIOS()) return ''
+  const webmTypes = ['video/webm;codecs=vp9,opus', 'video/webm']
+  for (const t of webmTypes) {
+    if (MediaRecorder.isTypeSupported(t)) return t
+  }
+  return ''
 }
 
 export default function VideoCircleRecorder({ onSend, onClose }: Props) {
@@ -93,24 +92,19 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
           return
         }
 
-        // На iOS всегда используем video/mp4 — любой другой тип
-        // вызывает "The string did not match the expected pattern"
         const ios = isIOS()
-        let blobType: string
 
-        if (ios) {
-          blobType = SAFE_IOS_MIME
-        } else {
-          blobType = recorder.mimeType
-            ? recorder.mimeType.split(';')[0].trim()
-            : 'video/webm'
-        }
+        // Очищаем MIME от параметров (iOS: "video/mp4; codecs=avc1")
+        // Именно грязный MIME вызывал "The string did not match the expected pattern"
+        const rawMime = (recorder.mimeType || '').split(';')[0].trim()
+        const blobType = ios
+          ? SAFE_IOS_MIME
+          : (rawMime || 'video/webm')
 
         let blob: Blob
         try {
           blob = new Blob(chunksRef.current, { type: blobType })
         } catch {
-          // Последний шанс — создаём без указания типа
           blob = new Blob(chunksRef.current)
         }
 
@@ -120,8 +114,19 @@ export default function VideoCircleRecorder({ onSend, onClose }: Props) {
           return
         }
 
-        const url = URL.createObjectURL(blob)
-        setPreviewBlob(blob)
+        // Пересоздаём с гарантированно чистым type перед createObjectURL
+        const safeBlob = new Blob([blob], { type: blobType })
+
+        let url: string
+        try {
+          url = URL.createObjectURL(safeBlob)
+        } catch {
+          alert('Ошибка воспроизведения видео на этом устройстве.')
+          retakeInner()
+          return
+        }
+
+        setPreviewBlob(safeBlob)
         setPreviewUrl(url)
         setPhase('preview')
 
