@@ -4,22 +4,11 @@ import Link from 'next/link'
 import { Film, Calendar, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Upload, Play, FileAudio, Image, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { VideoPlayer } from '@/components/ui/VideoPlayer'
+import { useLang } from '@/lib/i18n'
 
 const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
 const BUCKET = 'applications'
-
-const STATUS_MAP: Record<string, { label: string; cls: string; desc: string }> = {
-  PENDING:   { label: 'На рассмотрении', cls: 'status-pending',  desc: 'Ваша заявка получена и ожидает проверки' },
-  REVIEWING: { label: 'Проверяется',     cls: 'status-review',   desc: 'Жюри рассматривает вашу заявку' },
-  APPROVED:  { label: 'Одобрена',        cls: 'status-approved', desc: '🎉 Поздравляем! Заявка принята' },
-  REJECTED:  { label: 'Отклонена',       cls: 'status-rejected', desc: 'Заявка не прошла отбор в этом году' },
-}
-
-const TYPE_MAP: Record<string, string> = {
-  DIRECTOR: '🎬 Режиссёр', TEAM: '👥 Команда', AUDIENCE: '🎟 Зритель',
-  ONLINE: '📡 Онлайн', PRESS: '✍️ Пресса', SPONSOR: '🤝 Спонсор', CREATOR: '🌟 Автор',
-}
 
 interface AppFile { name: string; url: string; type: 'video' | 'audio' | 'image' | 'other' }
 interface Application {
@@ -80,6 +69,7 @@ async function uploadToSupabase(file: File): Promise<string> {
 }
 
 function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void }) {
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
   return (
     <div className="border border-[var(--border)] rounded-xl p-3">
@@ -95,7 +85,7 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
         <div className="flex gap-1 items-center">
           {file.type !== 'video' && (
             <button onClick={() => setOpen(!open)} className="text-xs text-brand-600 hover:underline">
-              {open ? 'Скрыть' : 'Открыть'}
+              {open ? t('appHide') : t('appOpen')}
             </button>
           )}
           <a href={file.url} target="_blank" rel="noopener noreferrer"
@@ -110,7 +100,7 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
       {open && (
         <div className="mt-3">
           {file.type === 'video' ? (
-            <p className="text-xs text-[var(--muted)] italic">Видео отображается выше в плеере</p>
+            <p className="text-xs text-[var(--muted)] italic">{t('appVideoAbove')}</p>
           ) : file.type === 'audio' ? (
             <audio controls className="w-full" src={file.url}/>
           ) : file.type === 'image' ? (
@@ -118,7 +108,7 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
             <img src={file.url} alt={file.name} className="w-full rounded-lg max-h-64 object-contain"/>
           ) : (
             <a href={file.url} target="_blank" rel="noopener noreferrer"
-              className="text-sm text-brand-600 hover:underline">Открыть файл ↗</a>
+              className="text-sm text-brand-600 hover:underline">{t('appOpenFile')} ↗</a>
           )}
         </div>
       )}
@@ -127,17 +117,33 @@ function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void 
 }
 
 function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: (id: string) => void }) {
+  const { t } = useLang()
   const [expanded, setExpanded] = useState(false)
   const [files, setFiles] = useState<AppFile[]>(
     (app.metadata?.fileUrls || []).map(urlToAppFile)
   )
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const st = STATUS_MAP[app.status]
 
+  const STATUS_MAP: Record<string, { label: string; cls: string; desc: string }> = {
+    PENDING:   { label: t('appStatusPending'),   cls: 'status-pending',  desc: t('appStatusPendingDesc') },
+    REVIEWING: { label: t('appStatusReviewing'), cls: 'status-review',   desc: t('appStatusReviewingDesc') },
+    APPROVED:  { label: t('appStatusApproved'),  cls: 'status-approved', desc: t('appStatusApprovedDesc') },
+    REJECTED:  { label: t('appStatusRejected'),  cls: 'status-rejected', desc: t('appStatusRejectedDesc') },
+  }
+
+  const TYPE_MAP: Record<string, string> = {
+    DIRECTOR: t('appTypeDirector'),
+    TEAM:     t('appTypeTeam'),
+    AUDIENCE: t('appTypeAudience'),
+    ONLINE:   t('appTypeOnline'),
+    PRESS:    t('appTypePress'),
+    SPONSOR:  t('appTypeSponsor'),
+    CREATOR:  t('appTypeCreator'),
+  }
+
+  const st = STATUS_MAP[app.status] ?? { label: app.status, cls: '', desc: '' }
   const videoFile = files.find(f => f.type === 'video')
-
-  // Субтитры читаем из metadata
   const subtitlesRu = app.metadata?.subtitlesRu
   const subtitlesEn = app.metadata?.subtitlesEn
   const subtitlesStatus = app.metadata?.subtitlesStatus || 'none'
@@ -151,9 +157,9 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
       const appFile = urlToAppFile(url)
       appFile.name = file.name
       setFiles(prev => [...prev, appFile])
-      toast.success('Файл загружен в облако')
+      toast.success(t('appFileUploaded'))
     } catch (err: any) {
-      toast.error(err.message || 'Ошибка загрузки')
+      toast.error(err.message || t('appFileError'))
     } finally {
       setUploading(false)
       e.target.value = ''
@@ -166,7 +172,7 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className={st.cls}>{st.label}</span>
-            <span className="text-xs text-[var(--muted)]">{TYPE_MAP[app.type]}</span>
+            <span className="text-xs text-[var(--muted)]">{TYPE_MAP[app.type] ?? app.type}</span>
           </div>
           <h3 className="font-display font-bold mb-1">{app.festival?.name}</h3>
           {app.filmTitle && (
@@ -175,21 +181,23 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
             </p>
           )}
           <p className="text-xs text-[var(--muted)] flex items-center gap-1 mt-1">
-            <Calendar size={11}/> Подано: {new Date(app.createdAt).toLocaleDateString('ru')}
+            <Calendar size={11}/> {t('appSubmitted')}: {new Date(app.createdAt).toLocaleDateString('ru')}
           </p>
           <p className="text-xs mt-2 text-[var(--muted)] italic">{st.desc}</p>
         </div>
         <div className="flex flex-col gap-2">
           <Link href={`/festivals/${app.festival?.slug}`} className="btn-outline text-xs py-1.5 px-3">
-            <ExternalLink size={12}/> Фестиваль
+            <ExternalLink size={12}/> {t('appFestivalLink')}
           </Link>
           {app.status === 'PENDING' && (
             <button onClick={() => onWithdraw(app.id)} className="text-xs text-red-500 hover:underline">
-              Отозвать
+              {t('appWithdraw')}
             </button>
           )}
           <button onClick={() => setExpanded(!expanded)} className="text-xs text-brand-600 flex items-center gap-1 hover:underline">
-            {expanded ? <><ChevronUp size={12}/> Скрыть</> : <><ChevronDown size={12}/> Детали</>}
+            {expanded
+              ? <><ChevronUp size={12}/> {t('appHide')}</>
+              : <><ChevronDown size={12}/> {t('appDetails')}</>}
           </button>
         </div>
       </div>
@@ -198,30 +206,30 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
         <div className="mt-4 pt-4 border-t border-[var(--border)] space-y-3">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <p className="text-xs text-[var(--muted)] mb-0.5">ID заявки</p>
+              <p className="text-xs text-[var(--muted)] mb-0.5">{t('appId')}</p>
               <p className="font-mono text-xs">{app.id}</p>
             </div>
             <div>
-              <p className="text-xs text-[var(--muted)] mb-0.5">Email</p>
+              <p className="text-xs text-[var(--muted)] mb-0.5">{t('email')}</p>
               <p>{app.email}</p>
             </div>
             {app.filmGenre && (
               <div>
-                <p className="text-xs text-[var(--muted)] mb-0.5">Жанр</p>
+                <p className="text-xs text-[var(--muted)] mb-0.5">{t('fieldGenre')}</p>
                 <p>{app.filmGenre}</p>
               </div>
             )}
             {app.filmDuration && (
               <div>
-                <p className="text-xs text-[var(--muted)] mb-0.5">Длительность</p>
-                <p>{app.filmDuration} мин.</p>
+                <p className="text-xs text-[var(--muted)] mb-0.5">{t('appDuration')}</p>
+                <p>{app.filmDuration} {t('appMin')}</p>
               </div>
             )}
           </div>
 
           {app.filmLink && (
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Ссылка на фильм</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{t('appFilmLink')}</p>
               <a href={app.filmLink} target="_blank" rel="noopener noreferrer"
                 className="text-sm text-brand-600 hover:underline break-all">
                 {app.filmLink}
@@ -231,15 +239,14 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
 
           {app.message && (
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Сообщение</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{t('appMessage')}</p>
               <p className="text-sm bg-[var(--surface)] rounded-xl p-3">{app.message}</p>
             </div>
           )}
 
-          {/* Видеоплеер с субтитрами */}
           {videoFile && (
             <div>
-              <p className="text-xs text-[var(--muted)] mb-2 font-medium">Видео</p>
+              <p className="text-xs text-[var(--muted)] mb-2 font-medium">{t('appVideo')}</p>
               <VideoPlayer
                 videoUrl={videoFile.url}
                 subtitlesRu={subtitlesRu}
@@ -252,16 +259,15 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
             </div>
           )}
 
-          {/* Файлы */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-[var(--muted)] font-medium">Прикреплённые файлы</p>
+              <p className="text-xs text-[var(--muted)] font-medium">{t('appFiles')}</p>
               <button
                 onClick={() => fileRef.current?.click()}
                 className="text-xs text-brand-600 flex items-center gap-1 hover:underline"
                 disabled={uploading}
               >
-                <Upload size={11}/> {uploading ? 'Загрузка...' : 'Добавить файл'}
+                <Upload size={11}/> {uploading ? t('appUploading') : t('appAddFile')}
               </button>
               <input
                 ref={fileRef}
@@ -272,7 +278,7 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
               />
             </div>
             {files.length === 0 ? (
-              <p className="text-xs text-[var(--muted)] italic">Нет прикреплённых файлов</p>
+              <p className="text-xs text-[var(--muted)] italic">{t('appNoFiles')}</p>
             ) : (
               <div className="space-y-2">
                 {files.map((f, i) => (
@@ -292,6 +298,7 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
 }
 
 export default function MyApplicationsPage() {
+  const { t } = useLang()
   const [apps, setApps] = useState<Application[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -302,7 +309,7 @@ export default function MyApplicationsPage() {
       const data = await res.json()
       setApps(data.applications || [])
     } catch {
-      toast.error('Ошибка загрузки заявок')
+      toast.error(t('appLoadError'))
     }
     setLoading(false)
   }
@@ -310,18 +317,18 @@ export default function MyApplicationsPage() {
   useEffect(() => { fetchApps() }, [])
 
   const withdraw = async (id: string) => {
-    if (!confirm('Отозвать заявку?')) return
+    if (!confirm(t('appWithdrawConfirm'))) return
     try {
       const res = await fetch(`/api/applications?id=${id}`, { method: 'DELETE' })
       if (res.ok) {
         setApps(prev => prev.filter(a => a.id !== id))
-        toast.success('Заявка отозвана')
+        toast.success(t('appWithdrawn'))
       } else {
-        toast.error('Ошибка')
+        toast.error(t('appError'))
       }
     } catch {
       setApps(prev => prev.filter(a => a.id !== id))
-      toast('Заявка отозвана')
+      toast(t('appWithdrawn'))
     }
   }
 
@@ -329,12 +336,12 @@ export default function MyApplicationsPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 page-enter">
       <div className="flex items-center justify-between mb-8 animate-fadeInUp">
         <div>
-          <h1 className="section-title mb-1">Мои заявки</h1>
-          <p className="text-[var(--muted)] text-sm">Статус ваших заявок на фестивали</p>
+          <h1 className="section-title mb-1">{t('myApplicationsTitle')}</h1>
+          <p className="text-[var(--muted)] text-sm">{t('myApplicationsDesc')}</p>
         </div>
         <button onClick={fetchApps} disabled={loading} className="btn-outline flex items-center gap-2 text-sm">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''}/>
-          Обновить
+          {t('appRefresh')}
         </button>
       </div>
 
@@ -351,9 +358,9 @@ export default function MyApplicationsPage() {
       ) : apps.length === 0 ? (
         <div className="text-center py-16 animate-fadeIn">
           <div className="text-5xl mb-4">📋</div>
-          <h2 className="font-display text-lg font-bold mb-2">Заявок пока нет</h2>
-          <p className="text-[var(--muted)] text-sm mb-4">Подайте заявку на участие в фестивале</p>
-          <Link href="/apply" className="btn-primary">Подать заявку</Link>
+          <h2 className="font-display text-lg font-bold mb-2">{t('appEmpty')}</h2>
+          <p className="text-[var(--muted)] text-sm mb-4">{t('appEmptyDesc')}</p>
+          <Link href="/apply" className="btn-primary">{t('apply_btn')}</Link>
         </div>
       ) : (
         <div className="space-y-4">
@@ -364,8 +371,8 @@ export default function MyApplicationsPage() {
       )}
 
       <div className="mt-8 p-4 bg-brand-50 rounded-2xl border border-brand-100 animate-fadeInUp">
-        <p className="text-sm text-brand-700">💡 Хотите подать новую заявку?</p>
-        <Link href="/apply" className="btn-primary mt-3 text-sm inline-flex">Подать заявку на фестиваль</Link>
+        <p className="text-sm text-brand-700">{t('appHint')}</p>
+        <Link href="/apply" className="btn-primary mt-3 text-sm inline-flex">{t('applyTitle')}</Link>
       </div>
     </div>
   )
