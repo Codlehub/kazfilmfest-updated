@@ -60,7 +60,7 @@ export function FestivalsClient({ festivals }: Props) {
         <p className="text-[var(--muted)]">{pageDesc}</p>
       </div>
 
-      <div className="bg-white border border-[var(--border)] rounded-2xl p-4 mb-6">
+      <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-4 mb-6">
         <div className="flex flex-wrap gap-3">
           <div className="flex items-center gap-2 flex-1 min-w-48 bg-surface rounded-xl px-3 py-2">
             <Search size={16} className="text-[var(--muted)] shrink-0" />
