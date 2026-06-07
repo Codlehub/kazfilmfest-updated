@@ -476,7 +476,7 @@ export default function ArchivePage() {
   const handleClose = useCallback(() => setSelectedFilm(null), [])
 
   const years = useMemo(
-    () => [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => b - a), []
+    () => [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => (b ?? 0) - (a ?? 0)), []
   )
   const festivals = useMemo(
     () => [...new Set(ARCHIVE.map(a => a.festival))], []
