@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
 
 export const metadata = { title: 'Авторы — KazFilmFest' }
-export const dynamic = 'force-dynamic' // всегда свежие данные, без кеша
+export const dynamic = 'force-dynamic'
 
 export default async function CreatorsPage() {
   const creators = await prisma.user.findMany({
@@ -36,8 +36,13 @@ export default async function CreatorsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <div className="mb-8">
-        <h1 className="section-title mb-2">Авторы</h1>
-        <p className="text-[var(--muted)]">Режиссёры, сценаристы и аниматоры Казахстана</p>
+        <h1 className="section-title mb-2">
+          {/* Заголовок рендерится на клиенте через CreatorsClient → creatorsTitle */}
+          Авторы
+        </h1>
+        <p className="text-[var(--muted)]">
+          Режиссёры, сценаристы и аниматоры Казахстана
+        </p>
       </div>
       <CreatorsClient creators={mapped} />
     </div>
