@@ -504,6 +504,7 @@ archiveClose: 'Закрыть',
 archiveShareTitle: 'Архив победителей кинофестивалей Казахстана — KazFilmFest',
 archiveMoreDetails: 'Подробнее',
 archiveDirector: 'реж.',
+    archiveMin: 'мин.
   },
   en: {
     festivals: 'Festivals', allFestivals: 'All Festivals', map: 'Map', archive: 'Archive',
@@ -1002,6 +1003,8 @@ archiveClose: 'Close',
 archiveShareTitle: 'Kazakhstan Film Festival Winners Archive — KazFilmFest',
 archiveMoreDetails: 'Details',
 archiveDirector: 'dir.',
+    archiveMin: 'min.',
+    
   },
   kz: {
     festivals: 'Фестивальдар', allFestivals: 'Барлық фестивальдар', map: 'Карта', archive: 'Мұрағат',
@@ -1500,6 +1503,7 @@ archiveClose: 'Жабу',
 archiveShareTitle: 'Қазақстан кинофестивальдары жеңімпаздарының мұрағаты — KazFilmFest',
 archiveMoreDetails: 'Толығырақ',
 archiveDirector: 'реж.',
+    archiveMin: 'мин.',
   },
 }
 
