@@ -5,7 +5,6 @@ import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 import toast from 'react-hot-toast'
 
-// Стабильная карта трейлеров по ID фильма (YouTube ссылки)
 const TRAILERS: Record<string, string> = {
   '89e7c186-d37b-4974-af2b-1eee52ebea76': 'SFwCm8vpdbM', // Ауру
   '6128f3a6-6201-4db9-9455-32a0bc5ab339': 'jQhSA9ViC9k', // Зона интересов
@@ -16,7 +15,6 @@ const TRAILERS: Record<string, string> = {
   '33a82065-7bc9-48b6-b327-0080d7d87297': 'w9OFMPeZAMk', // Тюльпан
 }
 
-// Интерфейс полностью повторяет вашу модель Film из schema.prisma
 interface Film {
   id: string
   title: string
@@ -34,19 +32,14 @@ interface Film {
   avgRating?: number
 }
 
-interface FilmsClientProps {
-  films: Film[]
-}
-
-export function FilmsClient({ films: dbFilms }: FilmsClientProps) {
+export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
   const { t, lang } = useLang()
 
-  // Рассчитываем дефолтный рейтинг, если его нет в базе
   const allFilms: Film[] = dbFilms?.map(f => ({
     ...f,
     avgRating: (f as any).ratings?.length
       ? (f as any).ratings.reduce((a: number, r: any) => a + r.score, 0) / (f as any).ratings.length
-      : 4.5,
+      : 4.0,
   })) || []
 
   const [filter, setFilter] = useState<'all' | 'kz'>('all')
@@ -55,32 +48,29 @@ export function FilmsClient({ films: dbFilms }: FilmsClientProps) {
   const [userRatings, setUserRatings] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
 
-  // Функция-адаптер: парсит строки со знаком "|" под нужный язык
   const getLocalizedData = (film: Film) => {
     const getPart = (text: string | null, index: number): string => {
       if (!text) return ''
       const parts = text.split('|').map(p => p.trim())
-      // Если перевода нет, плавно откатываемся на русский (индекс 0)
       return parts[index] || parts[0] || ''
     }
 
     if (lang === 'kz') {
       return {
-        title: film.titleKz || film.title, // Специфичное поле из вашей БД
-        director: getPart(film.director, 1), // 1 — KZ
+        title: film.titleKz || film.title,
+        director: getPart(film.director, 1),
         synopsis: getPart(film.synopsis, 1),
       }
     }
 
     if (lang === 'en') {
       return {
-        title: film.title, // Фолбек на оригинальный тайтл для EN
-        director: getPart(film.director, 2), // 2 — EN
+        title: film.title,
+        director: getPart(film.director, 2),
         synopsis: getPart(film.synopsis, 2),
       }
     }
 
-    // Дефолтный русский язык (индекс 0)
     return {
       title: film.title,
       director: getPart(film.director, 0),
@@ -88,7 +78,6 @@ export function FilmsClient({ films: dbFilms }: FilmsClientProps) {
     }
   }
 
-  // Фильтрация, живой поиск и сортировка данных
   const filtered = allFilms
     .filter(f => filter === 'all' || f.isKazakh)
     .filter(f => {
@@ -116,182 +105,165 @@ export function FilmsClient({ films: dbFilms }: FilmsClientProps) {
     toast.success(t('filmsRatingSaved')?.replace('{{score}}', String(score)) || `Оценка ${score} сохранена!`)
   }
 
+  const hasTrailer = (film: Film) => !!TRAILERS[film.id]
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-display mb-2">{t('films') || 'Фильмы'}</h1>
-        <p className="text-neutral-500">{t('filmsPageDesc') || 'Список фестивальных кинокартин'}</p>
+        <h1 className="section-title mb-2">{t('films')}</h1>
+        <p className="text-[var(--muted)]">{t('filmsPageDesc')}</p>
       </div>
 
-      {/* Панель управления / Фильтры */}
+      {/* Controls */}
       <div className="flex flex-wrap gap-3 mb-6">
-        <div className="flex gap-1 bg-neutral-100 border border-neutral-200 rounded-xl p-1">
+        <div className="flex gap-1 bg-white border border-[var(--border)] rounded-xl p-1">
           <button
             onClick={() => setFilter('all')}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === 'all' ? 'bg-white shadow-sm text-black' : 'text-neutral-600 hover:text-black'}`}
+            className={`tab-item text-sm ${filter === 'all' ? 'active' : ''}`}
           >
-            {t('allFilms') || 'Все'} ({allFilms.length})
+            {t('allFilms')} ({allFilms.length})
           </button>
           <button
             onClick={() => setFilter('kz')}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === 'kz' ? 'bg-white shadow-sm text-black' : 'text-neutral-600 hover:text-black'}`}
+            className={`tab-item text-sm ${filter === 'kz' ? 'active' : ''}`}
           >
-            🇰🇿 {t('kazFilms') || 'Казахстанские'} ({allFilms.filter(f => f.isKazakh).length})
+            🇰🇿 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
           </button>
         </div>
         
         <select
           value={sort}
           onChange={e => setSort(e.target.value as any)}
-          className="bg-white border border-neutral-200 rounded-xl px-3 py-2 text-sm font-medium text-neutral-800 outline-none cursor-pointer"
+          className="select-base w-auto text-sm"
         >
-          <option value="year">{t('sortNewest') || 'Сначала новые'}</option>
-          <option value="rating">{t('sortRating') || 'По рейтингу'}</option>
+          <option value="year">{t('sortNewest')}</option>
+          <option value="rating">{t('sortRating')}</option>
           <option value="title">{t('filmsSortAZ') || 'По алфавиту'}</option>
         </select>
         
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder={t('search') || 'Поиск фильма или режиссёра...'}
-          className="bg-white border border-neutral-200 rounded-xl px-4 py-2 text-sm outline-none flex-1 min-w-[200px] focus:border-neutral-400 transition-colors"
+          placeholder={t('search')}
+          className="input-base w-auto flex-1 min-w-[160px] text-sm"
         />
       </div>
 
       {filtered.length === 0 && (
-        <div className="text-center py-16 text-neutral-400">
-          <div className="text-4xl mb-2">🎬</div>
+        <div className="text-center py-16 text-[var(--muted)]">
+          <div className="text-4xl mb-3">🎬</div>
           <p>{t('noResults') || 'Фильмы не найдены'}</p>
         </div>
       )}
 
-      {/* Сетка карточек фильмов */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {filtered.map((film) => {
+      {/* Grid */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filtered.map((film, i) => {
           const local = getLocalizedData(film)
           return (
             <div 
               key={film.id} 
-              className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col cursor-pointer group"
-              onClick={() => setSelectedFilm(film)}
+              className={`card-hover overflow-hidden animate-fadeInUp m-0`}
+              style={{ animationDelay: `${Math.min(i + 1, 6) * 0.05}s` }}
             >
-              <div className="h-56 overflow-hidden relative bg-neutral-100">
+              <div className="h-52 overflow-hidden relative cursor-pointer group" onClick={() => setSelectedFilm(film)}>
                 <img
                   src={film.poster || 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&fit=crop'}
                   alt={local.title}
-                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
+                  className="w-full h-full object-cover"
                 />
                 {film.isKazakh && (
-                  <span className="absolute top-3 left-3 bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md">🇰🇿 КЗ</span>
+                  <span className="absolute top-2 left-2 badge bg-brand-500 text-white text-xs">🇰🇿 КЗ</span>
                 )}
-                <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-sm text-white text-xs px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold">
-                  <Star size={12} className="fill-amber-400 text-amber-400"/>
-                  {(film.avgRating || 4.5).toFixed(1)}
+                <div className="absolute top-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded-lg flex items-center gap-1">
+                  <Star size={10} className="fill-amber-400 text-amber-400"/>
+                  {(film.avgRating || 4.0).toFixed(1)}
                 </div>
               </div>
 
-              <div className="p-4 flex flex-col flex-1">
-                <h3 className="font-display font-bold text-lg text-neutral-900 leading-snug mb-1">{local.title}</h3>
-                <p className="text-xs text-neutral-500 mb-3">
-                  {t('fieldName') || 'Режиссёр'}: <span className="text-neutral-700 font-medium">{local.director}</span> · {film.year}
+              <div className="p-4 cursor-pointer" onClick={() => setSelectedFilm(film)}>
+                <h3 className="font-display font-bold text-base leading-snug">{local.title}</h3>
+                <p className="text-xs text-[var(--muted)] mb-2">
+                  {t('fieldName') || 'Режиссёр'}: {local.director} · {film.year}
                 </p>
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {film.genre.map(g => (
-                    <span key={g} className="bg-neutral-50 border border-neutral-200 text-neutral-600 text-[11px] px-2 py-0.5 rounded-md">{g}</span>
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {film.genre.slice(0, 2).map(g => (
+                    <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
                   ))}
                 </div>
-                <p className="text-sm text-neutral-600 line-clamp-2 mt-auto">{local.synopsis}</p>
+                <p className="text-xs text-[var(--muted)] line-clamp-2">{local.synopsis}</p>
               </div>
             </div>
           )
         })}
       </div>
 
-      {/* Детальное модальное окно */}
+      {/* Modal */}
       {selectedFilm && (() => {
         const localModal = getLocalizedData(selectedFilm)
         return (
           <div 
-            className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn"
+            className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fadeIn"
             onClick={() => setSelectedFilm(null)}
           >
-            <div 
-              className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="relative h-64 bg-neutral-900">
-                <img src={selectedFilm.poster || ''} alt={localModal.title} className="w-full h-full object-cover opacity-90" />
-                <button
-                  onClick={() => setSelectedFilm(null)}
-                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 transition-colors border border-white/20"
-                >
-                  <X size={18}/>
+            <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6" onClick={e => e.stopPropagation()}>
+              <div className="flex justify-between items-start mb-4">
+                <h2 className="font-display text-2xl font-bold">{localModal.title}</h2>
+                <button onClick={() => setSelectedFilm(null)} className="p-1 hover:bg-neutral-100 rounded-lg transition-colors">
+                  <X size={20}/>
                 </button>
               </div>
 
-              <div className="p-6">
-                <h2 className="font-display text-2xl font-bold text-neutral-900 mb-4">{localModal.title}</h2>
-
-                <div className="grid grid-cols-2 gap-4 mb-5 text-sm border-b border-neutral-100 pb-4">
-                  <div><span className="text-neutral-400">{t('fieldName') || 'Режиссёр'}:</span> <span className="font-medium text-neutral-800">{localModal.director}</span></div>
-                  <div><span className="text-neutral-400">{t('sortNewest') || 'Год'}:</span> <span className="font-medium text-neutral-800">{selectedFilm.year}</span></div>
-                  {selectedFilm.duration && (
-                    <div><span className="text-neutral-400">Длительность:</span> <span className="font-medium text-neutral-800">{selectedFilm.duration} мин.</span></div>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <span className="text-neutral-400">Рейтинг:</span>
-                    <Star size={14} className="fill-amber-400 text-amber-400 ml-1"/>
-                    <span className="font-bold text-neutral-800">{(selectedFilm.avgRating || 4.5).toFixed(1)}</span>
-                  </div>
-                </div>
-
-                <div className="flex gap-1.5 flex-wrap mb-4">
-                  {selectedFilm.genre.map(g => (
-                    <span key={g} className="bg-neutral-100 text-neutral-700 text-xs px-2.5 py-1 rounded-md">{g}</span>
-                  ))}
-                  {selectedFilm.country.map(c => (
-                    <span key={c} className="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-md flex items-center gap-1">
-                      <Globe size={12}/>{c}
-                    </span>
-                  ))}
-                </div>
-
-                <p className="text-neutral-600 leading-relaxed text-sm mb-6 whitespace-pre-line">{localModal.synopsis}</p>
-
-                {selectedFilm.awards && selectedFilm.awards.length > 0 && (
-                  <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-4 mb-5">
-                    <p className="text-xs font-bold text-amber-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <Award size={14}/>Награды и номинации
-                    </p>
-                    {selectedFilm.awards.map(award => (
-                      <p key={award} className="text-sm text-amber-900">🏆 {award}</p>
-                    ))}
-                  </div>
+              <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
+                <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{localModal.director}</span></div>
+                <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
+                {selectedFilm.duration && (
+                  <div><span className="text-[var(--muted)]">Длительность: </span><span className="font-medium">{selectedFilm.duration} мин.</span></div>
                 )}
-
-                {/* Интерактивный блок рейтинга */}
-                <div className="border-t border-neutral-100 pt-5 mb-5">
-                  <p className="text-sm font-semibold text-neutral-800 mb-2">Оцените фильм</p>
-                  <div className="flex gap-1.5">
-                    {[1, 2, 3, 4, 5].map(score => (
-                      <button
-                        key={score}
-                        onClick={() => rateFilm(selectedFilm.id, score)}
-                        className="transition-transform hover:scale-115 active:scale-95 outline-none"
-                      >
-                        <Star
-                          size={26}
-                          className={`transition-colors ${
-                            (userRatings[selectedFilm.id] || 0) >= score ? 'fill-amber-400 text-amber-400' : 'text-neutral-200 hover:text-amber-300'
-                          }`}
-                        />
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-[var(--muted)]">Рейтинг: </span>
+                  <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
+                  <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
                 </div>
-
-                <ShareButtons title={`${localModal.title} — KazFilmFest`}/>
               </div>
+
+              <div className="flex gap-1 flex-wrap mb-4">
+                {selectedFilm.genre.map(g => (
+                  <span key={g} className="badge bg-[var(--surface)] text-xs">{g}</span>
+                ))}
+                {selectedFilm.country.map(c => (
+                  <span key={c} className="badge bg-blue-50 text-blue-700 text-xs flex items-center gap-1">
+                    <Globe size={10}/>{c}
+                  </span>
+                ))}
+              </div>
+
+              <p className="text-sm text-[var(--muted)] leading-relaxed mb-6">{localModal.synopsis}</p>
+
+              {selectedFilm.awards && selectedFilm.awards.length > 0 && (
+                <div className="bg-amber-50 rounded-xl p-3 mb-4">
+                  <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
+                    <Award size={11}/>Награды
+                  </p>
+                  {selectedFilm.awards.map(a => (
+                    <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
+                  ))}
+                </div>
+              )}
+
+              {/* Rating block */}
+              <div className="border-t border-[var(--border)] pt-4 mb-4">
+                <p className="text-sm font-medium mb-2 text-neutral-800">Оценить фильм</p>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map(s => (
+                    <button key={s} onClick={() => rateFilm(selectedFilm.id, s)} className="transition-transform hover:scale-125 active:scale-95">
+                      <Star size={24} className={`transition-colors ${(userRatings[selectedFilm.id] || 0) >= s ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}/>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ShareButtons title={`${localModal.title} — KazFilmFest`}/>
             </div>
           </div>
         )
