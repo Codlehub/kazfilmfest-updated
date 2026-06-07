@@ -22,6 +22,8 @@ export function Header() {
   const [unreadCount, setUnreadCount] = useState(0)
 
   const isAdmin = (session?.user as any)?.role === 'ADMIN'
+  console.log('avatar:', (session?.user as any)?.avatar)
+  console.log('image:', session?.user?.image)
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   useEffect(() => {
