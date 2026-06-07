@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { Sparkles, Send, CheckCircle } from 'lucide-react'
-import { useLang } from '@/context/LangContext' // ← подправьте путь если нужно
+import { useLang } from '@/lib/i18n' // ← подправьте путь если нужно
 
 export default function ApplyPage() {
   const { data: session } = useSession()
