@@ -32,7 +32,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
       type="button"
       onClick={() => onChange(!value)}
       className={`relative rounded-full transition-colors duration-200 flex-shrink-0 ${
-        value ? 'bg-[var(--dark)]' : 'bg-gray-300 dark:bg-gray-600'
+        value ? 'bg-[var(--text)]' : 'bg-gray-300 dark:bg-gray-600'
       }`}
       style={{ width: 40, height: 22 }}
     >
