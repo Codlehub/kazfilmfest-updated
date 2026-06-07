@@ -8,6 +8,7 @@ export async function GET() {
   if (!session || (session.user as any).role !== 'ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+
   const applications = await prisma.application.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
@@ -15,6 +16,7 @@ export async function GET() {
       user: { select: { name: true, email: true } },
     },
   })
+
   return NextResponse.json(applications)
 }
 
@@ -23,12 +25,22 @@ export async function PATCH(req: Request) {
   if (!session || (session.user as any).role !== 'ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+
   const { id, status } = await req.json()
+
   const app = await prisma.application.update({
     where: { id },
     data: { status },
     include: { user: true, festival: { select: { name: true } } },
   })
+
+  if (status === 'APPROVED' && app.type === 'PRESS' && app.userId) {
+    await prisma.user.update({
+      where: { id: app.userId },
+      data: { role: 'PRESS' },
+    })
+  }
+
   if (app.userId) {
     const labels: Record<string, string> = { APPROVED: 'одобрена', REJECTED: 'отклонена', REVIEWING: 'на рассмотрении' }
     await prisma.notification.create({
@@ -41,5 +53,6 @@ export async function PATCH(req: Request) {
       },
     })
   }
+
   return NextResponse.json(app)
 }
