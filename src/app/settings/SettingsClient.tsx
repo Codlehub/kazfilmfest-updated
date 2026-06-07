@@ -1,11 +1,11 @@
 'use client'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import {
   UserCog, Bell, Shield, Palette,
   Eye, EyeOff, CheckCircle2, AlertTriangle, Loader2
 } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'notifications' | 'privacy' | 'appearance'
 
@@ -31,7 +31,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
     <button
       type="button"
       onClick={() => onChange(!value)}
-      className={`relative w-10 h-5.5 rounded-full transition-colors duration-200 flex-shrink-0 ${
+      className={`relative rounded-full transition-colors duration-200 flex-shrink-0 ${
         value ? 'bg-dark' : 'bg-gray-200'
       }`}
       style={{ width: 40, height: 22 }}
@@ -47,7 +47,9 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 function Toast({ msg, type }: { msg: string; type: 'success' | 'error' }) {
   return (
     <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fadeInUp ${
-      type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'
+      type === 'success'
+        ? 'bg-green-50 text-green-700 border border-green-200'
+        : 'bg-red-50 text-red-700 border border-red-200'
     }`}>
       {type === 'success' ? <CheckCircle2 size={15}/> : <AlertTriangle size={15}/>}
       {msg}
@@ -56,7 +58,7 @@ function Toast({ msg, type }: { msg: string; type: 'success' | 'error' }) {
 }
 
 export function SettingsClient({ user }: Props) {
-  const router = useRouter()
+  const { t } = useLang()
   const [tab, setTab] = useState<Tab>('account')
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -112,10 +114,10 @@ export function SettingsClient({ user }: Props) {
   }
 
   const handleEmailChange = async () => {
-    if (!newEmail.includes('@')) return showToast('Введите корректный email', 'error')
+    if (!newEmail.includes('@')) return showToast(t('settingsEmailInvalid'), 'error')
     try {
       await apiCall('/api/settings/email', { email: newEmail })
-      showToast('Email обновлён — проверьте почту для подтверждения')
+      showToast(t('settingsEmailUpdated'))
       setNewEmail('')
     } catch (e: any) {
       showToast(e.message, 'error')
@@ -123,11 +125,11 @@ export function SettingsClient({ user }: Props) {
   }
 
   const handlePasswordChange = async () => {
-    if (newPassword !== confirmPassword) return showToast('Пароли не совпадают', 'error')
-    if (newPassword.length < 8) return showToast('Минимум 8 символов', 'error')
+    if (newPassword !== confirmPassword) return showToast(t('settingsPasswordMismatch'), 'error')
+    if (newPassword.length < 8) return showToast(t('settingsPasswordShort'), 'error')
     try {
       await apiCall('/api/settings/password', { currentPassword: curPassword, newPassword })
-      showToast('Пароль изменён')
+      showToast(t('settingsPasswordChanged'))
       setCurPassword(''); setNewPassword(''); setConfirmPassword('')
     } catch (e: any) {
       showToast(e.message, 'error')
@@ -135,19 +137,19 @@ export function SettingsClient({ user }: Props) {
   }
 
   const handleDeleteAccount = async () => {
-    if (deleteConfirm !== user?.email) return showToast('Email не совпадает', 'error')
+    if (deleteConfirm !== user?.email) return showToast(t('settingsEmailMismatch'), 'error')
     try {
       await fetch('/api/settings/delete-account', { method: 'DELETE' })
       await signOut({ callbackUrl: '/' })
     } catch {
-      showToast('Ошибка при удалении', 'error')
+      showToast(t('settingsDeleteError'), 'error')
     }
   }
 
   const handleSaveNotifs = async () => {
     try {
       await apiCall('/api/settings/notifications', notifs)
-      showToast('Настройки уведомлений сохранены')
+      showToast(t('settingsNotifsaved'))
     } catch (e: any) {
       showToast(e.message, 'error')
     }
@@ -156,42 +158,41 @@ export function SettingsClient({ user }: Props) {
   const handleSavePrivacy = async () => {
     try {
       await apiCall('/api/settings/privacy', privacy)
-      showToast('Настройки приватности сохранены')
+      showToast(t('settingsPrivacySaved'))
     } catch (e: any) {
       showToast(e.message, 'error')
     }
   }
 
-  const handleSaveTheme = async (t: 'light' | 'dark' | 'system') => {
-    setTheme(t)
-    // Применяем тему к <html>
+  const handleSaveTheme = async (th: 'light' | 'dark' | 'system') => {
+    setTheme(th)
     const root = document.documentElement
-    if (t === 'dark') root.classList.add('dark')
-    else if (t === 'light') root.classList.remove('dark')
+    if (th === 'dark') root.classList.add('dark')
+    else if (th === 'light') root.classList.remove('dark')
     else {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
       prefersDark ? root.classList.add('dark') : root.classList.remove('dark')
     }
-    localStorage.setItem('theme', t)
+    localStorage.setItem('theme', th)
     try {
-      await apiCall('/api/settings/theme', { theme: t })
-      showToast('Тема сохранена')
+      await apiCall('/api/settings/theme', { theme: th })
+      showToast(t('settingsThemeSaved'))
     } catch (e: any) {
       showToast(e.message, 'error')
     }
   }
 
   const tabs: { id: Tab; label: string; Icon: any }[] = [
-    { id: 'account', label: 'Аккаунт', Icon: UserCog },
-    { id: 'notifications', label: 'Уведомления', Icon: Bell },
-    { id: 'privacy', label: 'Приватность', Icon: Shield },
-    { id: 'appearance', label: 'Внешний вид', Icon: Palette },
+    { id: 'account',       label: t('settingsAccount'),       Icon: UserCog },
+    { id: 'notifications', label: t('settingsNotifications'), Icon: Bell },
+    { id: 'privacy',       label: t('settingsPrivacy'),       Icon: Shield },
+    { id: 'appearance',    label: t('settingsAppearance'),    Icon: Palette },
   ]
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-display font-bold mb-6">Настройки</h1>
+        <h1 className="text-2xl font-display font-bold mb-6">{t('settingsTitle')}</h1>
 
         <div className="flex gap-6 flex-col lg:flex-row">
           {/* Sidebar */}
@@ -202,9 +203,7 @@ export function SettingsClient({ user }: Props) {
                   key={id}
                   onClick={() => setTab(id)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all w-full text-left ${
-                    tab === id
-                      ? 'bg-dark text-white'
-                      : 'text-secondary hover:bg-[var(--surface)]'
+                    tab === id ? 'bg-dark text-white' : 'text-secondary hover:bg-[var(--surface)]'
                   }`}
                 >
                   <Icon size={16}/>
@@ -220,12 +219,13 @@ export function SettingsClient({ user }: Props) {
             {/* ──── ACCOUNT ──── */}
             {tab === 'account' && (
               <div className="space-y-8">
+
                 {/* Email */}
                 <section>
-                  <h2 className="text-base font-semibold mb-4">Изменить email</h2>
+                  <h2 className="text-base font-semibold mb-4">{t('settingsEmail')}</h2>
                   <div className="space-y-3">
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">Текущий email</label>
+                      <label className="text-xs text-secondary mb-1 block">{t('settingsCurrentEmail')}</label>
                       <input
                         className="input w-full bg-[var(--surface)] cursor-not-allowed"
                         value={user?.email ?? ''}
@@ -233,17 +233,17 @@ export function SettingsClient({ user }: Props) {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">Новый email</label>
+                      <label className="text-xs text-secondary mb-1 block">{t('settingsNewEmail')}</label>
                       <input
                         className="input w-full"
                         type="email"
-                        placeholder="новый@email.com"
+                        placeholder="new@email.com"
                         value={newEmail}
                         onChange={e => setNewEmail(e.target.value)}
                       />
                     </div>
                     <button onClick={handleEmailChange} disabled={loading || !newEmail} className="btn-primary text-sm">
-                      {loading ? <Loader2 size={14} className="animate-spin"/> : 'Сохранить email'}
+                      {loading ? <Loader2 size={14} className="animate-spin"/> : t('settingsSaveEmail')}
                     </button>
                   </div>
                 </section>
@@ -252,10 +252,10 @@ export function SettingsClient({ user }: Props) {
 
                 {/* Password */}
                 <section>
-                  <h2 className="text-base font-semibold mb-4">Изменить пароль</h2>
+                  <h2 className="text-base font-semibold mb-4">{t('settingsPassword')}</h2>
                   <div className="space-y-3">
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">Текущий пароль</label>
+                      <label className="text-xs text-secondary mb-1 block">{t('settingsCurrentPassword')}</label>
                       <div className="relative">
                         <input
                           className="input w-full pr-10"
@@ -271,12 +271,12 @@ export function SettingsClient({ user }: Props) {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">Новый пароль</label>
+                      <label className="text-xs text-secondary mb-1 block">{t('settingsNewPassword')}</label>
                       <div className="relative">
                         <input
                           className="input w-full pr-10"
                           type={showNew ? 'text' : 'password'}
-                          placeholder="Минимум 8 символов"
+                          placeholder={t('settingsNewPasswordHint')}
                           value={newPassword}
                           onChange={e => setNewPassword(e.target.value)}
                         />
@@ -285,7 +285,6 @@ export function SettingsClient({ user }: Props) {
                           {showNew ? <EyeOff size={15}/> : <Eye size={15}/>}
                         </button>
                       </div>
-                      {/* Strength bar */}
                       {newPassword && (
                         <div className="mt-1.5 flex gap-1">
                           {[1,2,3,4].map(i => (
@@ -299,7 +298,7 @@ export function SettingsClient({ user }: Props) {
                       )}
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">Повторите пароль</label>
+                      <label className="text-xs text-secondary mb-1 block">{t('settingsConfirmPassword')}</label>
                       <input
                         className={`input w-full ${confirmPassword && confirmPassword !== newPassword ? 'border-red-300' : ''}`}
                         type="password"
@@ -308,7 +307,7 @@ export function SettingsClient({ user }: Props) {
                         onChange={e => setConfirmPassword(e.target.value)}
                       />
                       {confirmPassword && confirmPassword !== newPassword && (
-                        <p className="text-xs text-red-500 mt-1">Пароли не совпадают</p>
+                        <p className="text-xs text-red-500 mt-1">{t('settingsPasswordMismatch')}</p>
                       )}
                     </div>
                     <button
@@ -316,7 +315,7 @@ export function SettingsClient({ user }: Props) {
                       disabled={loading || !curPassword || !newPassword || newPassword !== confirmPassword}
                       className="btn-primary text-sm"
                     >
-                      {loading ? <Loader2 size={14} className="animate-spin"/> : 'Изменить пароль'}
+                      {loading ? <Loader2 size={14} className="animate-spin"/> : t('settingsChangePassword')}
                     </button>
                   </div>
                 </section>
@@ -325,15 +324,13 @@ export function SettingsClient({ user }: Props) {
 
                 {/* Delete */}
                 <section>
-                  <h2 className="text-base font-semibold mb-1 text-red-600">Удалить аккаунт</h2>
-                  <p className="text-sm text-secondary mb-4">
-                    Это действие необратимо. Все ваши данные, заявки и билеты будут удалены навсегда.
-                  </p>
+                  <h2 className="text-base font-semibold mb-1 text-red-600">{t('settingsDeleteAccount')}</h2>
+                  <p className="text-sm text-secondary mb-4">{t('settingsDeleteWarning')}</p>
                   <button
                     onClick={() => setShowDeleteModal(true)}
                     className="px-4 py-2 text-sm font-medium text-red-600 border border-red-200 rounded-xl hover:bg-red-50 transition-colors"
                   >
-                    Удалить аккаунт
+                    {t('settingsDeleteBtn')}
                   </button>
                 </section>
               </div>
@@ -342,14 +339,14 @@ export function SettingsClient({ user }: Props) {
             {/* ──── NOTIFICATIONS ──── */}
             {tab === 'notifications' && (
               <div>
-                <h2 className="text-base font-semibold mb-5">Типы уведомлений</h2>
+                <h2 className="text-base font-semibold mb-5">{t('settingsNotifTypes')}</h2>
                 <div className="space-y-1">
                   {[
-                    { key: 'deadlines', label: 'Дедлайны фестивалей', sub: 'За 3 и 7 дней до закрытия приёма заявок' },
-                    { key: 'newFestivals', label: 'Новые фестивали', sub: 'Когда добавляются новые события' },
-                    { key: 'messages', label: 'Сообщения', sub: 'Входящие сообщения от пользователей' },
-                    { key: 'applications', label: 'Статус заявок', sub: 'Изменения статуса ваших заявок' },
-                    { key: 'digest', label: 'Еженедельный дайджест', sub: 'Сводка событий на неделю' },
+                    { key: 'deadlines',    label: t('settingsNotifDeadlines'),    sub: t('settingsNotifDeadlinesSub') },
+                    { key: 'newFestivals', label: t('settingsNotifFestivals'),    sub: t('settingsNotifFestivalsSub') },
+                    { key: 'messages',     label: t('settingsNotifMessages'),     sub: t('settingsNotifMessagesSub') },
+                    { key: 'applications', label: t('settingsNotifApplications'), sub: t('settingsNotifApplicationsSub') },
+                    { key: 'digest',       label: t('settingsNotifDigest'),       sub: t('settingsNotifDigestSub') },
                   ].map(({ key, label, sub }) => (
                     <div key={key} className="flex items-center justify-between py-3.5 border-b border-[var(--border)] last:border-0">
                       <div>
@@ -364,7 +361,7 @@ export function SettingsClient({ user }: Props) {
                   ))}
                 </div>
                 <button onClick={handleSaveNotifs} disabled={loading} className="btn-primary text-sm mt-5">
-                  {loading ? <Loader2 size={14} className="animate-spin"/> : 'Сохранить'}
+                  {loading ? <Loader2 size={14} className="animate-spin"/> : t('settingsSave')}
                 </button>
               </div>
             )}
@@ -372,11 +369,11 @@ export function SettingsClient({ user }: Props) {
             {/* ──── PRIVACY ──── */}
             {tab === 'privacy' && (
               <div>
-                <h2 className="text-base font-semibold mb-5">Видимость профиля</h2>
+                <h2 className="text-base font-semibold mb-5">{t('settingsVisibility')}</h2>
                 <div className="space-y-1 mb-6">
                   {[
-                    { key: 'showInCreators', label: 'Показывать в списке авторов', sub: 'Другие пользователи смогут найти вас через поиск авторов' },
-                    { key: 'showPortfolio', label: 'Публичное портфолио', sub: 'Ваши фильмы и работы видны всем посетителям' },
+                    { key: 'showInCreators', label: t('settingsShowInCreators'), sub: t('settingsShowInCreatorsSub') },
+                    { key: 'showPortfolio',  label: t('settingsShowPortfolio'),  sub: t('settingsShowPortfolioSub') },
                   ].map(({ key, label, sub }) => (
                     <div key={key} className="flex items-center justify-between py-3.5 border-b border-[var(--border)]">
                       <div>
@@ -391,20 +388,18 @@ export function SettingsClient({ user }: Props) {
                   ))}
                 </div>
 
-                <h2 className="text-base font-semibold mb-3">Кто может писать сообщения</h2>
+                <h2 className="text-base font-semibold mb-3">{t('settingsWhoCanMessage')}</h2>
                 <div className="space-y-2 mb-5">
                   {[
-                    { val: 'EVERYONE', label: 'Все пользователи' },
-                    { val: 'VERIFIED', label: 'Только верифицированные авторы' },
-                    { val: 'NOBODY', label: 'Никто (отключить сообщения)' },
+                    { val: 'EVERYONE', label: t('settingsMessageEveryone') },
+                    { val: 'VERIFIED', label: t('settingsMessageVerified') },
+                    { val: 'NOBODY',   label: t('settingsMessageNobody') },
                   ].map(({ val, label }) => (
                     <label key={val} className="flex items-center gap-3 cursor-pointer group">
                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
                         privacy.whoCanMessage === val ? 'border-dark' : 'border-gray-300 group-hover:border-gray-400'
                       }`}>
-                        {privacy.whoCanMessage === val && (
-                          <div className="w-2 h-2 rounded-full bg-dark"/>
-                        )}
+                        {privacy.whoCanMessage === val && <div className="w-2 h-2 rounded-full bg-dark"/>}
                       </div>
                       <input
                         type="radio"
@@ -417,7 +412,7 @@ export function SettingsClient({ user }: Props) {
                   ))}
                 </div>
                 <button onClick={handleSavePrivacy} disabled={loading} className="btn-primary text-sm">
-                  {loading ? <Loader2 size={14} className="animate-spin"/> : 'Сохранить'}
+                  {loading ? <Loader2 size={14} className="animate-spin"/> : t('settingsSave')}
                 </button>
               </div>
             )}
@@ -425,20 +420,18 @@ export function SettingsClient({ user }: Props) {
             {/* ──── APPEARANCE ──── */}
             {tab === 'appearance' && (
               <div>
-                <h2 className="text-base font-semibold mb-5">Тема оформления</h2>
+                <h2 className="text-base font-semibold mb-5">{t('settingsTheme')}</h2>
                 <div className="grid grid-cols-3 gap-3">
                   {([
-                    { val: 'light', label: 'Светлая', icon: '☀️', desc: 'Белый фон' },
-                    { val: 'dark', label: 'Тёмная', icon: '🌙', desc: 'Тёмный фон' },
-                    { val: 'system', label: 'Системная', icon: '💻', desc: 'Как в ОС' },
+                    { val: 'light',  label: t('settingsThemeLight'),  icon: '☀️', desc: t('settingsThemeLightDesc') },
+                    { val: 'dark',   label: t('settingsThemeDark'),   icon: '🌙', desc: t('settingsThemeDarkDesc') },
+                    { val: 'system', label: t('settingsThemeSystem'), icon: '💻', desc: t('settingsThemeSystemDesc') },
                   ] as const).map(({ val, label, icon, desc }) => (
                     <button
                       key={val}
                       onClick={() => handleSaveTheme(val)}
                       className={`border-2 rounded-2xl p-4 text-center transition-all ${
-                        theme === val
-                          ? 'border-dark bg-[var(--surface)]'
-                          : 'border-[var(--border)] hover:border-gray-300'
+                        theme === val ? 'border-dark bg-[var(--surface)]' : 'border-[var(--border)] hover:border-gray-300'
                       }`}
                     >
                       <span className="text-2xl block mb-2">{icon}</span>
@@ -457,13 +450,13 @@ export function SettingsClient({ user }: Props) {
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <h3 className="text-lg font-bold mb-2 text-red-600">Удалить аккаунт?</h3>
+            <h3 className="text-lg font-bold mb-2 text-red-600">{t('settingsDeleteConfirmTitle')}</h3>
             <p className="text-sm text-secondary mb-4">
-              Введите ваш email <strong>{user?.email}</strong> для подтверждения удаления.
+              {t('settingsDeleteConfirmDesc')} <strong>{user?.email}</strong>
             </p>
             <input
               className="input w-full mb-4"
-              placeholder={user?.email}
+              placeholder={user?.email ?? ''}
               value={deleteConfirm}
               onChange={e => setDeleteConfirm(e.target.value)}
             />
@@ -472,14 +465,14 @@ export function SettingsClient({ user }: Props) {
                 onClick={() => { setShowDeleteModal(false); setDeleteConfirm('') }}
                 className="flex-1 py-2 text-sm border border-[var(--border)] rounded-xl hover:bg-[var(--surface)] transition-colors"
               >
-                Отмена
+                {t('settingsDeleteCancel')}
               </button>
               <button
                 onClick={handleDeleteAccount}
                 disabled={deleteConfirm !== user?.email}
                 className="flex-1 py-2 text-sm bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Удалить навсегда
+                {t('settingsDeleteForever')}
               </button>
             </div>
           </div>
