@@ -488,8 +488,8 @@ export default function ArchivePage() {
     [festFilter, yearFilter]
   )
   const groupedYears = useMemo(
-    () => [...new Set(filtered.map(a => a.year))].sort((a, b) => b - a),
-    [filtered]
+  () => [...new Set(filtered.map(a => a.year))].sort((a: number, b: number) => b - a),
+  [filtered]
   )
 
   return (
