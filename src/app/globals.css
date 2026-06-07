@@ -286,8 +286,6 @@
 .dark .bg-brand-500   { background-color: #D85A30 !important; }
 .dark .text-brand-800 { color: #F5A07A !important; }
 
-/* Settings sidebar — активный таб bg-dark инвертируется */
-.dark .bg-dark { background-color: #F0EDE8 !important; }
 
 /* btn-primary всегда остаётся с белым текстом */
 .dark .btn-primary { color: #ffffff !important; }
