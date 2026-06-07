@@ -2,30 +2,38 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { MessageCircle, X, Send, Sparkles } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
 
 interface Message {
   role: 'user' | 'assistant'
   content: string
 }
 
-const SUGGESTIONS = [
-  'Какой фестиваль для моего фильма?',
-  'Как подать заявку?',
-  'Фестивали летом в Алматы',
-  'Купить билет онлайн',
-]
-
 export function ChatBot() {
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: 'Привет! Я AI-ассистент KazFilmFest. Помогу найти подходящий фестиваль, подать заявку или ответить на вопросы о казахстанском кино. 🎬' }
-  ])
+  const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { setMounted(true) }, [])
+  // Инициализируем приветствие после монтирования чтобы перевод применился
+  useEffect(() => {
+    setMounted(true)
+    setMessages([
+      { role: 'assistant', content: t('chatWelcome') }
+    ])
+  }, [])
+
+  // Обновляем приветствие при смене языка (только если это единственное сообщение)
+  useEffect(() => {
+    setMessages(prev =>
+      prev.length === 1 && prev[0].role === 'assistant'
+        ? [{ role: 'assistant', content: t('chatWelcome') }]
+        : prev
+    )
+  }, [t])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -34,6 +42,13 @@ export function ChatBot() {
   useEffect(() => {
     (window as any).__openChat = () => setOpen(true)
   }, [])
+
+  const SUGGESTIONS = [
+    t('chatSuggestion1'),
+    t('chatSuggestion2'),
+    t('chatSuggestion3'),
+    t('chatSuggestion4'),
+  ]
 
   const send = async (text?: string) => {
     const q = text || input.trim()
@@ -51,7 +66,7 @@ export function ChatBot() {
       const data = await res.json()
       setMessages(m => [...m, { role: 'assistant', content: data.message }])
     } catch {
-      setMessages(m => [...m, { role: 'assistant', content: 'Произошла ошибка. Попробуйте ещё раз.' }])
+      setMessages(m => [...m, { role: 'assistant', content: t('chatError') }])
     } finally {
       setLoading(false)
     }
@@ -65,17 +80,14 @@ export function ChatBot() {
         onClick={() => setOpen(false)}
       />
 
-      {/* Окно чата — всегда fixed, независимо от родителя */}
+      {/* Окно чата */}
       <div className="
         fixed z-50 flex flex-col overflow-hidden
         bg-white border border-[var(--border)] shadow-2xl
-
         bottom-0 left-0 right-0 rounded-t-2xl
         h-[72vh]
-
         sm:bottom-24 sm:right-6 sm:left-auto sm:rounded-2xl
         sm:w-96 sm:h-[500px]
-
         max-h-[calc(100dvh-64px)] sm:max-h-[calc(100vh-120px)]
       ">
         {/* Header */}
@@ -88,7 +100,7 @@ export function ChatBot() {
               <div className="text-sm font-semibold">KazFilmFest AI</div>
               <div className="text-[10px] text-white/50 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"/>
-                На связи
+                {t('chatOnline')}
               </div>
             </div>
           </div>
@@ -116,9 +128,9 @@ export function ChatBot() {
             <div className="flex justify-start">
               <div className="bg-surface border border-[var(--border)] rounded-2xl rounded-bl-sm px-3 py-2">
                 <div className="flex gap-1">
-                  {[0,1,2].map(i => (
+                  {[0, 1, 2].map(i => (
                     <span key={i} className="w-1.5 h-1.5 rounded-full bg-[var(--muted)] animate-bounce"
-                      style={{ animationDelay: `${i*0.15}s` }}/>
+                      style={{ animationDelay: `${i * 0.15}s` }}/>
                   ))}
                 </div>
               </div>
@@ -145,11 +157,14 @@ export function ChatBot() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
-            placeholder="Задайте вопрос..."
+            placeholder={t('chatPlaceholder')}
             className="flex-1 px-3 py-2 rounded-xl border border-[var(--border)] text-sm bg-surface outline-none focus:border-brand-300 focus:bg-white transition-all"
           />
-          <button onClick={() => send()} disabled={!input.trim() || loading}
-            className="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center hover:bg-brand-700 disabled:opacity-40 transition-all shrink-0">
+          <button
+            onClick={() => send()}
+            disabled={!input.trim() || loading}
+            className="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center hover:bg-brand-700 disabled:opacity-40 transition-all shrink-0"
+          >
             <Send size={15}/>
           </button>
         </div>
@@ -159,7 +174,6 @@ export function ChatBot() {
 
   return (
     <>
-      {/* FAB — остаётся внутри .chat-widget */}
       <div className="chat-widget">
         <button
           onClick={() => setOpen(!open)}
@@ -169,7 +183,6 @@ export function ChatBot() {
         </button>
       </div>
 
-      {/* Окно чата — через портал, вне .chat-widget, нет проблем с transform */}
       {open && mounted && createPortal(chatWindow, document.body)}
     </>
   )
