@@ -177,7 +177,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
   const rateFilm = (filmId: string, score: number) => {
     setUserRatings(prev => ({ ...prev, [filmId]: score }))
-    toast.success(`Оценка ${score}/5 сохранена!`)
+    toast.success(t('filmsRatingSaved').replace('{{score}}', String(score)))
   }
 
   const hasTrailer = (film: Film) =>
