@@ -187,7 +187,7 @@ const ARCHIVE: ArchiveEntry[] = [
   {
     id: '12', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2022,
     winner: 'Серик Апрымов',
-    film:     { ru: 'Ауыл ',         en: 'Women of the Steppes',      kz: 'Ауыл' },
+    film:     { ru: 'Ауыл ',         en: 'Village',      kz: 'Ауыл' },
     director: 'Серик Апрымов',
     category: { ru: 'Лучшая режиссура',      en: 'Best Direction',            kz: 'Үздік режиссура' },
     country:  { ru: 'Казахстан',             en: 'Kazakhstan',                kz: 'Қазақстан' },
