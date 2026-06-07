@@ -1,48 +1,49 @@
 'use client'
-// src/app/tickets/page.tsx
 import { Suspense } from 'react'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Ticket, QrCode, CheckCircle, ArrowRight } from 'lucide-react'
+import { QrCode, CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useLang } from '@/lib/i18n'
 
-const TYPES = [
-  { id: 'STANDARD', label: 'Стандарт', price: 3000, desc: 'Доступ ко всем публичным показам', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3000.jpg' },
-  { id: 'VIP',      label: 'VIP',      price: 15000, desc: 'VIP-зона, приёмы, встречи с режиссёрами', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/15000.jpg' },
-  { id: 'INDUSTRY', label: 'Индустрия',price: 8000, desc: 'Питчинги, копродукционный рынок', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/5000.jpg' },
-  { id: 'ONLINE',   label: 'Онлайн',   price: 500, desc: 'Онлайн-трансляции со всего мира', qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/500.jpg' },
-]
+const TICKET_TYPES = [
+  { id: 'STANDARD', labelKey: 'ticketStandardLabel', descKey: 'ticketStandardDesc', price: 3000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3000.jpg' },
+  { id: 'VIP',      labelKey: 'ticketVipDesc',        descKey: 'ticketVipDesc',       price: 15000, qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/15000.jpg' },
+  { id: 'INDUSTRY', labelKey: 'ticketIndustryLabel',  descKey: 'ticketIndustryDesc',  price: 8000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/5000.jpg' },
+  { id: 'ONLINE',   labelKey: 'ticketOnlineLabel',    descKey: 'ticketOnlineDesc',    price: 500,   qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/500.jpg' },
+] as const
 
 const FESTIVALS = [
-  { id: 'eurasia-iff', name: 'Евразия IFF' },
+  { id: 'eurasia-iff',          name: 'Евразия IFF' },
   { id: 'almaty-film-festival', name: 'Almaty Film Festival' },
-  { id: 'astana-iff', name: 'Astana IFF' },
-  { id: 'astana-eco-film', name: 'Astana Eco Film' },
-  { id: 'turan-film-festival', name: 'Turan Film Festival' },
+  { id: 'astana-iff',           name: 'Astana IFF' },
+  { id: 'astana-eco-film',      name: 'Astana Eco Film' },
+  { id: 'turan-film-festival',  name: 'Turan Film Festival' },
 ]
 
 function TicketsContent() {
   const { data: session } = useSession()
+  const { t } = useLang()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [festivalSlug, setFestivalSlug] = useState(searchParams.get('festival') || '')
-  const [ticketType, setTicketType] = useState('STANDARD')
+  const [ticketType, setTicketType] = useState<typeof TICKET_TYPES[number]['id']>('STANDARD')
   const [purchasing, setPurchasing] = useState(false)
   const [ticket, setTicket] = useState<any>(null)
 
-  const selectedType = TYPES.find(t => t.id === ticketType)
+  const selectedType = TICKET_TYPES.find(tp => tp.id === ticketType)
 
   const buy = async () => {
-    if (!session) { toast.error('Войдите для покупки билета'); router.push('/auth/login'); return }
-    if (!festivalSlug) { toast.error('Выберите фестиваль'); return }
+    if (!session) { toast.error(t('ticketErrLogin')); router.push('/auth/login'); return }
+    if (!festivalSlug) { toast.error(t('ticketErrFestival')); return }
     setPurchasing(true)
     try {
       const fRes = await fetch(`/api/festivals?slug=${festivalSlug}`)
       const fData = await fRes.json()
       const festival = fData.festivals?.[0]
-      if (!festival) { toast.error('Фестиваль не найден'); return }
+      if (!festival) { toast.error(t('ticketErrNotFound')); return }
 
       const res = await fetch('/api/tickets', {
         method: 'POST',
@@ -52,9 +53,9 @@ function TicketsContent() {
       const data = await res.json()
       if (res.ok) {
         setTicket({ ...data, ticketType })
-        toast.success('Билет куплен!')
+        toast.success(t('ticketSuccess'))
       } else {
-        toast.error(data.error || 'Ошибка покупки')
+        toast.error(data.error || t('ticketErrPurchase'))
       }
     } finally {
       setPurchasing(false)
@@ -62,33 +63,30 @@ function TicketsContent() {
   }
 
   if (ticket) {
-    const paidType = TYPES.find(t => t.id === ticket.ticketType)
+    const paidType = TICKET_TYPES.find(tp => tp.id === ticket.ticketType)
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <CheckCircle size={56} className="text-emerald-500 mx-auto mb-4" />
-        <h1 className="font-display text-2xl font-bold mb-2">Билет куплен!</h1>
-        <p className="text-[var(--muted)] mb-6">Оплатите и покажите QR-код на входе</p>
+        <h1 className="font-display text-2xl font-bold mb-2">{t('ticketBought')}</h1>
+        <p className="text-[var(--muted)] mb-6">{t('ticketBoughtDesc')}</p>
 
-        {/* ✅ QR для оплаты */}
         <div className="card p-6 mb-6">
-          <p className="text-sm font-semibold mb-1">Оплата через Halyk Bank</p>
+          <p className="text-sm font-semibold mb-1">{t('ticketPayment')}</p>
           <p className="text-xs text-[var(--muted)] mb-4">
-            Отсканируйте QR и переведите ровно{' '}
+            {t('ticketScanQr')}{' '}
             <span className="font-bold text-brand-500">{paidType?.price.toLocaleString()} ₸</span>
           </p>
           <img
             src={paidType?.qr}
-            alt="QR оплата"
+            alt="QR"
             className="w-44 h-44 mx-auto rounded-xl border border-[var(--border)]"
           />
-          <p className="text-xs text-[var(--muted)] mt-3">
-            После оплаты билет будет активирован в течение 24 часов
-          </p>
+          <p className="text-xs text-[var(--muted)] mt-3">{t('ticketActivation')}</p>
         </div>
 
         <div className="flex gap-3 justify-center">
-          <Link href="/profile" className="btn-primary">В личный кабинет</Link>
-          <button onClick={() => setTicket(null)} className="btn-outline">Купить ещё</button>
+          <Link href="/profile" className="btn-primary">{t('profile')}</Link>
+          <button onClick={() => setTicket(null)} className="btn-outline">{t('ticketBuyAnother')}</button>
         </div>
       </div>
     )
@@ -96,57 +94,62 @@ function TicketsContent() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="section-title mb-2">Купить билет</h1>
-      <p className="text-[var(--muted)] mb-8">Выберите тип аккредитации и получите QR-билет</p>
+      <h1 className="section-title mb-2">{t('ticketsTitle')}</h1>
+      <p className="text-[var(--muted)] mb-8">{t('ticketsDesc')}</p>
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-semibold mb-2">Фестиваль</label>
+          <label className="block text-sm font-semibold mb-2">{t('fieldFestival')}</label>
           <select value={festivalSlug} onChange={e => setFestivalSlug(e.target.value)} className="select-base">
-            <option value="">Выберите фестиваль</option>
+            <option value="">{t('ticketSelectFestival')}</option>
             {FESTIVALS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-semibold mb-3">Тип билета</label>
+          <label className="block text-sm font-semibold mb-3">{t('ticketSelectType')}</label>
           <div className="grid sm:grid-cols-2 gap-3">
-            {TYPES.map(t => (
+            {TICKET_TYPES.map(tp => (
               <button
-                key={t.id}
-                onClick={() => setTicketType(t.id)}
+                key={tp.id}
+                onClick={() => setTicketType(tp.id)}
                 className={`p-4 rounded-2xl border-2 text-left transition-all ${
-                  ticketType === t.id ? 'border-brand-500 bg-brand-50' : 'border-[var(--border)] bg-white hover:border-brand-200'
+                  ticketType === tp.id
+                    ? 'border-brand-500 bg-brand-50'
+                    : 'border-[var(--border)] bg-white hover:border-brand-200'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm">{t.label}</span>
-                  <span className="font-bold text-brand-500">{t.price.toLocaleString()} ₸</span>
+                  <span className="font-semibold text-sm">
+                    {tp.id === 'VIP' ? 'VIP' : t(tp.labelKey as any)}
+                  </span>
+                  <span className="font-bold text-brand-500">{tp.price.toLocaleString()} ₸</span>
                 </div>
-                <p className="text-xs text-[var(--muted)]">{t.desc}</p>
+                <p className="text-xs text-[var(--muted)]">{t(tp.descKey as any)}</p>
               </button>
             ))}
           </div>
         </div>
 
         <div className="card p-5">
-  <div className="flex items-center justify-between">
-    <div>
-      <div className="text-sm text-[var(--muted)]">Итого к оплате</div>
-      <div className="font-display text-2xl font-bold text-brand-500">
-        {(selectedType?.price || 0).toLocaleString()} ₸
-      </div>
-    </div>
-    <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
-      <QrCode size={16} />
-      {purchasing ? 'Оформляем...' : 'Купить билет'}
-    </button>
-  </div>
-</div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm text-[var(--muted)]">{t('ticketTotal')}</div>
+              <div className="font-display text-2xl font-bold text-brand-500">
+                {(selectedType?.price || 0).toLocaleString()} ₸
+              </div>
+            </div>
+            <button onClick={buy} disabled={purchasing || !festivalSlug} className="btn-primary">
+              <QrCode size={16} />
+              {purchasing ? t('ticketProcessing') : t('buyTicket')}
+            </button>
+          </div>
+        </div>
 
         {!session && (
           <p className="text-sm text-center text-[var(--muted)]">
-            <Link href="/auth/login" className="text-brand-500 hover:underline">Войдите</Link>, чтобы купить билет
+            <Link href="/auth/login" className="text-brand-500 hover:underline">{t('login')}</Link>
+            {' '}{t('ticketLoginHint')}
           </p>
         )}
       </div>
@@ -155,8 +158,13 @@ function TicketsContent() {
 }
 
 export default function TicketsPage() {
+  const { t } = useLang()
   return (
-    <Suspense fallback={<div className="max-w-2xl mx-auto px-4 py-10 text-center text-[var(--muted)]">Загрузка...</div>}>
+    <Suspense fallback={
+      <div className="max-w-2xl mx-auto px-4 py-10 text-center text-[var(--muted)]">
+        {t('loading')}
+      </div>
+    }>
       <TicketsContent />
     </Suspense>
   )
