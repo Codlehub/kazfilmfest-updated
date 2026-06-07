@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 
 type LocalizedString = { ru: string; en: string; kz: string }
 
-const ARCHIVE = [
+const ARCHIVE: ArchiveEntry[] = [
   {
     id: '1', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
     winner: 'Гжегож Дебовски',
@@ -72,8 +72,8 @@ const ARCHIVE = [
     },
     trailerYoutubeId: '',
   },
-  {
-   /* id: '5', festival: 'Turan Film Festival', festivalId: 'turan-film-festival', year: 2024,
+  /* {
+   id: '5', festival: 'Turan Film Festival', festivalId: 'turan-film-festival', year: 2024,
     winner: 'Бауыржан Шакенов',
     film:     { ru: 'Степь зовёт',               en: 'The Steppe Calls',          kz: 'Дала шақырады' },
     director: 'Бауыржан Шакенов',
@@ -86,8 +86,8 @@ const ARCHIVE = [
       en: 'A story about a Kazakh shepherd fighting to preserve traditional ways of life in the face of rapid urbanization.',
       kz: 'Жылдам урбанизация алдында дәстүрлі өмір салтын сақтауға тырысатын қазақ малшысы туралы әңгіме.',
     }, 
-    trailerYoutubeId: '', */
-  },
+    trailerYoutubeId: '', 
+  },*/
   {
     id: '6', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2023,
     winner: 'Асаф Корман',
