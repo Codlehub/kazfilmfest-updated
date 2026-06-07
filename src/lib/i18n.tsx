@@ -504,7 +504,7 @@ archiveClose: 'Закрыть',
 archiveShareTitle: 'Архив победителей кинофестивалей Казахстана — KazFilmFest',
 archiveMoreDetails: 'Подробнее',
 archiveDirector: 'реж.',
-    archiveMin: 'мин.
+    archiveMin: 'мин.',
   },
   en: {
     festivals: 'Festivals', allFestivals: 'All Festivals', map: 'Map', archive: 'Archive',
