@@ -11,20 +11,20 @@ const MOCK_TICKETS = [
   { id: 't3', festival: 'Turan Film Festival', date: '20–26 мая 2025', city: 'Алматы', type: 'ONLINE', price: 500, qrCode: 'KFF-TUR-2025-ONL-012', isUsed: true },
 ]
 
-const TYPE_INFO: Record<string, { label: string; color: string; icon: string }> = {
-  STANDARD: { label: 'Стандарт',  color: 'bg-gray-100 text-gray-700',   icon: '🎫' },
-  VIP:      { label: 'VIP',       color: 'bg-amber-100 text-amber-700', icon: '⭐' },
-  PRESS:    { label: 'Пресса',    color: 'bg-blue-100 text-blue-700',   icon: '✍️' },
-  ONLINE:   { label: 'Онлайн',    color: 'bg-violet-100 text-violet-700', icon: '📡' },
-  INDUSTRY: { label: 'Индустрия', color: 'bg-emerald-100 text-emerald-700', icon: '🏭' },
-}
-
 export default function MyTicketsPage() {
   const { t } = useLang()
-  const [showQr, setShowQr] = useState<string|null>(null)
+  const [showQr, setShowQr] = useState<string | null>(null)
+
+  const TYPE_INFO: Record<string, { label: string; color: string; icon: string }> = {
+    STANDARD: { label: t('ticketStandardLabel'),  color: 'bg-gray-100 text-gray-700',            icon: '🎫' },
+    VIP:      { label: 'VIP',                     color: 'bg-amber-100 text-amber-700',           icon: '⭐' },
+    PRESS:    { label: t('appTypePress'),          color: 'bg-blue-100 text-blue-700',             icon: '✍️' },
+    ONLINE:   { label: t('ticketOnlineLabel'),     color: 'bg-violet-100 text-violet-700',         icon: '📡' },
+    INDUSTRY: { label: t('ticketIndustryLabel'),   color: 'bg-emerald-100 text-emerald-700',       icon: '🏭' },
+  }
 
   const download = (ticket: typeof MOCK_TICKETS[0]) => {
-    toast.success(`Билет ${ticket.qrCode} сохранён`)
+    toast.success(`${t('ticketDownloaded')} ${ticket.qrCode}`)
   }
 
   return (
@@ -37,15 +37,18 @@ export default function MyTicketsPage() {
       {MOCK_TICKETS.length === 0 ? (
         <div className="text-center py-16">
           <div className="text-5xl mb-4">🎫</div>
-          <h2 className="font-display text-lg font-bold mb-2">Билетов пока нет</h2>
-          <Link href="/tickets" className="btn-primary mt-2">Купить билет</Link>
+          <h2 className="font-display text-lg font-bold mb-2">{t('ticketEmpty')}</h2>
+          <Link href="/tickets" className="btn-primary mt-2">{t('buyTicket')}</Link>
         </div>
       ) : (
         <div className="space-y-4">
           {MOCK_TICKETS.map((ticket, i) => {
-            const info = TYPE_INFO[ticket.type]
+            const info = TYPE_INFO[ticket.type] ?? { label: ticket.type, color: 'bg-gray-100 text-gray-700', icon: '🎫' }
             return (
-              <div key={ticket.id} className={`card overflow-hidden animate-fadeInUp stagger-${Math.min(i+1,6)} ${ticket.isUsed ? 'opacity-60' : ''}`}>
+              <div
+                key={ticket.id}
+                className={`card overflow-hidden animate-fadeInUp stagger-${Math.min(i + 1, 6)} ${ticket.isUsed ? 'opacity-60' : ''}`}
+              >
                 <div className="bg-dark text-white p-4 flex items-center justify-between">
                   <div>
                     <div className="text-xs text-white/50 mb-0.5">KazFilmFest</div>
@@ -60,18 +63,22 @@ export default function MyTicketsPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-[var(--muted)]">Код билета</p>
+                      <p className="text-xs text-[var(--muted)]">{t('ticketCode')}</p>
                       <p className="font-mono text-sm font-bold">{ticket.qrCode}</p>
                       <p className="text-lg font-bold text-brand-500 mt-1">{ticket.price.toLocaleString()} ₸</p>
                     </div>
                     <div className="flex flex-col gap-2">
-                      <button onClick={() => setShowQr(showQr === ticket.id ? null : ticket.id)}
-                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1">
-                        <QrCode size={12}/> QR-код
+                      <button
+                        onClick={() => setShowQr(showQr === ticket.id ? null : ticket.id)}
+                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+                      >
+                        <QrCode size={12}/> {t('ticketQr')}
                       </button>
-                      <button onClick={() => download(ticket)}
-                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1">
-                        <Download size={12}/> Скачать
+                      <button
+                        onClick={() => download(ticket)}
+                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+                      >
+                        <Download size={12}/> {t('ticketDownloadBtn')}
                       </button>
                     </div>
                   </div>
@@ -80,17 +87,19 @@ export default function MyTicketsPage() {
                     <div className="mt-4 p-4 bg-white border border-[var(--border)] rounded-xl text-center animate-scale-in">
                       <div className="w-32 h-32 mx-auto bg-dark rounded-xl flex items-center justify-center mb-3">
                         <div className="grid grid-cols-5 gap-1">
-                          {Array.from({length:25}).map((_,i) => (
-                            <div key={i} className={`w-4 h-4 rounded-sm ${Math.random()>0.5?'bg-white':'bg-dark'}`}/>
+                          {Array.from({ length: 25 }).map((_, i) => (
+                            <div key={i} className={`w-4 h-4 rounded-sm ${Math.random() > 0.5 ? 'bg-white' : 'bg-dark'}`}/>
                           ))}
                         </div>
                       </div>
-                      <p className="text-xs text-[var(--muted)]">Предъявите при входе</p>
+                      <p className="text-xs text-[var(--muted)]">{t('ticketShowAtEntrance')}</p>
                       <p className="font-mono text-xs font-bold mt-1">{ticket.qrCode}</p>
                     </div>
                   )}
 
-                  {ticket.isUsed && <p className="mt-2 text-xs text-[var(--muted)]">✓ Билет был использован</p>}
+                  {ticket.isUsed && (
+                    <p className="mt-2 text-xs text-[var(--muted)]">✓ {t('ticketUsed')}</p>
+                  )}
                 </div>
               </div>
             )
@@ -100,7 +109,7 @@ export default function MyTicketsPage() {
 
       <div className="mt-8 animate-fadeInUp">
         <Link href="/tickets" className="btn-primary">
-          <Ticket size={16}/> Купить ещё билеты
+          <Ticket size={16}/> {t('ticketBuyMore')}
         </Link>
       </div>
     </div>
