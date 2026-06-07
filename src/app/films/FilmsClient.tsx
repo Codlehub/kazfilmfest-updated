@@ -45,6 +45,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
   const [filter, setFilter] = useState<'all' | 'kz'>('all')
   const [sort, setSort] = useState<'year' | 'rating' | 'title'>('year')
   const [selectedFilm, setSelectedFilm] = useState<Film | null>(null)
+  const [trailerFilm, setTrailerFilm] = useState<Film | null>(null)
   const [userRatings, setUserRatings] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
 
@@ -55,26 +56,31 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       return parts[index] || parts[0] || ''
     }
 
+    const localizedGenres = film.genre.map(g => getPart(g, lang === 'kz' ? 1 : lang === 'en' ? 2 : 0))
+
     if (lang === 'kz') {
       return {
-        title: film.titleKz || film.title,
+        title: getPart(film.title, 1) || film.titleKz || film.title,
         director: getPart(film.director, 1),
         synopsis: getPart(film.synopsis, 1),
+        genres: localizedGenres,
       }
     }
 
     if (lang === 'en') {
       return {
-        title: film.title,
+        title: getPart(film.title, 2) || film.title,
         director: getPart(film.director, 2),
         synopsis: getPart(film.synopsis, 2),
+        genres: localizedGenres,
       }
     }
 
     return {
-      title: film.title,
+      title: getPart(film.title, 0),
       director: getPart(film.director, 0),
       synopsis: getPart(film.synopsis, 0),
+      genres: localizedGenres,
     }
   }
 
@@ -88,7 +94,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       return (
         local.title.toLowerCase().includes(searchLower) ||
         local.director.toLowerCase().includes(searchLower) ||
-        f.genre.some(g => g.toLowerCase().includes(searchLower))
+        local.genres.some(g => g.toLowerCase().includes(searchLower))
       )
     })
     .sort((a, b) => {
@@ -163,15 +169,25 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
           return (
             <div 
               key={film.id} 
-              className={`card-hover overflow-hidden animate-fadeInUp m-0`}
+              className="card-hover overflow-hidden animate-fadeInUp"
               style={{ animationDelay: `${Math.min(i + 1, 6) * 0.05}s` }}
             >
               <div className="h-52 overflow-hidden relative cursor-pointer group" onClick={() => setSelectedFilm(film)}>
                 <img
                   src={film.poster || 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&fit=crop'}
                   alt={local.title}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
+                {hasTrailer(film) && (
+                  <div 
+                    className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center"
+                    onClick={e => { e.stopPropagation(); setTrailerFilm(film) }}
+                  >
+                    <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity scale-90 group-hover:scale-100 transform duration-200">
+                      <Play size={18} className="text-dark ml-0.5" />
+                    </div>
+                  </div>
+                )}
                 {film.isKazakh && (
                   <span className="absolute top-2 left-2 badge bg-brand-500 text-white text-xs">🇰🇿 КЗ</span>
                 )}
@@ -181,24 +197,35 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                 </div>
               </div>
 
-              <div className="p-4 cursor-pointer" onClick={() => setSelectedFilm(film)}>
-                <h3 className="font-display font-bold text-base leading-snug">{local.title}</h3>
-                <p className="text-xs text-[var(--muted)] mb-2">
-                  {t('fieldName') || 'Режиссёр'}: {local.director} · {film.year}
-                </p>
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {film.genre.slice(0, 2).map(g => (
-                    <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
-                  ))}
+              <div className="p-4 cursor-pointer flex flex-col justify-between h-[calc(100%-13rem)]" onClick={() => setSelectedFilm(film)}>
+                <div>
+                  <h3 className="font-display font-bold text-base leading-snug">{local.title}</h3>
+                  <p className="text-xs text-[var(--muted)] mb-2">
+                    {t('fieldName') || 'Режиссёр'}: {local.director} · {film.year}
+                  </p>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {local.genres.slice(0, 2).map(g => (
+                      <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[var(--muted)] line-clamp-2 mb-3">{local.synopsis}</p>
                 </div>
-                <p className="text-xs text-[var(--muted)] line-clamp-2">{local.synopsis}</p>
+                
+                {hasTrailer(film) && (
+                  <button
+                    onClick={e => { e.stopPropagation(); setTrailerFilm(film) }}
+                    className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-dark text-white text-xs font-semibold hover:bg-brand-500 transition-colors active:scale-95 mt-auto"
+                  >
+                    <Play size={13}/> {t('watchNow') || 'Смотреть трейлер'}
+                  </button>
+                )}
               </div>
             </div>
           )
         })}
       </div>
 
-      {/* Modal */}
+      {/* Film Detail Modal ("Подробнее") */}
       {selectedFilm && (() => {
         const localModal = getLocalizedData(selectedFilm)
         return (
@@ -206,68 +233,119 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
             className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fadeIn"
             onClick={() => setSelectedFilm(null)}
           >
-            <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6" onClick={e => e.stopPropagation()}>
-              <div className="flex justify-between items-start mb-4">
-                <h2 className="font-display text-2xl font-bold">{localModal.title}</h2>
-                <button onClick={() => setSelectedFilm(null)} className="p-1 hover:bg-neutral-100 rounded-lg transition-colors">
-                  <X size={20}/>
+            <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-scale-in" onClick={e => e.stopPropagation()}>
+              {/* Постер сверху модального окна */}
+              <div className="relative h-56 overflow-hidden rounded-t-2xl">
+                <img 
+                  src={selectedFilm.poster || 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=800&fit=crop'} 
+                  alt={localModal.title} 
+                  className="w-full h-full object-cover" 
+                />
+                <button
+                  onClick={() => setSelectedFilm(null)}
+                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 transition-colors"
+                >
+                  <X size={16}/>
                 </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
-                <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{localModal.director}</span></div>
-                <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
-                {selectedFilm.duration && (
-                  <div><span className="text-[var(--muted)]">Длительность: </span><span className="font-medium">{selectedFilm.duration} мин.</span></div>
+                {selectedFilm.isKazakh && (
+                  <span className="absolute top-3 left-3 badge bg-brand-500 text-white">🇰🇿 {t('filterKaz')}</span>
                 )}
-                <div className="flex items-center gap-1">
-                  <span className="text-[var(--muted)]">Рейтинг: </span>
-                  <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
-                  <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
+              </div>
+
+              <div className="p-6">
+                <h2 className="font-display text-2xl font-bold mb-3">{localModal.title}</h2>
+
+                <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
+                  <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{localModal.director}</span></div>
+                  <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
+                  {selectedFilm.duration && (
+                    <div><span className="text-[var(--muted)]">Длительность: </span><span className="font-medium">{selectedFilm.duration} мин.</span></div>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <span className="text-[var(--muted)]">Рейтинг: </span>
+                    <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
+                    <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex gap-1 flex-wrap mb-4">
-                {selectedFilm.genre.map(g => (
-                  <span key={g} className="badge bg-[var(--surface)] text-xs">{g}</span>
-                ))}
-                {selectedFilm.country.map(c => (
-                  <span key={c} className="badge bg-blue-50 text-blue-700 text-xs flex items-center gap-1">
-                    <Globe size={10}/>{c}
-                  </span>
-                ))}
-              </div>
-
-              <p className="text-sm text-[var(--muted)] leading-relaxed mb-6">{localModal.synopsis}</p>
-
-              {selectedFilm.awards && selectedFilm.awards.length > 0 && (
-                <div className="bg-amber-50 rounded-xl p-3 mb-4">
-                  <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
-                    <Award size={11}/>Награды
-                  </p>
-                  {selectedFilm.awards.map(a => (
-                    <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
+                <div className="flex gap-1 flex-wrap mb-4">
+                  {localModal.genres.map(g => (
+                    <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
+                  ))}
+                  {selectedFilm.country.map(c => (
+                    <span key={c} className="badge bg-blue-50 text-blue-700 text-xs flex items-center gap-1">
+                      <Globe size={9}/>{c}
+                    </span>
                   ))}
                 </div>
-              )}
 
-              {/* Rating block */}
-              <div className="border-t border-[var(--border)] pt-4 mb-4">
-                <p className="text-sm font-medium mb-2 text-neutral-800">Оценить фильм</p>
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map(s => (
-                    <button key={s} onClick={() => rateFilm(selectedFilm.id, s)} className="transition-transform hover:scale-125 active:scale-95">
-                      <Star size={24} className={`transition-colors ${(userRatings[selectedFilm.id] || 0) >= s ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}/>
+                <p className="text-sm text-[var(--muted)] leading-relaxed mb-6">{localModal.synopsis}</p>
+
+                {selectedFilm.awards && selectedFilm.awards.length > 0 && (
+                  <div className="bg-amber-50 rounded-xl p-3 mb-4">
+                    <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
+                      <Award size={11}/>Награды
+                    </p>
+                    {selectedFilm.awards.map(a => (
+                      <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
+                    ))}
+                  </div>
+                )}
+
+                {/* Блок оценки */}
+                <div className="border-t border-[var(--border)] pt-4 mb-4">
+                  <p className="text-sm font-medium mb-2 text-neutral-800">Оценить фильм</p>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map(s => (
+                      <button key={s} onClick={() => rateFilm(selectedFilm.id, s)} className="transition-transform hover:scale-125 active:scale-95">
+                        <Star size={24} className={`transition-colors ${(userRatings[selectedFilm.id] || 0) >= s ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}/>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Кнопка запуска трейлера из карточки подробнее */}
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {hasTrailer(selectedFilm) && (
+                    <button
+                      onClick={() => { setSelectedFilm(null); setTrailerFilm(selectedFilm) }}
+                      className="flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-xl text-sm font-medium hover:bg-neutral-800 transition-colors active:scale-95"
+                    >
+                      <Play size={14}/>{t('watchNow') || 'Смотреть трейлер'}
                     </button>
-                  ))}
+                  )}
                 </div>
-              </div>
 
-              <ShareButtons title={`${localModal.title} — KazFilmFest`}/>
+                <ShareButtons title={`${localModal.title} — KazFilmFest`}/>
+              </div>
             </div>
           </div>
         )
       })()}
+
+      {/* Трейлер Модалка (Просмотр YouTube плеера) */}
+      {trailerFilm && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setTrailerFilm(null)}
+        >
+          <div className="relative w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+            <button 
+              onClick={() => setTrailerFilm(null)}
+              className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
+            >
+              <X size={20}/>
+            </button>
+            <iframe
+              src={`https://www.youtube.com/embed/${TRAILERS[trailerFilm.id]}?autoplay=1`}
+              title="YouTube video player"
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            ></iframe>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
