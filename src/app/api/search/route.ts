@@ -79,8 +79,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ results: [] })
   }
 
-  const prompt = `Ты — поисковой ассистент казахстанского кинопортала KazFilmFest.
+ const prompt = `Ты — поисковой ассистент казахстанского кинопортала KazFilmFest.
 Пользователь ищет: "${query}"
+
+Поиск работает на любом языке (русский, английский, казахский).
+Ищи по смыслу, не буквально — например "ecology" = "экология", "director" = "режиссёр", "documentary" = "документальный", "festival" = "фестиваль".
 
 Вот список всех доступных элементов (индексы от 0):
 ${allItems.map((item, i) => `[${i}] ${item.type}: ${item.title} | ${item.subtitle}`).join('\n')}
