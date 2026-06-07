@@ -28,7 +28,6 @@ const TRAILERS: Record<string, string> = {
   'Драйв май кар':         '6BPKPb_RTwI',
   'Игла':                  'vrjvovPsIJI',
   'Кочевник':              '8JOTj_h59XE',
-  // seed фильмы
   'Балхаш':                'ScMzIvxBSi4',
   'Степь зовёт':           'ScMzIvxBSi4',
   'Son of the Nomad':      'dQw4w9WgXcQ',
@@ -113,9 +112,12 @@ interface Film {
 function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
   const { t } = useLang()
   const youtubeId = TRAILERS[film.title] || TRAILERS[film.titleKz || '']
+  
   return (
-    <div className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 animate-fadeIn"
-      onClick={e => e.target === e.currentTarget && onClose()}>
+    <div 
+      className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 animate-fadeIn"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
       <div className="w-full max-w-3xl animate-scale-in">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-white font-display font-bold">{film.title} — {t('filmsTrailerTitle')}</h3>
@@ -134,7 +136,7 @@ function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-white/40">
               <Play size={48} className="mb-3"/>
-               <p className="text-sm">{t('filmsTrailerUnavailable')}</p>
+              <p className="text-sm">{t('filmsTrailerUnavailable')}</p>
             </div>
           )}
         </div>
@@ -144,9 +146,9 @@ function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
 }
 
 export function FilmsClient({ films: dbFilms }: { films: any[] }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
 
-  const allFilms: Film[] = dbFilms.length > 0
+  const allFilms: Film[] = dbFilms && dbFilms.length > 0
     ? dbFilms.map(f => ({
         ...f,
         avgRating: f.ratings?.length
@@ -164,11 +166,14 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
   const filtered = allFilms
     .filter(f => filter === 'all' || f.isKazakh)
-    .filter(f =>
-      !search ||
-      f.title.toLowerCase().includes(search.toLowerCase()) ||
-      f.director.toLowerCase().includes(search.toLowerCase())
-    )
+    .filter(f => {
+      if (!search) return true
+      const searchLower = search.toLowerCase()
+      const titleMatch = f.title.toLowerCase().includes(searchLower)
+      const titleKzMatch = f.titleKz?.toLowerCase().includes(searchLower) || false
+      const directorMatch = f.director.toLowerCase().includes(searchLower)
+      return titleMatch || titleKzMatch || directorMatch
+    })
     .sort((a, b) => {
       if (sort === 'year') return b.year - a.year
       if (sort === 'rating') return (b.avgRating || 0) - (a.avgRating || 0)
@@ -177,18 +182,19 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
   const rateFilm = (filmId: string, score: number) => {
     setUserRatings(prev => ({ ...prev, [filmId]: score }))
-    toast.success(t('filmsRatingSaved').replace('{{score}}', String(score)))
+    toast.success(t('filmsRatingSaved')?.replace('{{score}}', String(score)) || `Оценка ${score} сохранена!`)
   }
 
   const hasTrailer = (film: Film) =>
-    !!(TRAILERS[film.title] || TRAILERS[film.titleKz || ''])
+    `!!(TRAILERS[film.title] || TRAILERS[film.titleKz || ''])`
 
-   return (
+  return (
     <div>
       <div className="mb-8">
         <h1 className="section-title mb-2">{t('films')}</h1>
         <p className="text-[var(--muted)]">{t('filmsPageDesc')}</p>
       </div>
+
       {/* Controls */}
       <div className="flex flex-wrap gap-3 mb-6 animate-fadeInUp">
         <div className="flex gap-1 bg-white border border-[var(--border)] rounded-xl p-1">
@@ -196,24 +202,26 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
             onClick={() => setFilter('all')}
             className={`tab-item text-sm ${filter === 'all' ? 'active' : ''}`}
           >
-            {t('filmsCountAll')} ({allFilms.length})
+            {t('allFilms') || t('filmsCountAll')} ({allFilms.length})
           </button>
           <button
             onClick={() => setFilter('kz')}
             className={`tab-item text-sm ${filter === 'kz' ? 'active' : ''}`}
           >
-             🇰🇿 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
+            🇰🇿 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
           </button>
         </div>
+        
         <select
           value={sort}
           onChange={e => setSort(e.target.value as any)}
           className="select-base w-auto text-sm"
         >
-           <option value="year">{t('sortNewest')}</option>
+          <option value="year">{t('sortNewest')}</option>
           <option value="rating">{t('sortRating')}</option>
-          <option value="title">{t('filmsSortAZ')}</option>
+          <option value="title">{t('filmsSortAZ') || 'По алфавиту'}</option>
         </select>
+        
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -225,7 +233,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
       {filtered.length === 0 && (
         <div className="text-center py-16 text-[var(--muted)]">
           <div className="text-4xl mb-3">🎬</div>
-           <p>{t('filmsNotFound')}</p>
+          <p>{t('noResults') || t('filmsNotFound')}</p>
         </div>
       )}
 
@@ -267,9 +275,13 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
             {/* Info */}
             <div className="p-4 cursor-pointer" onClick={() => setSelectedFilm(film)}>
-              <h3 className="font-display font-bold text-base leading-snug">{film.title}</h3>
-              {film.titleKz && <p className="text-xs text-[var(--muted)] mb-1">{film.titleKz}</p>}
-              <p className="text-xs text-[var(--muted)] mb-2">{t('filmsDirector')} {film.director} · {film.year}</p>
+              <h3 className="font-display font-bold text-base leading-snug">
+                {lang === 'kz' && film.titleKz ? film.titleKz : film.title}
+              </h3>
+              {film.titleKz && lang !== 'kz' && <p className="text-xs text-[var(--muted)] mb-1">{film.titleKz}</p>}
+              <p className="text-xs text-[var(--muted)] mb-2">
+                {t('fieldName') || 'Режиссёр'}: {film.director} · {film.year}
+              </p>
               <div className="flex flex-wrap gap-1 mb-2">
                 {film.genre.slice(0, 2).map(g => (
                   <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
@@ -285,7 +297,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                   onClick={() => setTrailerFilm(film)}
                   className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-dark text-white text-xs font-semibold hover:bg-brand-500 transition-colors active:scale-95"
                 >
-                  <Play size={13}/> {t('filmsWatchTrailer')}
+                  <Play size={13}/> {t('watchNow') || 'Смотреть трейлер'}
                 </button>
               </div>
             )}
@@ -314,24 +326,26 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                 <X size={16}/>
               </button>
               {selectedFilm.isKazakh && (
-                <span className="absolute top-3 left-3 badge bg-brand-500 text-white">🇰🇿 {t('filmsKazakhBadge')}</span>
+                <span className="absolute top-3 left-3 badge bg-brand-500 text-white">🇰🇿 {t('filterKaz')}</span>
               )}
             </div>
 
             <div className="p-6">
-              <h2 className="font-display text-2xl font-bold mb-1">{selectedFilm.title}</h2>
-              {selectedFilm.titleKz && (
+              <h2 className="font-display text-2xl font-bold mb-1">
+                {lang === 'kz' && selectedFilm.titleKz ? selectedFilm.titleKz : selectedFilm.title}
+              </h2>
+              {selectedFilm.titleKz && lang !== 'kz' && (
                 <p className="text-sm text-[var(--muted)] mb-3">{selectedFilm.titleKz}</p>
               )}
 
-              <div className="grid grid-cols-2 gap-3 mb-4 text-sm">
-                <div><span className="text-[var(--muted)]">{t('filmsDirectorFull')}: </span><span className="font-medium">{selectedFilm.director}</span></div>
-                <div><span className="text-[var(--muted)]">{t('filmsYear')}: </span><span className="font-medium">{selectedFilm.year}</span></div>
+              <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
+                <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{selectedFilm.director}</span></div>
+                <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
                 {selectedFilm.duration && (
-                  <div><span className="text-[var(--muted)]">{t('appDuration')}: </span><span className="font-medium">{selectedFilm.duration} {t('appMin')}</span></div>
+                  <div><span className="text-[var(--muted)]">{t('fieldDuration') || 'Длительность'}: </span><span className="font-medium">{selectedFilm.duration} {t('appMin') || 'мин.'}</span></div>
                 )}
                 <div className="flex items-center gap-1">
-                  <span className="text-[var(--muted)]">{t('filmsRating')}: </span>
+                  <span className="text-[var(--muted)]">{t('sortRating') || 'Рейтинг'}: </span>
                   <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
                   <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
                 </div>
@@ -352,10 +366,10 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                 <p className="text-sm text-[var(--muted)] leading-relaxed mb-4">{selectedFilm.synopsis}</p>
               )}
 
-              {selectedFilm.awards.length > 0 && (
+              {selectedFilm.awards && selectedFilm.awards.length > 0 && (
                 <div className="bg-amber-50 rounded-xl p-3 mb-4">
                   <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
-                    <Award size={11}/>{t('filmsAwards')}
+                    <Award size={11}/>{t('archiveTitle') || 'Награды'}
                   </p>
                   {selectedFilm.awards.map(a => (
                     <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
@@ -365,7 +379,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
               {/* User rating */}
               <div className="border-t border-[var(--border)] pt-4 mb-4">
-                <p className="text-sm font-medium mb-2">{t('filmsYourRating')}</p>
+                <p className="text-sm font-medium mb-2 text-neutral-800">{t('sortRating') || 'Ваша оценка'}</p>
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map(s => (
                     <button
@@ -396,9 +410,9 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                 {hasTrailer(selectedFilm) && (
                   <button
                     onClick={() => { setSelectedFilm(null); setTrailerFilm(selectedFilm) }}
-                    className="btn-primary text-sm"
+                    className="flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-xl text-sm font-medium hover:bg-neutral-800 transition-colors"
                   >
-                    <Play size={14}/>{t('filmsWatchTrailer')}
+                    <Play size={14}/>{t('watchNow') || 'Смотреть трейлер'}
                   </button>
                 )}
               </div>
