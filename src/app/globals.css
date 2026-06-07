@@ -11,13 +11,21 @@
   --border: #E5E3DE;
   --muted: #888;
   --dark: #0D0D0D;
+  --bg: #F7F5F2;
+  --text: #0D0D0D;
+  --card-bg: #FFFFFF;
+  --input-bg: #FFFFFF;
+  --modal-bg: #FFFFFF;
+  --secondary: #555;
 }
 
 @layer base {
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    @apply font-body text-dark bg-surface;
+    @apply font-body;
+    background-color: var(--bg);
+    color: var(--text);
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 { @apply font-display; }
@@ -94,25 +102,47 @@
     hover:bg-brand-700 active:scale-95 transition-all duration-150 shadow-sm hover:shadow-md;
   }
   .btn-outline {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[var(--border)] text-dark font-medium text-sm
-    hover:bg-[var(--surface)] active:scale-95 transition-all duration-150;
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[var(--border)] font-medium text-sm
+    active:scale-95 transition-all duration-150;
+    color: var(--text);
+    background-color: transparent;
+  }
+  .btn-outline:hover {
+    background-color: var(--surface);
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-[var(--muted)]
-    hover:text-dark hover:bg-[var(--surface)] active:scale-95 transition-all duration-150;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
+    active:scale-95 transition-all duration-150;
+    color: var(--muted);
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    background-color: var(--surface);
   }
   .card {
-    @apply bg-white border border-[var(--border)] rounded-2xl shadow-sm hover:shadow-md transition-all duration-200;
+    @apply border rounded-2xl shadow-sm hover:shadow-md transition-all duration-200;
+    border-color: var(--border);
+    background-color: var(--card-bg);
   }
   .card-hover {
     @apply card hover:-translate-y-0.5 hover:border-brand-200;
   }
   .input-base {
-    @apply w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-white text-sm text-dark
+    @apply w-full px-3.5 py-2.5 rounded-xl border text-sm
     focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all duration-150;
+    border-color: var(--border);
+    background-color: var(--input-bg);
+    color: var(--text);
+  }
+  .input {
+    @apply w-full px-3.5 py-2.5 rounded-xl border text-sm
+    focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all duration-150;
+    border-color: var(--border);
+    background-color: var(--input-bg);
+    color: var(--text);
   }
   .select-base { @apply input-base cursor-pointer; }
-  .section-title { @apply font-display text-2xl md:text-3xl font-bold text-dark tracking-tight; }
+  .section-title { @apply font-display text-2xl md:text-3xl font-bold tracking-tight; color: var(--text); }
   .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold; }
   .badge-intl  { @apply badge bg-blue-50 text-blue-800; }
   .badge-eco   { @apply badge bg-emerald-50 text-emerald-800; }
@@ -125,91 +155,196 @@
   .status-rejected { @apply badge bg-red-50 text-red-700; }
   .live-indicator  { @apply flex items-center gap-1.5 text-xs font-semibold text-emerald-600; }
 
-  /* Share buttons */
   .share-btn {
     @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95;
   }
 
-  /* Notification dot */
   .notif-dot {
     @apply absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center;
   }
 
-  /* Admin panel */
   .admin-sidebar-item {
     @apply flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer;
   }
   .admin-sidebar-item.active { @apply bg-brand-500 text-white; }
-  .admin-sidebar-item:not(.active) { @apply text-[var(--muted)] hover:bg-[var(--surface)] hover:text-dark; }
+  .admin-sidebar-item:not(.active) { color: var(--muted); }
+  .admin-sidebar-item:not(.active):hover { background-color: var(--surface); color: var(--text); }
 
-  /* Tab styles */
   .tab-item {
     @apply px-4 py-2 text-sm font-medium rounded-lg transition-all duration-150 cursor-pointer;
   }
   .tab-item.active { @apply bg-brand-500 text-white; }
-  .tab-item:not(.active) { @apply text-[var(--muted)] hover:text-dark hover:bg-white; }
+  .tab-item:not(.active) { color: var(--muted); }
+  .tab-item:not(.active):hover { color: var(--text); background-color: var(--card-bg); }
 }
 
-/* ── Dark mode ── */
+/* ═══════════════════════════════════════════
+   DARK MODE
+   ═══════════════════════════════════════════ */
 .dark {
-  --surface: #0D0D0D;
-  --border: #2A2A2A;
-  --muted: #888;
-  --dark: #F0EDE8;
+  --surface:   #161616;
+  --border:    #2C2C2C;
+  --muted:     #777;
+  --dark:      #F0EDE8;
+  --bg:        #0D0D0D;
+  --text:      #F0EDE8;
+  --card-bg:   #1A1A1A;
+  --input-bg:  #1E1E1E;
+  --modal-bg:  #1A1A1A;
+  --secondary: #999;
+  --brand-light: #3D2218;
   color-scheme: dark;
 }
 
-.dark body {
-  @apply bg-[#0D0D0D] text-[#F0EDE8];
-}
+/* ── Body ── */
+.dark body { background-color: #0D0D0D; color: #F0EDE8; }
 
-.dark .bg-white {
-  background-color: #1A1A1A !important;
-}
+/* ── Белые фоны → тёмные ── */
+.dark .bg-white                { background-color: #1A1A1A !important; }
+.dark .bg-white\/95            { background-color: rgba(26,26,26,0.95) !important; }
+.dark .bg-white\/90            { background-color: rgba(26,26,26,0.90) !important; }
+.dark .bg-gray-50              { background-color: #1E1E1E !important; }
+.dark .bg-gray-100             { background-color: #222 !important; }
+.dark .bg-gray-200             { background-color: #2A2A2A !important; }
+.dark .bg-\[var\(--surface\)\] { background-color: #161616 !important; }
+.dark .bg-\[var\(--bg\)\]      { background-color: #0D0D0D !important; }
 
-.dark .bg-white\/95 {
-  background-color: rgba(26, 26, 26, 0.95) !important;
-}
+/* ── Тексты ── */
+.dark .text-dark               { color: #F0EDE8 !important; }
+.dark .text-\[var\(--dark\)\]  { color: #F0EDE8 !important; }
+.dark .text-gray-900           { color: #F0EDE8 !important; }
+.dark .text-gray-800           { color: #E0DDD8 !important; }
+.dark .text-gray-700           { color: #C8C4BE !important; }
+.dark .text-gray-600           { color: #A8A49E !important; }
+.dark .text-gray-500           { color: #888 !important; }
+.dark .text-gray-400           { color: #666 !important; }
+.dark .text-secondary          { color: #999 !important; }
+.dark .text-\[var\(--muted\)\] { color: #777 !important; }
 
-.dark .text-dark {
-  color: #F0EDE8 !important;
-}
+/* ── Бордеры ── */
+.dark .border-\[var\(--border\)\]      { border-color: #2C2C2C !important; }
+.dark .border-gray-200                 { border-color: #2C2C2C !important; }
+.dark .border-gray-300                 { border-color: #333 !important; }
+.dark .border-slate-300                { border-color: #333 !important; }
+.dark .border-amber-200                { border-color: #3D2E10 !important; }
 
-.dark .border-\[var\(--border\)\] {
-  border-color: #2A2A2A !important;
-}
-
-.dark .hover\:bg-\[var\(--surface\)\]:hover {
-  background-color: #222 !important;
-}
-
+/* ── Карточки ── */
 .dark .card,
-.dark .card-hover {
-  background-color: #1A1A1A !important;
-  border-color: #2A2A2A !important;
-}
+.dark .card-hover              { background-color: #1A1A1A !important; border-color: #2C2C2C !important; }
 
+/* ── Инпуты ── */
 .dark .input-base,
-.dark .select-base {
-  background-color: #1A1A1A !important;
-  border-color: #2A2A2A !important;
-  color: #F0EDE8 !important;
-}
+.dark .select-base,
+.dark .input                   { background-color: #1E1E1E !important; border-color: #2C2C2C !important; color: #F0EDE8 !important; }
+.dark input,
+.dark textarea,
+.dark select                   { background-color: #1E1E1E !important; border-color: #2C2C2C !important; color: #F0EDE8 !important; }
+.dark input::placeholder,
+.dark textarea::placeholder    { color: #666 !important; }
+.dark input:read-only          { background-color: #161616 !important; color: #888 !important; }
 
-.dark .bg-\[var\(--surface\)\] {
-  background-color: #181818 !important;
-}
+/* ── Hover поверхности ── */
+.dark .hover\:bg-white:hover                      { background-color: #222 !important; }
+.dark .hover\:bg-gray-50:hover                    { background-color: #1E1E1E !important; }
+.dark .hover\:bg-gray-100:hover                   { background-color: #222 !important; }
+.dark .hover\:bg-\[var\(--surface\)\]:hover       { background-color: #1E1E1E !important; }
 
-.dark .shadow-sm,
-.dark .shadow-md,
-.dark .shadow-lg {
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5) !important;
-}
+/* ── Навигация и хедер ── */
+.dark header                   { background-color: rgba(13,13,13,0.95) !important; border-color: #2C2C2C !important; }
+.dark nav                      { background-color: transparent; }
 
+/* ── Дропдауны / меню ── */
+.dark .bg-white.rounded-xl,
+.dark .bg-white.rounded-2xl    { background-color: #1A1A1A !important; }
+
+/* ── Модальные окна ── */
+.dark .fixed .bg-white         { background-color: #1A1A1A !important; }
+.dark .fixed.inset-0 > div > .bg-white { background-color: #1A1A1A !important; }
+
+/* ── Цветные бэджи — делаем тусклее в dark ── */
+.dark .bg-amber-50   { background-color: #2A1F0A !important; }
+.dark .text-amber-700 { color: #E8A84A !important; }
+.dark .text-amber-600 { color: #D4943A !important; }
+.dark .text-amber-800 { color: #F0B85A !important; }
+.dark .bg-blue-50    { background-color: #0A1829 !important; }
+.dark .text-blue-700 { color: #60A5FA !important; }
+.dark .text-blue-800 { color: #93C5FD !important; }
+.dark .bg-emerald-50 { background-color: #091A12 !important; }
+.dark .text-emerald-700 { color: #34D399 !important; }
+.dark .text-emerald-800 { color: #6EE7B7 !important; }
+.dark .text-emerald-600 { color: #10B981 !important; }
+.dark .text-emerald-500 { color: #059669 !important; }
+.dark .bg-violet-50  { background-color: #160D2A !important; }
+.dark .text-violet-700 { color: #A78BFA !important; }
+.dark .bg-rose-50    { background-color: #2A0A0A !important; }
+.dark .text-rose-500 { color: #FB7185 !important; }
+.dark .bg-sky-50     { background-color: #091520 !important; }
+.dark .text-sky-700  { color: #38BDF8 !important; }
+.dark .bg-red-50     { background-color: #2A0A0A !important; }
+.dark .text-red-500  { color: #F87171 !important; }
+.dark .text-red-600  { color: #EF4444 !important; }
+.dark .border-red-200 { border-color: #4A1515 !important; }
+.dark .hover\:bg-red-50:hover { background-color: #2A0A0A !important; }
+.dark .bg-green-50   { background-color: #091A0F !important; }
+.dark .text-green-700 { color: #4ADE80 !important; }
+.dark .border-green-200 { border-color: #14532D !important; }
+
+/* ── Градиенты спонсоров ── */
+.dark .from-slate-100 { --tw-gradient-from: #1E1E1E !important; }
+.dark .to-slate-200   { --tw-gradient-to: #252525 !important; }
+.dark .from-amber-50  { --tw-gradient-from: #1E1608 !important; }
+.dark .to-amber-100   { --tw-gradient-to: #261C0A !important; }
+.dark .from-gray-50   { --tw-gradient-from: #181818 !important; }
+.dark .to-gray-100    { --tw-gradient-to: #1E1E1E !important; }
+
+/* ── Бренд-светлый фон ── */
+.dark .bg-brand-50  { background-color: #2A1209 !important; }
+.dark .bg-brand-100 { background-color: #3A1A0C !important; }
+.dark .text-brand-800 { color: #F5A07A !important; }
+
+/* ── Тени ── */
+.dark .shadow-sm  { box-shadow: 0 1px 3px rgba(0,0,0,0.6) !important; }
+.dark .shadow-md  { box-shadow: 0 4px 6px rgba(0,0,0,0.7) !important; }
+.dark .shadow-lg  { box-shadow: 0 10px 15px rgba(0,0,0,0.8) !important; }
+.dark .shadow-2xl { box-shadow: 0 25px 50px rgba(0,0,0,0.9) !important; }
+
+/* ── Скелетон ── */
 .dark .skeleton {
-  background: linear-gradient(90deg, #1a1a1a 25%, #222 50%, #1a1a1a 75%);
+  background: linear-gradient(90deg, #1a1a1a 25%, #242424 50%, #1a1a1a 75%);
   background-size: 200% 100%;
 }
+
+/* ── Overlay фон (модалки) ── */
+.dark .bg-black\/50  { background-color: rgba(0,0,0,0.75) !important; }
+.dark .bg-black\/60  { background-color: rgba(0,0,0,0.80) !important; }
+
+/* ── Чат-бот ── */
+.dark .chat-widget .bg-white { background-color: #1A1A1A !important; }
+
+/* ── Специфичные страницы ── */
+
+/* Settings sidebar */
+.dark .bg-dark        { background-color: #F0EDE8 !important; }
+.dark .text-white     { color: #0D0D0D !important; }
+/* Исключение — кнопки btn-primary всегда с текстом white */
+.dark .btn-primary,
+.dark .btn-primary .text-white  { color: #fff !important; }
+.dark .bg-brand-500   { background-color: #D85A30 !important; }
+
+/* Переключатель настроек (settings bg-dark toggle active) */
+.dark button[style*="background"] { /* handled via inline style */ }
+
+/* ── Footer ── */
+.dark footer { background-color: #111 !important; border-color: #2C2C2C !important; }
+
+/* ── Hr разделители ── */
+.dark hr { border-color: #2C2C2C !important; }
+
+/* ── Кастомные scroll ── */
+.dark ::-webkit-scrollbar-track { background: #1A1A1A; }
+.dark ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #444; }
+
 .chat-widget {
   @apply fixed right-6 z-50;
   top: 75%;
