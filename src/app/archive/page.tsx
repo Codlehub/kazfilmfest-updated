@@ -377,7 +377,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           <div className="min-w-0">
             <div className="flex flex-wrap gap-2 mb-3">
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
-                🏆 {L(entry.category)}
+                {L(entry.category)}
               </span>
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
                 {L(entry.genre)}
@@ -433,8 +433,9 @@ function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void
       <div className={`text-xs font-medium px-2 py-0.5 rounded-full border inline-flex mb-2 ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
         {entry.festival}
       </div>
+      {/* Здесь был значок кубка, теперь остался только чистый текст номинации */}
       <div className="badge bg-amber-50 text-amber-700 border border-amber-200 mb-2 block w-fit">
-        🏆 {L(entry.category)}
+        {L(entry.category)}
       </div>
       <h3 className="font-display font-bold text-base leading-snug group-hover:text-brand-600 transition-colors">
         {L(entry.film)}
