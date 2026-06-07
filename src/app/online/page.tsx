@@ -15,7 +15,7 @@ const STREAMS = [
     viewers: null, likes: 0,
     subtitles: {
       ru: ['Добро пожаловать на Евразия IFF 2025', 'Казахстанское кино — культурная дипломатия страны'],
-      en: ['Welcome to Eurasia IFF 2025', 'Kazakhstani cinema — the country\'s cultural diplomacy'],
+      en: ['Welcome to Eurasia IFF 2025', "Kazakhstani cinema — the country's cultural diplomacy"],
       kz: ['Еуразия ХКФ 2025-ге қош келдіңіз', 'Қазақстан киносы — елдің мәдени дипломатиясы'],
     }
   },
@@ -69,27 +69,36 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
   const toggleLike = () => {
     setLiked(l => !l)
     setLikeCount(c => liked ? c - 1 : c + 1)
-    if (!liked) toast.success('Нравится!')
+    if (!liked) toast.success(t('likedToast'))
   }
 
   const currentSubs = subLang !== 'off' ? stream.subtitles[subLang] : null
 
   const STATUS_CONFIG = {
-    live:     { label: t('live'), cls: 'bg-red-500 text-white animate-pulse', badgeCls: 'status-approved' },
-    upcoming: { label: t('soon'), cls: 'bg-amber-100 text-amber-700', badgeCls: 'status-pending' },
-    archive:  { label: t('archiveBadge'), cls: 'bg-gray-100 text-gray-600', badgeCls: 'bg-gray-100 text-gray-600' },
+    live:     { label: t('live'),        cls: 'bg-red-500 text-white animate-pulse' },
+    upcoming: { label: t('soon'),        cls: 'bg-amber-100 text-amber-700' },
+    archive:  { label: t('archiveBadge'), cls: 'bg-gray-100 text-gray-600' },
   }
   const cfg = STATUS_CONFIG[stream.status as keyof typeof STATUS_CONFIG]
 
   return (
     <div className="card overflow-hidden animate-fadeInUp">
       {/* Thumbnail */}
-      <div className="relative bg-dark aspect-video overflow-hidden cursor-pointer group"
-        onClick={() => stream.status !== 'upcoming' && setOpen(true)}>
-        <img src={`https://img.youtube.com/vi/${stream.youtubeId}/hqdefault.jpg`}
-          alt={stream.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+      <div
+        className="relative bg-dark aspect-video overflow-hidden cursor-pointer group"
+        onClick={() => stream.status !== 'upcoming' && setOpen(true)}
+      >
+        <img
+          src={`https://img.youtube.com/vi/${stream.youtubeId}/hqdefault.jpg`}
+          alt={stream.title}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-          {stream.status !== 'upcoming' && <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center"><Play size={22} className="text-dark ml-1"/></div>}
+          {stream.status !== 'upcoming' && (
+            <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center">
+              <Play size={22} className="text-dark ml-1"/>
+            </div>
+          )}
         </div>
         <div className="absolute top-3 left-3">
           <span className={`badge ${cfg.cls}`}>{cfg.label}</span>
@@ -109,10 +118,14 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
         <div className="flex items-center gap-2 flex-wrap">
           {stream.status !== 'upcoming'
             ? <button onClick={() => setOpen(true)} className="btn-primary text-sm">{t('watchNow')}</button>
-            : <button onClick={() => toast.success('Напомним за час до начала!')} className="btn-outline text-sm">{t('registerStream')}</button>
+            : <button onClick={() => toast.success(t('remindMe'))} className="btn-outline text-sm">{t('registerStream')}</button>
           }
-          <button onClick={toggleLike}
-            className={`flex items-center gap-1.5 text-sm px-3 py-2 rounded-xl transition-all active:scale-95 ${liked ? 'bg-brand-100 text-brand-600 font-semibold' : 'bg-[var(--surface)] text-[var(--muted)] hover:text-brand-600'}`}>
+          <button
+            onClick={toggleLike}
+            className={`flex items-center gap-1.5 text-sm px-3 py-2 rounded-xl transition-all active:scale-95 ${
+              liked ? 'bg-brand-100 text-brand-600 font-semibold' : 'bg-[var(--surface)] text-[var(--muted)] hover:text-brand-600'
+            }`}
+          >
             <ThumbsUp size={14} className={liked ? 'fill-current' : ''}/>{likeCount}
           </button>
           <ShareButtons title={stream.title} className="ml-auto"/>
@@ -121,21 +134,27 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
 
       {/* Player Modal */}
       {open && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-fadeIn"
-          onClick={e => e.target === e.currentTarget && setOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-fadeIn"
+          onClick={e => e.target === e.currentTarget && setOpen(false)}
+        >
           <div className="bg-dark rounded-2xl overflow-hidden w-full max-w-4xl animate-scale-in">
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
               <h2 className="text-white font-semibold text-sm truncate">{stream.title}</h2>
-              <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white transition-colors"><X size={18}/></button>
+              <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white transition-colors">
+                <X size={18}/>
+              </button>
             </div>
+
             <div className="relative aspect-video">
               <iframe
                 src={`https://www.youtube.com/embed/${stream.youtubeId}?autoplay=1&cc_load_policy=1&hl=${lang}&cc_lang_pref=${lang}`}
-                className="w-full h-full" allowFullScreen
-                allow="autoplay; encrypted-media"/>
+                className="w-full h-full"
+                allowFullScreen
+                allow="autoplay; encrypted-media"
+              />
             </div>
 
-            {/* Subtitle overlay */}
             {currentSubs && (
               <div className="relative">
                 <div className="absolute bottom-4 left-0 right-0 text-center">
@@ -148,10 +167,17 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
 
             <div className="p-4 border-t border-white/10">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-white/60 text-xs flex items-center gap-1"><Globe size={11}/>{t('subtitles')}:</span>
-                {(['off','ru','en','kz'] as SubLang[]).map(code => (
-                  <button key={code} onClick={() => setSubLang(code)}
-                    className={`text-xs px-2.5 py-1 rounded-lg transition-all ${subLang === code ? 'bg-white text-dark font-semibold' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
+                <span className="text-white/60 text-xs flex items-center gap-1">
+                  <Globe size={11}/>{t('subtitles')}:
+                </span>
+                {(['off', 'ru', 'en', 'kz'] as SubLang[]).map(code => (
+                  <button
+                    key={code}
+                    onClick={() => setSubLang(code)}
+                    className={`text-xs px-2.5 py-1 rounded-lg transition-all ${
+                      subLang === code ? 'bg-white text-dark font-semibold' : 'bg-white/10 text-white/70 hover:bg-white/20'
+                    }`}
+                  >
                     {code === 'off' ? t('subtitlesOff') : code === 'ru' ? 'Русский' : code === 'en' ? 'English' : 'Қазақша'}
                   </button>
                 ))}
@@ -178,15 +204,21 @@ export default function OnlinePage() {
         <p className="text-[var(--muted)]">{t('onlineDesc')}</p>
       </div>
 
+      {/* Featured live banner */}
       <div className="bg-dark text-white rounded-2xl p-6 mb-8 animate-fadeInUp stagger-1 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/20 rounded-full blur-3xl"/>
         <div className="relative">
-          <div className="badge bg-red-500 text-white mb-3 animate-pulse-glow">● LIVE сейчас</div>
-          <h2 className="font-display text-2xl font-bold mb-2">Astana Eco Film — «Балхаш»</h2>
-          <p className="text-white/60 mb-4">1 240 зрителей онлайн · 5 июня 2025</p>
+          <div className="badge bg-red-500 text-white mb-3 animate-pulse-glow">{t('liveNow')}</div>
+          <h2 className="font-display text-2xl font-bold mb-2">{t('featuredLiveTitle')}</h2>
+          <p className="text-white/60 mb-4">{t('featuredLiveDesc')}</p>
           <div className="flex flex-wrap gap-3">
-            <button className="btn-primary" onClick={() => toast('Открывается плеер...')}><Play size={16}/>{t('watchNow')}</button>
-            <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm font-semibold hover:bg-white/20 transition-all" onClick={() => toast.success('Онлайн-билет добавлен в корзину!')}>
+            <button className="btn-primary" onClick={() => toast(t('openingPlayer'))}>
+              <Play size={16}/>{t('watchNow')}
+            </button>
+            <button
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm font-semibold hover:bg-white/20 transition-all"
+              onClick={() => toast.success(t('ticketAdded'))}
+            >
               {t('buyOnlineTicket')} — 500 ₸
             </button>
           </div>
@@ -201,7 +233,7 @@ export default function OnlinePage() {
         <Globe size={24} className="mx-auto text-brand-500 mb-2"/>
         <h3 className="font-display font-bold mb-1">{t('watchAnywhere')}</h3>
         <p className="text-[var(--muted)] text-sm mb-4">{t('onlineTicketDesc')}</p>
-        <button onClick={() => toast.success('Перенаправление на оплату...')} className="btn-primary">
+        <button onClick={() => toast.success(t('redirectPayment'))} className="btn-primary">
           {t('buyOnlineTicket')}
         </button>
       </div>
