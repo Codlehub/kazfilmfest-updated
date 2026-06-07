@@ -5,125 +5,247 @@ import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 import { createPortal } from 'react-dom'
 
+type LocalizedString = { ru: string; en: string; kz: string }
+
 const ARCHIVE = [
   {
     id: '1', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
-    winner: 'Бауыржан Шакенов', film: 'Степь зовёт', director: 'Бауыржан Шакенов',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Драма', duration: '112 мин',
-    description: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации. Фильм исследует конфликт между корнями и прогрессом через призму одной семьи в бескрайних степях Центрального Казахстана.',
+    winner: 'Бауыржан Шакенов',
+    film:     { ru: 'Степь зовёт',           en: 'The Steppe Calls',         kz: 'Дала шақырады' },
+    director: 'Бауыржан Шакенов',
+    category: { ru: 'Гран-при',              en: 'Grand Prix',               kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',               kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                 en: 'Drama',                    kz: 'Драма' },
+    duration: '112',
+    description: {
+      ru: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации. Фильм исследует конфликт между корнями и прогрессом через призму одной семьи в бескрайних степях Центрального Казахстана.',
+      en: 'A story about a Kazakh shepherd fighting to preserve traditional ways of life in the face of rapid urbanization. The film explores the conflict between roots and progress through the lens of one family in the vast steppes of Central Kazakhstan.',
+      kz: 'Жылдам урбанизация алдында дәстүрлі өмір салтын сақтауға тырысатын қазақ малшысы туралы әңгіме. Фильм Орталық Қазақстанның ұлан-байтақ далаларындағы бір отбасы арқылы тамыр мен прогресс арасындағы қақтығысты зерттейді.',
+    },
     trailerYoutubeId: 'of7dFk5Uc-w',
   },
   {
     id: '2', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
-    winner: 'Асель Нуркенова', film: 'Балхаш', director: 'Асель Нуркенова',
-    category: 'Лучший документальный', country: 'Казахстан',
-    genre: 'Документальный', duration: '87 мин',
-    description: 'Документальная поэма об исчезающем озере Балхаш. Автор следует за рыбаками, учёными и жителями прибрежных сёл, чьи судьбы неразрывно связаны с водой.',
+    winner: 'Асель Нуркенова',
+    film:     { ru: 'Балхаш',                en: 'Balkhash',                 kz: 'Балқаш' },
+    director: 'Асель Нуркенова',
+    category: { ru: 'Лучший документальный', en: 'Best Documentary',         kz: 'Үздік деректі фильм' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',               kz: 'Қазақстан' },
+    genre:    { ru: 'Документальный',        en: 'Documentary',              kz: 'Деректі' },
+    duration: '87',
+    description: {
+      ru: 'Документальная поэма об исчезающем озере Балхаш. Автор следует за рыбаками, учёными и жителями прибрежных сёл, чьи судьбы неразрывно связаны с водой.',
+      en: 'A documentary poem about the disappearing Lake Balkhash. The filmmaker follows fishermen, scientists, and villagers whose lives are inseparably tied to the water.',
+      kz: 'Жоғалып бара жатқан Балқаш көлі туралы деректі поэма. Автор суға тағдырлары тығыз байланысты балықшыларды, ғалымдарды және жағалау ауылдарының тұрғындарын ізбасарлайды.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '3', festival: 'Astana IFF', festivalId: 'astana-iff', year: 2024,
-    winner: 'Zhang Wei', film: 'The Silk Road Chronicles', director: 'Zhang Wei',
-    category: 'Лучший копродукционный', country: 'Китай/Казахстан',
-    genre: 'Исторический', duration: '134 мин',
-    description: 'Эпическое путешествие по Великому шёлковому пути глазами торговца XII века. Совместное китайско-казахстанское производство воссоздаёт атмосферу средневековых городов.',
+    winner: 'Zhang Wei',
+    film:     { ru: 'Хроники Шёлкового пути', en: 'The Silk Road Chronicles', kz: 'Жібек жолының жылнамалары' },
+    director: 'Zhang Wei',
+    category: { ru: 'Лучший копродукционный', en: 'Best Co-production',      kz: 'Үздік копродукция' },
+    country:  { ru: 'Китай/Казахстан',        en: 'China/Kazakhstan',         kz: 'Қытай/Қазақстан' },
+    genre:    { ru: 'Исторический',           en: 'Historical',               kz: 'Тарихи' },
+    duration: '134',
+    description: {
+      ru: 'Эпическое путешествие по Великому шёлковому пути глазами торговца XII века. Совместное китайско-казахстанское производство воссоздаёт атмосферу средневековых городов.',
+      en: 'An epic journey along the Great Silk Road through the eyes of a 12th-century merchant. This Chinese-Kazakhstani co-production recreates the atmosphere of medieval cities.',
+      kz: 'XII ғасыр саудагерінің көзімен Ұлы Жібек жолы бойымен эпикалық саяхат. Қытай-қазақстандық бірлескен өндіріс ортағасырлық қалалардың атмосферасын қайта жаңғыртады.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '4', festival: 'Astana Eco Film', festivalId: 'astana-eco-film', year: 2024,
-    winner: 'Асель Нуркенова', film: 'Балхаш', director: 'Асель Нуркенова',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Документальный', duration: '87 мин',
-    description: 'Документальная поэма об исчезающем озере Балхаш. Автор следует за рыбаками, учёными и жителями прибрежных сёл, чьи судьбы неразрывно связаны с водой.',
+    winner: 'Асель Нуркенова',
+    film:     { ru: 'Балхаш',               en: 'Balkhash',                  kz: 'Балқаш' },
+    director: 'Асель Нуркенова',
+    category: { ru: 'Гран-при',             en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',            en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Документальный',       en: 'Documentary',               kz: 'Деректі' },
+    duration: '87',
+    description: {
+      ru: 'Документальная поэма об исчезающем озере Балхаш. Автор следует за рыбаками, учёными и жителями прибрежных сёл, чьи судьбы неразрывно связаны с водой.',
+      en: 'A documentary poem about the disappearing Lake Balkhash. The filmmaker follows fishermen, scientists, and villagers whose lives are inseparably tied to the water.',
+      kz: 'Жоғалып бара жатқан Балқаш көлі туралы деректі поэма. Автор суға тағдырлары тығыз байланысты балықшыларды, ғалымдарды және жағалау ауылдарының тұрғындарын ізбасарлайды.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '5', festival: 'Turan Film Festival', festivalId: 'turan-film-festival', year: 2024,
-    winner: 'Бауыржан Шакенов', film: 'Степь зовёт', director: 'Бауыржан Шакенов',
-    category: 'Гран-при Тюркского мира', country: 'Казахстан',
-    genre: 'Драма', duration: '112 мин',
-    description: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации.',
+    winner: 'Бауыржан Шакенов',
+    film:     { ru: 'Степь зовёт',               en: 'The Steppe Calls',          kz: 'Дала шақырады' },
+    director: 'Бауыржан Шакенов',
+    category: { ru: 'Гран-при Тюркского мира',   en: 'Grand Prix of the Turkic World', kz: 'Түркі әлемінің Гран-прийі' },
+    country:  { ru: 'Казахстан',                 en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                     en: 'Drama',                     kz: 'Драма' },
+    duration: '112',
+    description: {
+      ru: 'История о казахском пастухе, который борется за сохранение традиционного уклада жизни перед лицом стремительной урбанизации.',
+      en: 'A story about a Kazakh shepherd fighting to preserve traditional ways of life in the face of rapid urbanization.',
+      kz: 'Жылдам урбанизация алдында дәстүрлі өмір салтын сақтауға тырысатын қазақ малшысы туралы әңгіме.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '6', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2023,
-    winner: 'Yermek Tursunov', film: 'Son of the Nomad', director: 'Yermek Tursunov',
-    category: 'Гран-при', country: 'Казахстан/Франция',
-    genre: 'Драма', duration: '119 мин',
-    description: 'Глубоко личная история молодого казаха, выросшего во Франции и вернувшегося на родину предков. Фильм исследует тему идентичности и поиска себя между двумя мирами.',
+    winner: 'Yermek Tursunov',
+    film:     { ru: 'Сын кочевника',         en: 'Son of the Nomad',          kz: 'Көшпелінің ұлы' },
+    director: 'Yermek Tursunov',
+    category: { ru: 'Гран-при',              en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан/Франция',     en: 'Kazakhstan/France',         kz: 'Қазақстан/Франция' },
+    genre:    { ru: 'Драма',                 en: 'Drama',                     kz: 'Драма' },
+    duration: '119',
+    description: {
+      ru: 'Глубоко личная история молодого казаха, выросшего во Франции и вернувшегося на родину предков. Фильм исследует тему идентичности и поиска себя между двумя мирами.',
+      en: 'A deeply personal story of a young Kazakh who grew up in France and returned to his ancestral homeland. The film explores identity and the search for self between two worlds.',
+      kz: 'Францияда өскен және ата-бабасының жеріне оралған жас қазақтың жеке тарихы. Фильм екі әлем арасындағы сәйкестік пен өзін-өзі іздеу тақырыбын зерттейді.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '7', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2023,
-    winner: 'Адиль Ахметов', film: 'Кочевник XXI', director: 'Адиль Ахметов',
-    category: 'Лучший казахский фильм', country: 'Казахстан',
-    genre: 'Драма', duration: '96 мин',
-    description: 'Современная притча о молодом программисте из Алматы, который бросает всё и уходит в степь. Параллельно разворачивается легенда о батыре, искавшем смысл бытия.',
+    winner: 'Адиль Ахметов',
+    film:     { ru: 'Кочевник XXI',              en: 'Nomad XXI',                 kz: 'Көшпелі XXI' },
+    director: 'Адиль Ахметов',
+    category: { ru: 'Лучший казахский фильм',    en: 'Best Kazakh Film',          kz: 'Үздік қазақ фильмі' },
+    country:  { ru: 'Казахстан',                 en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                     en: 'Drama',                     kz: 'Драма' },
+    duration: '96',
+    description: {
+      ru: 'Современная притча о молодом программисте из Алматы, который бросает всё и уходит в степь. Параллельно разворачивается легенда о батыре, искавшем смысл бытия.',
+      en: 'A modern parable about a young programmer from Almaty who abandons everything and goes to the steppe. Running parallel is a legend about a warrior who sought the meaning of existence.',
+      kz: 'Бәрін тастап далаға кеткен жас Алматы бағдарламашысы туралы заманауи мысал. Бір мезгілде болмыстың мәнін іздеген батыр туралы аңыз өрбиді.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '8', festival: 'Astana IFF', festivalId: 'astana-iff', year: 2023,
-    winner: 'Сабира Тасова', film: 'Прощай, Аральское море', director: 'Сабира Тасова',
-    category: 'Лучший дебют', country: 'Казахстан',
-    genre: 'Документальный', duration: '73 мин',
-    description: 'Дебютная работа — пронзительный документальный фильм о людях, оставшихся жить у высохшего Аральского моря. Реквием по целому миру, которого больше нет.',
+    winner: 'Сабира Тасова',
+    film:     { ru: 'Прощай, Аральское море',  en: 'Farewell, Aral Sea',        kz: 'Қош бол, Арал теңізі' },
+    director: 'Сабира Тасова',
+    category: { ru: 'Лучший дебют',            en: 'Best Debut',                kz: 'Үздік дебют' },
+    country:  { ru: 'Казахстан',               en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Документальный',          en: 'Documentary',               kz: 'Деректі' },
+    duration: '73',
+    description: {
+      ru: 'Дебютная работа — пронзительный документальный фильм о людях, оставшихся жить у высохшего Аральского моря. Реквием по целому миру, которого больше нет.',
+      en: 'A debut work — a poignant documentary about people who stayed to live near the dried-up Aral Sea. A requiem for an entire world that no longer exists.',
+      kz: 'Дебюттік жұмыс — кеуіп кеткен Арал теңізі жанында қалып өмір сүрген адамдар туралы ауыр деректі фильм. Енді жоқ бүтін бір дүниеге арналған реквием.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '9', festival: 'Astana Eco Film', festivalId: 'astana-eco-film', year: 2023,
-    winner: 'Максат Алибеков', film: 'Последние пастбища', director: 'Максат Алибеков',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Документальный', duration: '81 мин',
-    description: 'Документальное исследование последних кочевых пастбищ Казахстана и людей, сохраняющих вековые традиции скотоводства вопреки натиску современности.',
+    winner: 'Максат Алибеков',
+    film:     { ru: 'Последние пастбища',      en: 'The Last Pastures',         kz: 'Соңғы жайылымдар' },
+    director: 'Максат Алибеков',
+    category: { ru: 'Гран-при',               en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',              en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Документальный',         en: 'Documentary',               kz: 'Деректі' },
+    duration: '81',
+    description: {
+      ru: 'Документальное исследование последних кочевых пастбищ Казахстана и людей, сохраняющих вековые традиции скотоводства вопреки натиску современности.',
+      en: 'A documentary exploration of Kazakhstan\'s last nomadic pastures and the people preserving centuries-old herding traditions despite the pressures of modernity.',
+      kz: 'Қазақстанның соңғы көшпелі жайылымдарын және заманауи қысымға қарамастан ғасырлық мал шаруашылығы дәстүрлерін сақтаған адамдарды деректі зерттеу.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '10', festival: 'Almaty Film Festival', festivalId: 'almaty-film-festival', year: 2023,
-    winner: 'Дина Смаилова', film: 'Огни Алматы', director: 'Дина Смаилова',
-    category: 'Лучший дебют', country: 'Казахстан',
-    genre: 'Драма', duration: '88 мин',
-    description: 'Дебютная городская драма о трёх молодых людях, чьи пути пересекаются в ночном Алматы. Нуар-атмосфера мегаполиса и истории о мечтах, потерях и надежде.',
+    winner: 'Дина Смаилова',
+    film:     { ru: 'Огни Алматы',            en: 'Lights of Almaty',          kz: 'Алматы шамдары' },
+    director: 'Дина Смаилова',
+    category: { ru: 'Лучший дебют',           en: 'Best Debut',                kz: 'Үздік дебют' },
+    country:  { ru: 'Казахстан',              en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                  en: 'Drama',                     kz: 'Драма' },
+    duration: '88',
+    description: {
+      ru: 'Дебютная городская драма о трёх молодых людях, чьи пути пересекаются в ночном Алматы. Нуар-атмосфера мегаполиса и истории о мечтах, потерях и надежде.',
+      en: 'A debut urban drama about three young people whose paths cross in nighttime Almaty. Noir atmosphere of the metropolis and stories of dreams, losses, and hope.',
+      kz: 'Түнгі Алматыда жолдары қиылысқан үш жас адам туралы дебюттік қалалық драма. Мегаполистің нуар атмосферасы және арман, жоғалту мен үміт туралы әңгімелер.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '11', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2022,
-    winner: 'Рустем Абенов', film: 'Алатау', director: 'Рустем Абенов',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Драма', duration: '107 мин',
-    description: 'Философская притча о горном проводнике, который ведёт группу альпинистов к вершине Алатау. Путешествие через горы становится метафорой пути человека через испытания.',
+    winner: 'Рустем Абенов',
+    film:     { ru: 'Алатау',                 en: 'Alatau',                    kz: 'Алатау' },
+    director: 'Рустем Абенов',
+    category: { ru: 'Гран-при',              en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                 en: 'Drama',                     kz: 'Драма' },
+    duration: '107',
+    description: {
+      ru: 'Философская притча о горном проводнике, который ведёт группу альпинистов к вершине Алатау. Путешествие через горы становится метафорой пути человека через испытания.',
+      en: 'A philosophical parable about a mountain guide leading a group of climbers to the summit of Alatau. The journey through the mountains becomes a metaphor for a person\'s path through trials.',
+      kz: 'Альпинистер тобын Алатаудың шыңына апаратын тау нұсқаушысы туралы философиялық мысал. Таулар арқылы саяхат адамның сынақтар арқылы өтетін жолының метафорасына айналады.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '12', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2022,
-    winner: 'Назгуль Сарикова', film: 'Женщины степей', director: 'Назгуль Сарикова',
-    category: 'Лучшая режиссура', country: 'Казахстан',
-    genre: 'Драма', duration: '98 мин',
-    description: 'Три поколения казахских женщин одной семьи — бабушка, мать и дочь — каждая в своё время сталкивается с одним и тем же выбором между долгом и свободой.',
+    winner: 'Назгуль Сарикова',
+    film:     { ru: 'Женщины степей',         en: 'Women of the Steppes',      kz: 'Дала әйелдері' },
+    director: 'Назгуль Сарикова',
+    category: { ru: 'Лучшая режиссура',      en: 'Best Direction',            kz: 'Үздік режиссура' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                 en: 'Drama',                     kz: 'Драма' },
+    duration: '98',
+    description: {
+      ru: 'Три поколения казахских женщин одной семьи — бабушка, мать и дочь — каждая в своё время сталкивается с одним и тем же выбором между долгом и свободой.',
+      en: 'Three generations of Kazakh women from one family — grandmother, mother, and daughter — each in her own time faces the same choice between duty and freedom.',
+      kz: 'Бір отбасының үш буын қазақ әйелі — әже, ана және қыз — әрқайсысы өз уақытында міндет пен бостандық арасындағы бірдей таңдауға тап болады.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '13', festival: 'Astana IFF', festivalId: 'astana-iff', year: 2022,
-    winner: 'Тимур Бекмамбетов', film: 'Nomad Digital', director: 'Тимур Бекмамбетов',
-    category: 'Инновационный фильм', country: 'Казахстан/США',
-    genre: 'Экшн', duration: '115 мин',
-    description: 'Первый казахстанский screenlife-фильм, действие которого разворачивается на экранах устройств. Молодой хакер из Астаны расследует исчезновение отца через цифровые следы.',
+    winner: 'Тимур Бекмамбетов',
+    film:     { ru: 'Кочевник Digital',       en: 'Nomad Digital',             kz: 'Көшпелі Digital' },
+    director: 'Тимур Бекмамбетов',
+    category: { ru: 'Инновационный фильм',   en: 'Innovative Film',           kz: 'Инновациялық фильм' },
+    country:  { ru: 'Казахстан/США',         en: 'Kazakhstan/USA',            kz: 'Қазақстан/АҚШ' },
+    genre:    { ru: 'Экшн',                  en: 'Action',                    kz: 'Экшн' },
+    duration: '115',
+    description: {
+      ru: 'Первый казахстанский screenlife-фильм, действие которого разворачивается на экранах устройств. Молодой хакер из Астаны расследует исчезновение отца через цифровые следы.',
+      en: 'The first Kazakhstani screenlife film, told entirely through device screens. A young hacker from Astana investigates his father\'s disappearance through digital traces.',
+      kz: 'Барлығы құрылғы экрандары арқылы айтылатын алғашқы қазақстандық screenlife-фильм. Астаналық жас хакер цифрлық іздер арқылы әкесінің жоғалуын зерттейді.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '14', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2021,
-    winner: 'Дарежан Омирбаев', film: 'Шахматист', director: 'Дарежан Омирбаев',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Драма', duration: '92 мин',
-    description: 'Минималистичная драма мастера казахского кино. Профессор философии переживает личный кризис и находит спасение в шахматах — игре, где каждый ход имеет смысл.',
+    winner: 'Дарежан Омирбаев',
+    film:     { ru: 'Шахматист',              en: 'The Chess Player',          kz: 'Шахматшы' },
+    director: 'Дарежан Омирбаев',
+    category: { ru: 'Гран-при',              en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Драма',                 en: 'Drama',                     kz: 'Драма' },
+    duration: '92',
+    description: {
+      ru: 'Минималистичная драма мастера казахского кино. Профессор философии переживает личный кризис и находит спасение в шахматах — игре, где каждый ход имеет смысл.',
+      en: 'A minimalist drama by a master of Kazakhstani cinema. A philosophy professor goes through a personal crisis and finds salvation in chess — a game where every move has meaning.',
+      kz: 'Қазақ киносының шебері жасаған минималистік драма. Философия профессоры жеке дағдарысты бастан өткеріп, шахматта — әр жүрістің мәні бар ойында — құтқарылуын табады.',
+    },
     trailerYoutubeId: '',
   },
   {
     id: '15', festival: 'Astana Eco Film', festivalId: 'astana-eco-film', year: 2021,
-    winner: 'Алия Нурова', film: 'Вода в пустыне', director: 'Алия Нурова',
-    category: 'Гран-при', country: 'Казахстан',
-    genre: 'Документальный', duration: '68 мин',
-    description: 'Документальный фильм о проекте по восстановлению воды в опустыненных районах южного Казахстана и о людях, посвятивших жизнь борьбе с наступающей пустыней.',
+    winner: 'Алия Нурова',
+    film:     { ru: 'Вода в пустыне',         en: 'Water in the Desert',       kz: 'Шөлдегі су' },
+    director: 'Алия Нурова',
+    category: { ru: 'Гран-при',              en: 'Grand Prix',                kz: 'Гран-при' },
+    country:  { ru: 'Казахстан',             en: 'Kazakhstan',                kz: 'Қазақстан' },
+    genre:    { ru: 'Документальный',        en: 'Documentary',               kz: 'Деректі' },
+    duration: '68',
+    description: {
+      ru: 'Документальный фильм о проекте по восстановлению воды в опустыненных районах южного Казахстана и о людях, посвятивших жизнь борьбе с наступающей пустыней.',
+      en: 'A documentary about a water restoration project in the desertified areas of southern Kazakhstan and the people who dedicated their lives to fighting the advancing desert.',
+      kz: 'Оңтүстік Қазақстанның шөлге айналған аймақтарында суды қалпына келтіру жобасы және ілгерілеп келе жатқан шөлмен күреске өмірін арнаған адамдар туралы деректі фильм.',
+    },
     trailerYoutubeId: '',
   },
 ]
@@ -131,24 +253,23 @@ const ARCHIVE = [
 type ArchiveEntry = typeof ARCHIVE[0]
 
 const FEST_COLORS: Record<string, string> = {
-  'eurasia-iff': 'bg-brand-50 border-brand-200 text-brand-700',
-  'astana-iff': 'bg-indigo-50 border-indigo-200 text-indigo-700',
-  'astana-eco-film': 'bg-emerald-50 border-emerald-200 text-emerald-700',
-  'turan-film-festival': 'bg-amber-50 border-amber-200 text-amber-700',
+  'eurasia-iff':          'bg-brand-50 border-brand-200 text-brand-700',
+  'astana-iff':           'bg-indigo-50 border-indigo-200 text-indigo-700',
+  'astana-eco-film':      'bg-emerald-50 border-emerald-200 text-emerald-700',
+  'turan-film-festival':  'bg-amber-50 border-amber-200 text-amber-700',
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
 }
 
-// ─── YouTube превью ────────────────────────────────────────────────────────────
 function TrailerButton({ youtubeId }: { youtubeId: string }) {
+  const { t } = useLang()
   if (!youtubeId) {
     return (
       <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
         <Play size={18} className="opacity-30" />
-        <span className="text-sm">Трейлер недоступен</span>
+        <span className="text-sm">{t('archiveTrailerUnavailable')}</span>
       </div>
     )
   }
-
   return (
     <a
       href={`https://www.youtube.com/watch?v=${youtubeId}`}
@@ -163,20 +284,20 @@ function TrailerButton({ youtubeId }: { youtubeId: string }) {
         loading="lazy"
       />
       <Play size={18} />
-      Смотреть трейлер
+      {t('archiveWatchTrailer')}
     </a>
   )
 }
 
-// ─── Модалка ──────────────────────────────────────────────────────────────────
 function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
+  const { t, lang } = useLang()
   const modalRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
 
-  // Монтируем только на клиенте (SSR-safe)
+  const L = (field: LocalizedString) => field[lang] ?? field.ru
+
   useEffect(() => { setMounted(true) }, [])
 
-  // Блокируем скролл страницы — сохраняем scrollY чтобы не прыгало
   useEffect(() => {
     const scrollY = window.scrollY
     document.body.style.position = 'fixed'
@@ -221,36 +342,24 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
   }, [])
 
   const modal = (
-    // Portal-обёртка — position:fixed всегда от viewport, не от родителя
     <div
       className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
-      aria-label={entry.film}
+      aria-label={L(entry.film)}
     >
       <div
         ref={modalRef}
         onKeyDown={handleKeyDown}
-        style={{ WebkitOverflowScrolling: 'touch' as any }}
-        className="
-          bg-white border border-[var(--border)]
-          w-full sm:max-w-2xl
-          rounded-t-2xl sm:rounded-2xl
-          max-h-[85dvh] sm:max-h-[88vh]
-          overflow-y-auto overscroll-contain
-          shadow-2xl
-        "
-        // Останавливаем всплытие тача — скролл внутри модалки не скроллит страницу
+        className="bg-white border border-[var(--border)] w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[85dvh] sm:max-h-[88vh] overflow-y-auto overscroll-contain shadow-2xl"
         onTouchMove={(e) => e.stopPropagation()}
       >
-        {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
           <div className="w-10 h-1 rounded-full bg-[var(--border)]" />
         </div>
 
-        {/* Шапка */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${FEST_COLORS[entry.festivalId] || 'bg-gray-50 border-gray-200 text-gray-600'}`}>
             {entry.festival}
@@ -258,43 +367,43 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
           <button
             onClick={onClose}
             className="w-10 h-10 rounded-full bg-[var(--subtle)] flex items-center justify-center hover:bg-[var(--border)] transition-colors min-w-[44px] min-h-[44px]"
-            aria-label="Закрыть"
+            aria-label={t('archiveClose')}
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Контент */}
         <div className="p-4 sm:p-6 sm:grid sm:grid-cols-[1fr_auto] sm:gap-6">
           <div className="min-w-0">
             <div className="flex flex-wrap gap-2 mb-3">
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700">
-                🏆 {entry.category}
+                🏆 {L(entry.category)}
               </span>
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
-                {entry.genre}
+                {L(entry.genre)}
               </span>
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[var(--subtle)] border border-[var(--border)] text-[var(--muted)]">
-                {entry.country}
+                {L(entry.country)}
               </span>
             </div>
-
-            <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight mb-1">{entry.film}</h2>
-            <p className="text-sm text-[var(--muted)] mb-4">реж. {entry.director}</p>
-            <p className="text-base leading-relaxed text-[var(--muted)] mb-5">{entry.description}</p>
+            <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight mb-1">{L(entry.film)}</h2>
+            <p className="text-sm text-[var(--muted)] mb-4">{t('archiveDirector')} {entry.director}</p>
+            <p className="text-base leading-relaxed text-[var(--muted)] mb-5">{L(entry.description)}</p>
             <TrailerButton youtubeId={entry.trailerYoutubeId} />
           </div>
 
           <div className="mt-4 sm:mt-0 sm:w-36 flex sm:flex-col gap-2">
             <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Clock size={12} /><span>Длительность</span>
+                <Clock size={12} /><span>{t('archiveDuration')}</span>
               </div>
-              <div className="font-medium text-sm">{entry.duration}</div>
+              <div className="font-medium text-sm">
+                {entry.duration} {t('archiveMin')}
+              </div>
             </div>
             <div className="flex-1 sm:flex-none bg-[var(--subtle)] rounded-xl p-3">
               <div className="flex items-center gap-1.5 text-[var(--muted)] text-xs mb-1">
-                <Trophy size={12} className="text-amber-500" /><span>Год</span>
+                <Trophy size={12} className="text-amber-500" /><span>{t('archiveYear')}</span>
               </div>
               <div className="font-medium text-sm">{entry.year}</div>
             </div>
@@ -302,18 +411,20 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
         </div>
 
         <div className="px-4 sm:px-6 pb-5 pt-2 border-t border-[var(--border)]">
-          <ShareButtons title={`${entry.film} — KazFilmFest`} />
+          <ShareButtons title={`${L(entry.film)} — KazFilmFest`} />
         </div>
       </div>
     </div>
   )
 
-  // Рендерим прямо в body — не зависит от скролла и трансформов родителя
   if (!mounted) return null
   return createPortal(modal, document.body)
 }
-// ─── Карточка фильма ──────────────────────────────────────────────────────────
+
 function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void }) {
+  const { t, lang } = useLang()
+  const L = (field: LocalizedString) => field[lang] ?? field.ru
+
   return (
     <button
       onClick={onClick}
@@ -323,50 +434,42 @@ function FilmCard({ entry, onClick }: { entry: ArchiveEntry; onClick: () => void
         {entry.festival}
       </div>
       <div className="badge bg-amber-50 text-amber-700 border border-amber-200 mb-2 block w-fit">
-        🏆 {entry.category}
+        🏆 {L(entry.category)}
       </div>
       <h3 className="font-display font-bold text-base leading-snug group-hover:text-brand-600 transition-colors">
-        {entry.film}
+        {L(entry.film)}
       </h3>
-      <p className="text-sm text-[var(--muted)]">реж. {entry.director}</p>
-      <p className="text-xs text-[var(--muted)] mt-1">{entry.country}</p>
+      <p className="text-sm text-[var(--muted)]">{t('archiveDirector')} {entry.director}</p>
+      <p className="text-xs text-[var(--muted)] mt-1">{L(entry.country)}</p>
       <div className="mt-3 flex items-center gap-1 text-xs text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Play size={12} /> Подробнее
+        <Play size={12} /> {t('archiveMoreDetails')}
       </div>
     </button>
   )
 }
 
-// ─── Главная страница ─────────────────────────────────────────────────────────
 export default function ArchivePage() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [festFilter, setFestFilter] = useState('all')
   const [yearFilter, setYearFilter] = useState('all')
   const [selectedFilm, setSelectedFilm] = useState<ArchiveEntry | null>(null)
 
-  // Стабильный колбек для закрытия модалки
+  const L = (field: LocalizedString) => field[lang] ?? field.ru
+
   const handleClose = useCallback(() => setSelectedFilm(null), [])
 
-  // Уникальные годы и фестивали — вычисляем один раз
   const years = useMemo(
-    () => [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => b - a),
-    []
+    () => [...new Set(ARCHIVE.map(a => a.year))].sort((a, b) => b - a), []
   )
   const festivals = useMemo(
-    () => [...new Set(ARCHIVE.map(a => a.festival))],
-    []
+    () => [...new Set(ARCHIVE.map(a => a.festival))], []
   )
-
-  // Фильтрация — пересчитывается только при смене фильтров
   const filtered = useMemo(
-    () =>
-      ARCHIVE
-        .filter(a => festFilter === 'all' || a.festival === festFilter)
-        .filter(a => yearFilter === 'all' || a.year === Number(yearFilter)),
+    () => ARCHIVE
+      .filter(a => festFilter === 'all' || a.festival === festFilter)
+      .filter(a => yearFilter === 'all' || a.year === Number(yearFilter)),
     [festFilter, yearFilter]
   )
-
-  // Уникальные годы в отфильтрованном наборе
   const groupedYears = useMemo(
     () => [...new Set(filtered.map(a => a.year))].sort((a, b) => b - a),
     [filtered]
@@ -381,82 +484,58 @@ export default function ArchivePage() {
         <p className="text-[var(--muted)]">{t('archiveDesc')}</p>
       </div>
 
-      {/* Фильтры:
-          — мобильный: flex-col, полная ширина селектов
-          — sm+: flex-row как было */}
-      <div
-        className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-8 animate-fadeInUp stagger-1"
-        role="group"
-        aria-label="Фильтры архива"
-      >
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-8 animate-fadeInUp stagger-1" role="group">
         <select
           value={yearFilter}
           onChange={e => setYearFilter(e.target.value)}
           className="select-base w-full sm:w-auto text-sm min-h-[44px]"
-          aria-label="Фильтр по году"
         >
-          <option value="all">Все годы</option>
+          <option value="all">{t('archiveAllYears')}</option>
           {years.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
         <select
           value={festFilter}
           onChange={e => setFestFilter(e.target.value)}
           className="select-base w-full sm:w-auto text-sm min-h-[44px]"
-          aria-label="Фильтр по фестивалю"
         >
-          <option value="all">Все фестивали</option>
+          <option value="all">{t('archiveAllFestivals')}</option>
           {festivals.map(f => <option key={f} value={f}>{f}</option>)}
         </select>
         <span className="text-sm text-[var(--muted)] sm:self-center">
-          Найдено: {filtered.length}
+          {t('archiveFound')} {filtered.length}
         </span>
       </div>
 
-      {/* Пустое состояние */}
       {filtered.length === 0 && (
         <div className="text-center py-16 text-[var(--muted)]">
           <Trophy size={40} className="mx-auto mb-3 opacity-20" />
-          <p className="font-medium">Ничего не найдено</p>
-          <p className="text-sm mt-1">Попробуйте изменить фильтры</p>
+          <p className="font-medium">{t('archiveEmpty')}</p>
+          <p className="text-sm mt-1">{t('archiveEmptyHint')}</p>
         </div>
       )}
 
-      {/* Список по годам */}
       {groupedYears.map((year, yi) => (
         <div key={year} className={`mb-10 animate-fadeInUp stagger-${Math.min(yi + 2, 6)}`}>
           <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-3">
             {year}
             <span className="h-px flex-1 bg-[var(--border)]" />
           </h2>
-          {/* Сетка:
-              — 1 колонка на мобильном
-              — 2 на sm
-              — 3 на lg
-              — 4 на xl (широкие десктопы) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {filtered
               .filter(a => a.year === year)
               .map(entry => (
-                <FilmCard
-                  key={entry.id}
-                  entry={entry}
-                  onClick={() => setSelectedFilm(entry)}
-                />
+                <FilmCard key={entry.id} entry={entry} onClick={() => setSelectedFilm(entry)} />
               ))}
           </div>
         </div>
       ))}
 
       <div className="mt-8 pt-6 border-t border-[var(--border)]">
-        <ShareButtons title="Архив победителей кинофестивалей Казахстана — KazFilmFest" />
+        <ShareButtons title={t('archiveShareTitle')} />
       </div>
 
-      {/* Модалка — рендерится только когда выбран фильм */}
       {selectedFilm && (
-        <FilmModal
-          entry={selectedFilm}
-          onClose={handleClose}
-        />
+        <FilmModal entry={selectedFilm} onClose={handleClose} />
       )}
     </div>
   )
