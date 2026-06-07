@@ -9,10 +9,10 @@ import toast from 'react-hot-toast'
 import { useLang } from '@/lib/i18n'
 
 const TICKET_TYPES = [
-  { id: 'STANDARD', labelKey: 'ticketStandardLabel', descKey: 'ticketStandardDesc', price: 3000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3000.jpg' },
-  { id: 'VIP',      labelKey: 'ticketVipDesc',        descKey: 'ticketVipDesc',       price: 15000, qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/15000.jpg' },
-  { id: 'INDUSTRY', labelKey: 'ticketIndustryLabel',  descKey: 'ticketIndustryDesc',  price: 8000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/5000.jpg' },
-  { id: 'ONLINE',   labelKey: 'ticketOnlineLabel',    descKey: 'ticketOnlineDesc',    price: 500,   qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/500.jpg' },
+  { id: 'STANDARD', labelKey: 'ticketStandardLabel', descKey: 'ticketStandardDesc', price: 3000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3k.jpg' },
+  { id: 'VIP',      labelKey: 'ticketVipDesc',        descKey: 'ticketVipDesc',       price: 15000, qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/15k.jpg' },
+  { id: 'INDUSTRY', labelKey: 'ticketIndustryLabel',  descKey: 'ticketIndustryDesc',  price: 8000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/5k.jpg' },
+  { id: 'ONLINE',   labelKey: 'ticketOnlineLabel',    descKey: 'ticketOnlineDesc',    price: 500,   qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/05k.jpg' },
 ] as const
 
 const FESTIVALS = [
