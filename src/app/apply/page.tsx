@@ -181,7 +181,7 @@ export default function ApplyPage() {
               </div>
             </div>
 
-            <div className="bg-gradient-to-br from-brand-50 to-surface border border-brand-200 rounded-xl p-4">
+            <div className="bg-gradient-to-br from-brand-50 to-surface dark:from-[#2A1209] dark:to-[#1A1A1A] border border-brand-200 dark:border-[#3D2218] rounded-xl p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles size={16} className="text-brand-500" />
                 <span className="text-sm font-semibold text-brand-700">{t('aiTitle')}</span>

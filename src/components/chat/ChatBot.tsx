@@ -83,7 +83,7 @@ export function ChatBot() {
       {/* Окно чата */}
       <div className="
         fixed z-50 flex flex-col overflow-hidden
-        bg-white border border-[var(--border)] shadow-2xl
+        bg-[var(--card-bg)] border border-[var(--border)] shadow-2xl
         bottom-0 left-0 right-0 rounded-t-2xl
         h-[72vh]
         sm:bottom-24 sm:right-6 sm:left-auto sm:rounded-2xl

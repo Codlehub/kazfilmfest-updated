@@ -58,7 +58,7 @@ export function TeamClient() {
       </div>
 
       {/* About the project */}
-      <div className="card p-6 mb-10 bg-gradient-to-br from-brand-50 to-orange-50 border-brand-200">
+      <div className="card p-6 mb-10 bg-gradient-to-br from-brand-50 to-orange-50 dark:from-[#1F100A] dark:to-[#1A1209] border-brand-200">
         <h2 className="font-display text-2xl font-bold mb-3">{t('teamGoalTitle')}</h2>
         <p className="text-[var(--muted)] leading-relaxed mb-4">
           {t('teamGoalDesc')}
