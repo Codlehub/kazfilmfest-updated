@@ -143,8 +143,11 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
                   <p className="text-xs sm:text-sm text-[var(--muted)] mt-2 line-clamp-2">{form.bio}</p>
                 )}
                 {user?.role === 'ADMIN' && (
-                  <Link href="/admin" className="badge bg-dark text-white mt-2 inline-flex">👑 {t('admin')}</Link>
-                )}
+  <Link href="/admin" className="badge bg-dark text-white mt-2 inline-flex">👑 {t('admin')}</Link>
+)}
+{user?.role === 'PRESS' && (
+  <span className="badge bg-blue-100 text-blue-700 mt-2 inline-flex">🎙️ Пресса</span>
+)}
               </>
             ) : (
               <div className="space-y-2 w-full">
