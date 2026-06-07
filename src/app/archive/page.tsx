@@ -267,11 +267,16 @@ type ArchiveEntry = {
 }
 
 const FEST_COLORS: Record<string, string> = {
+  const FEST_COLORS: Record<string, string> = {
   'eurasia-iff':          'bg-brand-50 border-brand-200 text-brand-700',
   'astana-iff':           'bg-indigo-50 border-indigo-200 text-indigo-700',
   'astana-eco-film':      'bg-emerald-50 border-emerald-200 text-emerald-700',
   'turan-film-festival':  'bg-amber-50 border-amber-200 text-amber-700',
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
+  'bastau-iff':           'bg-blue-50 border-blue-200 text-blue-700',
+  'baiqonyr-ff':          'bg-rose-50 border-rose-200 text-rose-700',
+},
+  
 }
 
 function TrailerButton({ youtubeId }: { youtubeId: string }) {
