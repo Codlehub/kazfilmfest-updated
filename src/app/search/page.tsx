@@ -1,47 +1,79 @@
 'use client'
-import { useState, useRef } from 'react'
-import { Search, Sparkles, Film, Calendar, User, X } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { Search, Sparkles, Film, Calendar, User, X, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useLang } from '@/lib/i18n'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 
-const ALL_ITEMS = [
-  { type: 'festival', title: 'Евразия IFF', subtitle: 'Алматы · Сентябрь 2025 · Международный', href: '/festivals/eurasia-iff', tags: ['международный','авторское','документальное'] },
-  { type: 'festival', title: 'Astana Eco Film', subtitle: 'Астана · Июнь 2025 · Экологический', href: '/festivals/astana-eco-film', tags: ['экология','документальное','природа'] },
-  { type: 'festival', title: 'Astana IFF', subtitle: 'Астана · Октябрь 2025 · Индустриальный', href: '/festivals/astana-iff', tags: ['индустрия','питчинг','копродукция'] },
-  { type: 'festival', title: 'Turan Film Festival', subtitle: 'Алматы · Май 2025 · Тюркский мир', href: '/festivals/turan-film-festival', tags: ['тюркский','исторический','документальное'] },
-  { type: 'festival', title: 'Almaty Film Festival', subtitle: 'Алматы · Ноябрь 2025 · Городской', href: '/festivals/almaty-film-festival', tags: ['короткометражное','анимация','независимое'] },
-  { type: 'film', title: 'Балхаш', subtitle: 'реж. Асель Нуркенова · 2024 · Документальный', href: '/films', tags: ['казахстан','документальное','экология','аральское море'] },
-  { type: 'film', title: 'Степь зовёт', subtitle: 'реж. Бауыржан Шакенов · 2024 · Драма', href: '/films', tags: ['казахстан','эпос','история','кочевники'] },
-  { type: 'film', title: 'Огни Алматы', subtitle: 'реж. Дина Смаилова · 2023 · Короткометражный', href: '/films', tags: ['алматы','ночь','городское','короткий метр'] },
-  { type: 'film', title: 'Son of the Nomad', subtitle: 'реж. Yermek Tursunov · 2023 · Драма', href: '/films', tags: ['казахстан','франция','копродукция','каннский'] },
-  { type: 'creator', title: 'Асель Нуркенова', subtitle: 'Документальная режиссура · Алматы', href: '/creators', tags: ['режиссёр','документальное','экология'] },
-  { type: 'creator', title: 'Бауыржан Шакенов', subtitle: 'Режиссёр · Алматы', href: '/creators', tags: ['режиссёр','драма','история'] },
-  { type: 'event', title: 'Казахстанский питчинг 2025', subtitle: 'Алматы · 20 июня 2025', href: '/industry', tags: ['питчинг','финансирование','проект'] },
-  { type: 'event', title: 'Воркшоп по монтажу', subtitle: 'Астана · 5 июля 2025 · Онлайн', href: '/industry', tags: ['воркшоп','монтаж','постпродакшн'] },
-]
-
 const TYPE_ICONS: Record<string, any> = { festival: Calendar, film: Film, creator: User, event: Sparkles }
 const TYPE_LABELS: Record<string, string> = { festival: 'Фестиваль', film: 'Фильм', creator: 'Автор', event: 'Событие' }
-const TYPE_COLORS: Record<string, string> = { festival: 'bg-blue-50 text-blue-700', film: 'bg-amber-50 text-amber-700', creator: 'bg-emerald-50 text-emerald-700', event: 'bg-violet-50 text-violet-700' }
+const TYPE_COLORS: Record<string, string> = {
+  festival: 'bg-blue-50 text-blue-700',
+  film: 'bg-amber-50 text-amber-700',
+  creator: 'bg-emerald-50 text-emerald-700',
+  event: 'bg-violet-50 text-violet-700'
+}
 
 const SMART_QUERIES = ['Экологические фестивали', 'Казахстанское кино', 'Питчинги и воркшопы', 'Онлайн показы', 'Документальное кино', 'Молодёжные режиссёры']
+
+type ResultItem = {
+  type: string
+  title: string
+  subtitle: string
+  href: string
+  tags: string[]
+}
 
 export default function SearchPage() {
   const { t } = useLang()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [results, setResults] = useState<ResultItem[]>([])
+  const [loading, setLoading] = useState(false)
+  const [searched, setSearched] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const q = query.toLowerCase().trim()
-  const results = q
-    ? ALL_ITEMS.filter(item => {
-        if (filter !== 'all' && item.type !== filter) return false
-        return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q) || item.tags.some(t => t.includes(q))
+  const doSearch = useCallback(async (q: string, f: string) => {
+    if (!q.trim()) {
+      setResults([])
+      setSearched(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, filter: f }),
       })
-    : []
+      const data = await res.json()
+      setResults(data.results ?? [])
+      setSearched(true)
+    } catch {
+      setResults([])
+      setSearched(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-  const clear = () => { setQuery(''); inputRef.current?.focus() }
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      doSearch(query, filter)
+    }, 400)
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [query, filter, doSearch])
+
+  const clear = () => {
+    setQuery('')
+    setResults([])
+    setSearched(false)
+    inputRef.current?.focus()
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 page-enter">
@@ -55,18 +87,28 @@ export default function SearchPage() {
 
       <div className="relative mb-4 animate-fadeInUp stagger-1">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"/>
-        <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
-          placeholder={t('searchPlaceholder')} className="input-base pl-10 pr-10 py-3 text-base"
-          autoFocus/>
-        {query && (
-          <button onClick={clear} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-dark">
-            <X size={16}/>
-          </button>
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          className="input-base pl-10 pr-10 py-3 text-base"
+          autoFocus
+        />
+        {(query || loading) && (
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-2">
+            {loading && <Loader2 size={15} className="animate-spin text-[var(--muted)]"/>}
+            {query && (
+              <button onClick={clear} className="text-[var(--muted)] hover:text-dark">
+                <X size={16}/>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
       <div className="flex gap-2 flex-wrap mb-6 animate-fadeInUp stagger-2">
-        {['all','festival','film','creator','event'].map(f => (
+        {['all', 'festival', 'film', 'creator', 'event'].map(f => (
           <button key={f} onClick={() => setFilter(f)}
             className={`tab-item text-xs ${filter === f ? 'active' : ''}`}>
             {f === 'all' ? 'Все' : TYPE_LABELS[f]}
@@ -74,7 +116,7 @@ export default function SearchPage() {
         ))}
       </div>
 
-      {!q && (
+      {!query && (
         <div className="animate-fadeIn">
           <p className="text-xs text-[var(--muted)] mb-3 font-medium">БЫСТРЫЙ ПОИСК</p>
           <div className="flex flex-wrap gap-2 mb-8">
@@ -86,10 +128,12 @@ export default function SearchPage() {
             ))}
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
-            {[{label:'Фестивали',href:'/festivals',icon:Calendar,desc:'Все кинофестивали Казахстана'},
-              {label:'Фильмы',href:'/films',icon:Film,desc:'Казахстанское и мировое кино'},
-              {label:'Авторы',href:'/creators',icon:User,desc:'Режиссёры и сценаристы'},
-              {label:'Индустрия',href:'/industry',icon:Sparkles,desc:'Питчинги и воркшопы'}].map(({label,href,icon:Icon,desc}) => (
+            {[
+              { label: 'Фестивали', href: '/festivals', icon: Calendar, desc: 'Все кинофестивали Казахстана' },
+              { label: 'Фильмы', href: '/films', icon: Film, desc: 'Казахстанское и мировое кино' },
+              { label: 'Авторы', href: '/creators', icon: User, desc: 'Режиссёры и сценаристы' },
+              { label: 'Индустрия', href: '/industry', icon: Sparkles, desc: 'Питчинги и воркшопы' },
+            ].map(({ label, href, icon: Icon, desc }) => (
               <Link key={label} href={href} className="card-hover p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-100 flex items-center justify-center">
                   <Icon size={18} className="text-brand-600"/>
@@ -104,7 +148,7 @@ export default function SearchPage() {
         </div>
       )}
 
-      {q && results.length === 0 && (
+      {query && !loading && searched && results.length === 0 && (
         <div className="text-center py-12 animate-fadeIn">
           <div className="text-4xl mb-3">🔍</div>
           <p className="font-display font-bold mb-1">{t('noResults')}</p>
@@ -112,15 +156,17 @@ export default function SearchPage() {
         </div>
       )}
 
-      {q && results.length > 0 && (
+      {query && results.length > 0 && (
         <div className="animate-fadeIn">
-          <p className="text-xs text-[var(--muted)] mb-3 font-medium">{t('searchResults')}: {results.length}</p>
+          <p className="text-xs text-[var(--muted)] mb-3 font-medium">
+            {t('searchResults')}: {results.length}
+          </p>
           <div className="space-y-2">
             {results.map((item, i) => {
               const Icon = TYPE_ICONS[item.type]
               return (
                 <Link key={i} href={item.href}
-                  className={`card-hover p-4 flex items-center gap-3 animate-fadeInUp stagger-${Math.min(i+1,6)}`}>
+                  className={`card-hover p-4 flex items-center gap-3 animate-fadeInUp stagger-${Math.min(i + 1, 6)}`}>
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TYPE_COLORS[item.type]}`}>
                     <Icon size={17}/>
                   </div>
@@ -128,7 +174,9 @@ export default function SearchPage() {
                     <p className="font-semibold text-sm leading-snug">{item.title}</p>
                     <p className="text-xs text-[var(--muted)] truncate">{item.subtitle}</p>
                   </div>
-                  <span className={`badge text-xs shrink-0 ${TYPE_COLORS[item.type]}`}>{TYPE_LABELS[item.type]}</span>
+                  <span className={`badge text-xs shrink-0 ${TYPE_COLORS[item.type]}`}>
+                    {TYPE_LABELS[item.type]}
+                  </span>
                 </Link>
               )
             })}
