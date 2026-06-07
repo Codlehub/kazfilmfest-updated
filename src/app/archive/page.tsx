@@ -250,7 +250,21 @@ const ARCHIVE = [
   },
 ]
 
-type ArchiveEntry = typeof ARCHIVE[0]
+type ArchiveEntry = {
+  id: string
+  festival: string
+  festivalId: string
+  year: number
+  winner: string
+  film: LocalizedString
+  director: string
+  category: LocalizedString
+  country: LocalizedString
+  genre: LocalizedString
+  duration: string
+  description: LocalizedString
+  trailerYoutubeId: string
+}
 
 const FEST_COLORS: Record<string, string> = {
   'eurasia-iff':          'bg-brand-50 border-brand-200 text-brand-700',
