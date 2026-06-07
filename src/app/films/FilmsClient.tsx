@@ -5,19 +5,17 @@ import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 import toast from 'react-hot-toast'
 
-// Стабильная карта трейлеров по ID фильма
 const TRAILERS: Record<string, string> = {
-  'f-auru':                  'SFwCm8vpdbM',
-  'f-zone':                  'jQhSA9ViC9k',
-  'f-anatomy':               'cDtaI3KFumsk',
-  'f-triangle':              'AJq2TZYuPjI',
-  'f-para':                  'wrkw672FHKc',
-  'f-aika':                  'OcLDiP_SwZI',
-  'f-parasite':              'w9OFMPeZAMk',
-  'f-tulpan':                'MpMlC37VIMQs',
+  'f-auru':     'SFwCm8vpdbM',
+  'f-zone':     'jQhSA9ViC9k',
+  'f-anatomy':  'cDtaI3KFumsk',
+  'f-triangle': 'AJq2TZYuPjI',
+  'f-para':     'wrkw672FHKc',
+  'f-aika':     'OcLDiP_SwZI',
+  'f-parasite': 'w9OFMPeZAMk',
+  'f-tulpan':   'MpMlC37VIMQs',
 }
 
-// Интерфейс строго соответствует вашей модели Film из schema.prisma
 interface Film {
   id: string
   title: string
@@ -35,10 +33,48 @@ interface Film {
   avgRating?: number
 }
 
-export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
-  const { t, lang } = useLang() // Получаем текущий язык ('ru', 'kz', 'en')
+// ─── Trailer Modal ────────────────────────────────────────────
+function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
+  const { t } = useLang()
+  const videoId = TRAILERS[film.id]
 
-  // Безопасно маппим фильмы и рассчитываем средний рейтинг
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 animate-fadeIn"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-3xl animate-scale-in">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-white font-semibold truncate">{film.title} — {t('filmsTrailerTitle')}</p>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition-colors shrink-0"
+          >
+            <X size={16}/>
+          </button>
+        </div>
+        {videoId ? (
+          <div className="aspect-video rounded-2xl overflow-hidden">
+            <iframe
+              src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+              className="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <div className="aspect-video rounded-2xl bg-neutral-900 flex items-center justify-center">
+            <p className="text-white/60 text-sm">{t('filmsTrailerUnavailable')}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
+  const { t, lang } = useLang()
+
   const allFilms: Film[] = dbFilms?.map(f => ({
     ...f,
     avgRating: (f as any).ratings?.length
@@ -53,35 +89,31 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
   const [userRatings, setUserRatings] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
 
-  // Функция-адаптер: собирает локализацию на лету из плоской структуры БД
   const getLocalizedData = (film: Film) => {
     if (lang === 'kz') {
       return {
-        title: film.titleKz || film.title, // Если titleKz пустой, покажет обычный title
+        title: film.titleKz || film.title,
         synopsis: film.synopsis || '',
         director: film.director,
         country: film.country,
-        genre: film.genre
+        genre: film.genre,
       }
     }
-    // Для 'ru' и 'en' (так как для EN отдельных полей нет, отдаем дефолт)
     return {
       title: film.title,
       synopsis: film.synopsis || '',
       director: film.director,
       country: film.country,
-      genre: film.genre
+      genre: film.genre,
     }
   }
 
-  // Фильтрация, поиск и сортировка
   const filtered = allFilms
     .filter(f => filter === 'all' || f.isKazakh)
     .filter(f => {
       if (!search) return true
       const searchLower = search.toLowerCase()
       const local = getLocalizedData(f)
-      
       return (
         local.title.toLowerCase().includes(searchLower) ||
         local.director.toLowerCase().includes(searchLower) ||
@@ -91,10 +123,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
     .sort((a, b) => {
       if (sort === 'year') return b.year - a.year
       if (sort === 'rating') return (b.avgRating || 0) - (a.avgRating || 0)
-      
-      const titleA = getLocalizedData(a).title
-      const titleB = getLocalizedData(b).title
-      return titleA.localeCompare(titleB)
+      return getLocalizedData(a).title.localeCompare(getLocalizedData(b).title)
     })
 
   const rateFilm = (filmId: string, score: number) => {
@@ -118,7 +147,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
             onClick={() => setFilter('all')}
             className={`tab-item text-sm ${filter === 'all' ? 'active' : ''}`}
           >
-            {t('allFilms') || t('filmsCountAll')} ({allFilms.length})
+            {t('allFilms')} ({allFilms.length})
           </button>
           <button
             onClick={() => setFilter('kz')}
@@ -127,7 +156,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
             🇰🇿 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
           </button>
         </div>
-        
+
         <select
           value={sort}
           onChange={e => setSort(e.target.value as any)}
@@ -135,9 +164,9 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
         >
           <option value="year">{t('sortNewest')}</option>
           <option value="rating">{t('sortRating')}</option>
-          <option value="title">{t('filmsSortAZ') || 'По алфавиту'}</option>
+          <option value="title">{t('filmsSortAZ')}</option>
         </select>
-        
+
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -149,7 +178,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       {filtered.length === 0 && (
         <div className="text-center py-16 text-[var(--muted)]">
           <div className="text-4xl mb-3">🎬</div>
-          <p>{t('noResults') || t('filmsNotFound')}</p>
+          <p>{t('filmsNotFound')}</p>
         </div>
       )}
 
@@ -157,13 +186,11 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((film, i) => {
           const local = getLocalizedData(film)
-
           return (
             <div
               key={film.id}
               className={`card-hover overflow-hidden animate-fadeInUp stagger-${Math.min(i + 1, 6)}`}
             >
-              {/* Poster */}
               <div
                 className="h-52 overflow-hidden relative cursor-pointer group"
                 onClick={() => setSelectedFilm(film)}
@@ -192,11 +219,10 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                 </div>
               </div>
 
-              {/* Info */}
               <div className="p-4 cursor-pointer" onClick={() => setSelectedFilm(film)}>
                 <h3 className="font-display font-bold text-base leading-snug">{local.title}</h3>
                 <p className="text-xs text-[var(--muted)] mb-2">
-                  {t('fieldName') || 'Режиссёр'}: {local.director} · {film.year}
+                  {t('filmsDirectorFull')}: {local.director} · {film.year}
                 </p>
                 <div className="flex flex-wrap gap-1 mb-2">
                   {local.genre.slice(0, 2).map(g => (
@@ -206,14 +232,13 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                 <p className="text-xs text-[var(--muted)] line-clamp-2">{local.synopsis}</p>
               </div>
 
-              {/* Action Button */}
               {hasTrailer(film) && (
                 <div className="px-4 pb-4">
                   <button
                     onClick={() => setTrailerFilm(film)}
                     className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-dark text-white text-xs font-semibold hover:bg-brand-500 transition-colors active:scale-95"
                   >
-                    <Play size={13}/> {t('watchNow') || 'Смотреть трейлер'}
+                    <Play size={13}/> {t('filmsWatchTrailer')}
                   </button>
                 </div>
               )}
@@ -248,13 +273,13 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                 <h2 className="font-display text-2xl font-bold mb-3">{localModal.title}</h2>
 
                 <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
-                  <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{localModal.director}</span></div>
-                  <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
+                  <div><span className="text-[var(--muted)]">{t('filmsDirectorFull')}: </span><span className="font-medium">{localModal.director}</span></div>
+                  <div><span className="text-[var(--muted)]">{t('filmsYear')}: </span><span className="font-medium">{selectedFilm.year}</span></div>
                   {selectedFilm.duration && (
-                    <div><span className="text-[var(--muted)]">{t('fieldDuration') || 'Длительность'}: </span><span className="font-medium">{selectedFilm.duration} {t('appMin') || 'мин.'}</span></div>
+                    <div><span className="text-[var(--muted)]">{t('fieldDuration')}: </span><span className="font-medium">{selectedFilm.duration} {t('appMin')}</span></div>
                   )}
                   <div className="flex items-center gap-1">
-                    <span className="text-[var(--muted)]">{t('sortRating') || 'Рейтинг'}: </span>
+                    <span className="text-[var(--muted)]">{t('filmsRating')}: </span>
                     <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
                     <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
                   </div>
@@ -276,7 +301,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                 {selectedFilm.awards && selectedFilm.awards.length > 0 && (
                   <div className="bg-amber-50 rounded-xl p-3 mb-4">
                     <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
-                      <Award size={11}/>{t('archiveTitle') || 'Награды'}
+                      <Award size={11}/>{t('filmsAwards')}
                     </p>
                     {selectedFilm.awards.map(a => (
                       <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
@@ -284,9 +309,8 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                   </div>
                 )}
 
-                {/* Rating */}
                 <div className="border-t border-[var(--border)] pt-4 mb-4">
-                  <p className="text-sm font-medium mb-2 text-neutral-800">{t('sortRating') || 'Ваша оценка'}</p>
+                  <p className="text-sm font-medium mb-2 text-neutral-800">{t('filmsYourRating')}</p>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(s => (
                       <button
@@ -311,7 +335,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                       onClick={() => { setSelectedFilm(null); setTrailerFilm(selectedFilm) }}
                       className="flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-xl text-sm font-medium hover:bg-neutral-800 transition-colors"
                     >
-                      <Play size={14}/>{t('watchNow') || 'Смотреть трейлер'}
+                      <Play size={14}/>{t('filmsWatchTrailer')}
                     </button>
                   )}
                 </div>
