@@ -111,13 +111,14 @@ interface Film {
 }
 
 function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
+  const { t } = useLang()
   const youtubeId = TRAILERS[film.title] || TRAILERS[film.titleKz || '']
   return (
     <div className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4 animate-fadeIn"
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full max-w-3xl animate-scale-in">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-white font-display font-bold">{film.title} — Трейлер</h3>
+          h3 className="text-white font-display font-bold">{film.title} — {t('filmsTrailerTitle')}</h3>
           <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
             <X size={20}/>
           </button>
@@ -133,7 +134,7 @@ function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-white/40">
               <Play size={48} className="mb-3"/>
-              <p className="text-sm">Трейлер временно недоступен</p>
+               <p className="text-sm">{t('filmsTrailerUnavailable')}</p>
             </div>
           )}
         </div>
@@ -182,8 +183,12 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
   const hasTrailer = (film: Film) =>
     !!(TRAILERS[film.title] || TRAILERS[film.titleKz || ''])
 
-  return (
+   return (
     <div>
+      <div className="mb-8">
+        <h1 className="section-title mb-2">{t('films')}</h1>
+        <p className="text-[var(--muted)]">{t('filmsPageDesc')}</p>
+      </div>
       {/* Controls */}
       <div className="flex flex-wrap gap-3 mb-6 animate-fadeInUp">
         <div className="flex gap-1 bg-white border border-[var(--border)] rounded-xl p-1">
@@ -191,7 +196,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
             onClick={() => setFilter('all')}
             className={`tab-item text-sm ${filter === 'all' ? 'active' : ''}`}
           >
-            Все ({allFilms.length})
+            {t('filmsCountAll')} ({allFilms.length})
           </button>
           <button
             onClick={() => setFilter('kz')}
