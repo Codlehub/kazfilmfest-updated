@@ -32,12 +32,12 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
       type="button"
       onClick={() => onChange(!value)}
       className={`relative rounded-full transition-colors duration-200 flex-shrink-0 ${
-        value ? 'bg-dark' : 'bg-gray-200'
+        value ? 'bg-[var(--dark)]' : 'bg-gray-300 dark:bg-gray-600'
       }`}
       style={{ width: 40, height: 22 }}
     >
       <span
-        className="absolute top-0.5 rounded-full bg-white transition-all duration-200"
+        className="absolute top-0.5 rounded-full bg-white dark:bg-gray-200 transition-all duration-200"
         style={{ width: 18, height: 18, left: value ? 20 : 2 }}
       />
     </button>
@@ -203,7 +203,7 @@ export function SettingsClient({ user }: Props) {
                   key={id}
                   onClick={() => setTab(id)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all w-full text-left ${
-                    tab === id ? 'bg-dark text-white' : 'text-secondary hover:bg-[var(--surface)]'
+                    tab === id ? 'bg-[var(--dark)] text-[var(--bg)]' : 'text-[var(--muted)] hover:bg-[var(--surface)]'
                   }`}
                 >
                   <Icon size={16}/>
@@ -225,7 +225,7 @@ export function SettingsClient({ user }: Props) {
                   <h2 className="text-base font-semibold mb-4">{t('settingsEmail')}</h2>
                   <div className="space-y-3">
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">{t('settingsCurrentEmail')}</label>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsCurrentEmail')}</label>
                       <input
                         className="input w-full bg-[var(--surface)] cursor-not-allowed"
                         value={user?.email ?? ''}
@@ -233,7 +233,7 @@ export function SettingsClient({ user }: Props) {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">{t('settingsNewEmail')}</label>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsNewEmail')}</label>
                       <input
                         className="input w-full"
                         type="email"
@@ -255,7 +255,7 @@ export function SettingsClient({ user }: Props) {
                   <h2 className="text-base font-semibold mb-4">{t('settingsPassword')}</h2>
                   <div className="space-y-3">
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">{t('settingsCurrentPassword')}</label>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsCurrentPassword')}</label>
                       <div className="relative">
                         <input
                           className="input w-full pr-10"
@@ -265,13 +265,13 @@ export function SettingsClient({ user }: Props) {
                           onChange={e => setCurPassword(e.target.value)}
                         />
                         <button type="button" onClick={() => setShowCur(!showCur)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-dark">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--dark)]">
                           {showCur ? <EyeOff size={15}/> : <Eye size={15}/>}
                         </button>
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">{t('settingsNewPassword')}</label>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsNewPassword')}</label>
                       <div className="relative">
                         <input
                           className="input w-full pr-10"
@@ -281,7 +281,7 @@ export function SettingsClient({ user }: Props) {
                           onChange={e => setNewPassword(e.target.value)}
                         />
                         <button type="button" onClick={() => setShowNew(!showNew)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary hover:text-dark">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--dark)]">
                           {showNew ? <EyeOff size={15}/> : <Eye size={15}/>}
                         </button>
                       </div>
@@ -298,7 +298,7 @@ export function SettingsClient({ user }: Props) {
                       )}
                     </div>
                     <div>
-                      <label className="text-xs text-secondary mb-1 block">{t('settingsConfirmPassword')}</label>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsConfirmPassword')}</label>
                       <input
                         className={`input w-full ${confirmPassword && confirmPassword !== newPassword ? 'border-red-300' : ''}`}
                         type="password"
@@ -325,7 +325,7 @@ export function SettingsClient({ user }: Props) {
                 {/* Delete */}
                 <section>
                   <h2 className="text-base font-semibold mb-1 text-red-600">{t('settingsDeleteAccount')}</h2>
-                  <p className="text-sm text-secondary mb-4">{t('settingsDeleteWarning')}</p>
+                  <p className="text-sm text-[var(--secondary)] mb-4">{t('settingsDeleteWarning')}</p>
                   <button
                     onClick={() => setShowDeleteModal(true)}
                     className="px-4 py-2 text-sm font-medium text-red-600 border border-red-200 rounded-xl hover:bg-red-50 transition-colors"
@@ -351,7 +351,7 @@ export function SettingsClient({ user }: Props) {
                     <div key={key} className="flex items-center justify-between py-3.5 border-b border-[var(--border)] last:border-0">
                       <div>
                         <div className="text-sm font-medium">{label}</div>
-                        <div className="text-xs text-secondary mt-0.5">{sub}</div>
+                        <div className="text-xs text-[var(--secondary)] mt-0.5">{sub}</div>
                       </div>
                       <Toggle
                         value={notifs[key as keyof typeof notifs] as boolean}
@@ -378,7 +378,7 @@ export function SettingsClient({ user }: Props) {
                     <div key={key} className="flex items-center justify-between py-3.5 border-b border-[var(--border)]">
                       <div>
                         <div className="text-sm font-medium">{label}</div>
-                        <div className="text-xs text-secondary mt-0.5">{sub}</div>
+                        <div className="text-xs text-[var(--secondary)] mt-0.5">{sub}</div>
                       </div>
                       <Toggle
                         value={privacy[key as keyof typeof privacy] as boolean}
@@ -397,9 +397,9 @@ export function SettingsClient({ user }: Props) {
                   ].map(({ val, label }) => (
                     <label key={val} className="flex items-center gap-3 cursor-pointer group">
                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        privacy.whoCanMessage === val ? 'border-dark' : 'border-gray-300 group-hover:border-gray-400'
+                        privacy.whoCanMessage === val ? 'border-[var(--dark)]' : 'border-gray-300 group-hover:border-gray-400'
                       }`}>
-                        {privacy.whoCanMessage === val && <div className="w-2 h-2 rounded-full bg-dark"/>}
+                        {privacy.whoCanMessage === val && <div className="w-2 h-2 rounded-full bg-[var(--dark)]"/>}
                       </div>
                       <input
                         type="radio"
@@ -436,7 +436,7 @@ export function SettingsClient({ user }: Props) {
                     >
                       <span className="text-2xl block mb-2">{icon}</span>
                       <div className="text-sm font-medium">{label}</div>
-                      <div className="text-xs text-secondary mt-0.5">{desc}</div>
+                      <div className="text-xs text-[var(--secondary)] mt-0.5">{desc}</div>
                     </button>
                   ))}
                 </div>
@@ -451,7 +451,7 @@ export function SettingsClient({ user }: Props) {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <h3 className="text-lg font-bold mb-2 text-red-600">{t('settingsDeleteConfirmTitle')}</h3>
-            <p className="text-sm text-secondary mb-4">
+            <p className="text-sm text-[var(--secondary)] mb-4">
               {t('settingsDeleteConfirmDesc')} <strong>{user?.email}</strong>
             </p>
             <input
