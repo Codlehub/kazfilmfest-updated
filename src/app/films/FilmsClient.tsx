@@ -5,7 +5,7 @@ import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
 import toast from 'react-hot-toast'
 
-// YouTube трейлеры (ключ — ID фильма или базовое название для стабильности)
+// Стабильная карта трейлеров по ID фильма
 const TRAILERS: Record<string, string> = {
   'f-auru':                  'SFwCm8vpdbM',
   'f-zone':                  'jQhSA9ViC9k',
@@ -17,38 +17,32 @@ const TRAILERS: Record<string, string> = {
   'f-tulpan':                'MpMlC37VIMQs',
 }
 
-interface FilmTranslations {
-  title: string
-  synopsis: string
-  genre: string[]
-  awards?: string[]
-}
-
+// Интерфейс строго соответствует вашей модели Film из schema.prisma
 interface Film {
   id: string
+  title: string
+  titleKz: string | null
   director: string
   year: number
-  duration?: number | null
+  duration: number | null
+  genre: string[]
   country: string[]
-  poster?: string | null
+  synopsis: string | null
+  poster: string | null
+  trailer: string | null
+  awards: string[]
   isKazakh: boolean
   avgRating?: number
-  // Переводы, добавленные напрямую в объект фильма
-  translations: {
-    ru: FilmTranslations
-    en: FilmTranslations
-    kz: FilmTranslations
-  }
 }
 
-export function FilmsClient({ films: dbFilms }: { films: any[] }) {
-  const { t, lang } = useLang() // lang возвращает 'ru', 'en' или 'kz'
+export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
+  const { t, lang } = useLang() // Получаем текущий язык ('ru', 'kz', 'en')
 
-  // Приводим данные из БД или фолбека к единому интерфейсу
+  // Безопасно маппим фильмы и рассчитываем средний рейтинг
   const allFilms: Film[] = dbFilms?.map(f => ({
     ...f,
-    avgRating: f.ratings?.length
-      ? f.ratings.reduce((a: number, r: any) => a + r.score, 0) / f.ratings.length
+    avgRating: (f as any).ratings?.length
+      ? (f as any).ratings.reduce((a: number, r: any) => a + r.score, 0) / (f as any).ratings.length
       : 4.0,
   })) || []
 
@@ -59,27 +53,47 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
   const [userRatings, setUserRatings] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
 
-  // Фильтрация, поиск и сортировка с учетом выбранного языка
+  // Функция-адаптер: собирает локализацию на лету из плоской структуры БД
+  const getLocalizedData = (film: Film) => {
+    if (lang === 'kz') {
+      return {
+        title: film.titleKz || film.title, // Если titleKz пустой, покажет обычный title
+        synopsis: film.synopsis || '',
+        director: film.director,
+        country: film.country,
+        genre: film.genre
+      }
+    }
+    // Для 'ru' и 'en' (так как для EN отдельных полей нет, отдаем дефолт)
+    return {
+      title: film.title,
+      synopsis: film.synopsis || '',
+      director: film.director,
+      country: film.country,
+      genre: film.genre
+    }
+  }
+
+  // Фильтрация, поиск и сортировка
   const filtered = allFilms
     .filter(f => filter === 'all' || f.isKazakh)
     .filter(f => {
       if (!search) return true
       const searchLower = search.toLowerCase()
-      // Берем данные для поиска из текущей языковой локали фильма
-      const currentData = f.translations[lang] || f.translations['ru']
+      const local = getLocalizedData(f)
       
-      const titleMatch = currentData.title.toLowerCase().includes(searchLower)
-      const directorMatch = f.director.toLowerCase().includes(searchLower)
-      const genreMatch = currentData.genre.some(g => g.toLowerCase().includes(searchLower))
-      
-      return titleMatch || directorMatch || genreMatch
+      return (
+        local.title.toLowerCase().includes(searchLower) ||
+        local.director.toLowerCase().includes(searchLower) ||
+        local.genre.some(g => g.toLowerCase().includes(searchLower))
+      )
     })
     .sort((a, b) => {
       if (sort === 'year') return b.year - a.year
       if (sort === 'rating') return (b.avgRating || 0) - (a.avgRating || 0)
       
-      const titleA = a.translations[lang]?.title || a.translations['ru'].title
-      const titleB = b.translations[lang]?.title || b.translations['ru'].title
+      const titleA = getLocalizedData(a).title
+      const titleB = getLocalizedData(b).title
       return titleA.localeCompare(titleB)
     })
 
@@ -110,7 +124,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
             onClick={() => setFilter('kz')}
             className={`tab-item text-sm ${filter === 'kz' ? 'active' : ''}`}
           >
-            🇺🇦 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
+            🇰🇿 {t('kazFilms')} ({allFilms.filter(f => f.isKazakh).length})
           </button>
         </div>
         
@@ -142,8 +156,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
       {/* Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((film, i) => {
-          // Динамические данные под текущий язык
-          const local = film.translations[lang] || film.translations['ru']
+          const local = getLocalizedData(film)
 
           return (
             <div
@@ -183,7 +196,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
               <div className="p-4 cursor-pointer" onClick={() => setSelectedFilm(film)}>
                 <h3 className="font-display font-bold text-base leading-snug">{local.title}</h3>
                 <p className="text-xs text-[var(--muted)] mb-2">
-                  {t('fieldName') || 'Режиссёр'}: {film.director} · {film.year}
+                  {t('fieldName') || 'Режиссёр'}: {local.director} · {film.year}
                 </p>
                 <div className="flex flex-wrap gap-1 mb-2">
                   {local.genre.slice(0, 2).map(g => (
@@ -211,7 +224,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
       {/* Film Detail Modal */}
       {selectedFilm && (() => {
-        const localModal = selectedFilm.translations[lang] || selectedFilm.translations['ru']
+        const localModal = getLocalizedData(selectedFilm)
         return (
           <div
             className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fadeIn"
@@ -235,7 +248,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                 <h2 className="font-display text-2xl font-bold mb-3">{localModal.title}</h2>
 
                 <div className="grid grid-cols-2 gap-3 mb-4 text-sm text-neutral-800">
-                  <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{selectedFilm.director}</span></div>
+                  <div><span className="text-[var(--muted)]">{t('fieldName') || 'Режиссёр'}: </span><span className="font-medium">{localModal.director}</span></div>
                   <div><span className="text-[var(--muted)]">{t('sortNewest') || 'Год'}: </span><span className="font-medium">{selectedFilm.year}</span></div>
                   {selectedFilm.duration && (
                     <div><span className="text-[var(--muted)]">{t('fieldDuration') || 'Длительность'}: </span><span className="font-medium">{selectedFilm.duration} {t('appMin') || 'мин.'}</span></div>
@@ -251,7 +264,7 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
                   {localModal.genre.map(g => (
                     <span key={g} className="badge bg-[var(--surface)] border border-[var(--border)] text-xs">{g}</span>
                   ))}
-                  {selectedFilm.country.map(c => (
+                  {localModal.country.map(c => (
                     <span key={c} className="badge bg-blue-50 text-blue-700 text-xs flex items-center gap-1">
                       <Globe size={9}/>{c}
                     </span>
@@ -260,12 +273,12 @@ export function FilmsClient({ films: dbFilms }: { films: any[] }) {
 
                 <p className="text-sm text-[var(--muted)] leading-relaxed mb-4">{localModal.synopsis}</p>
 
-                {localModal.awards && localModal.awards.length > 0 && (
+                {selectedFilm.awards && selectedFilm.awards.length > 0 && (
                   <div className="bg-amber-50 rounded-xl p-3 mb-4">
                     <p className="text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
                       <Award size={11}/>{t('archiveTitle') || 'Награды'}
                     </p>
-                    {localModal.awards.map(a => (
+                    {selectedFilm.awards.map(a => (
                       <p key={a} className="text-xs text-amber-800">🏆 {a}</p>
                     ))}
                   </div>
