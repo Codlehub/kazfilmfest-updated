@@ -118,7 +118,7 @@ function TrailerModal({ film, onClose }: { film: Film; onClose: () => void }) {
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full max-w-3xl animate-scale-in">
         <div className="flex items-center justify-between mb-3">
-          h3 className="text-white font-display font-bold">{film.title} — {t('filmsTrailerTitle')}</h3>
+          <h3 className="text-white font-display font-bold">{film.title} — {t('filmsTrailerTitle')}</h3>
           <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
             <X size={20}/>
           </button>
