@@ -348,7 +348,7 @@ function FilmModal({ entry, onClose }: { entry: ArchiveEntry; onClose: () => voi
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
-      aria-label={L(entry.film)}
+      aria-label={L(entry.film!)}
     >
       <div
         ref={modalRef}
