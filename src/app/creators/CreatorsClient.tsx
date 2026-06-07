@@ -511,10 +511,15 @@ export function CreatorsClient({ creators: dbCreators }: { creators: any[] }) {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h3 className="font-display font-bold leading-snug truncate">{creator.name}</h3>
                     {isOwn && (
-                      <span className="text-xs bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded-full shrink-0">
-                        {t('creatorsYou')}
-                      </span>
-                    )}
+  <span className="text-xs bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded-full shrink-0">
+    {t('creatorsYou')}
+  </span>
+)}
+{creator.role === 'PRESS' && (
+  <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full shrink-0">
+    🎙️ Пресса
+  </span>
+)}
                   </div>
                   <p className="text-xs text-[var(--muted)] flex items-center gap-1"><MapPin size={10}/>{creator.city}</p>
                 </div>
