@@ -116,7 +116,7 @@ export function ChatBot() {
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                 m.role === 'user'
                   ? 'bg-brand-500 text-white rounded-br-sm'
-                  : 'bg-surface text-dark rounded-bl-sm border border-[var(--border)]'
+                  : 'bg-[var(--surface)] text-[var(--text)] rounded-bl-sm border border-[var(--border)]'
               }`}>
                 {m.content.split('\n').map((line, j, arr) => (
                   <span key={j}>{line}{j < arr.length - 1 && <br/>}</span>

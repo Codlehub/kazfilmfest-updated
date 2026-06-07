@@ -116,7 +116,7 @@ export default function ApplyPage() {
       <h1 className="section-title mb-2">{t('applyTitle')}</h1>
       <p className="text-[var(--muted)] mb-6">{t('applyDesc')}</p>
 
-      <div className="flex gap-1 bg-surface rounded-xl p-1 mb-6 overflow-x-auto">
+      <div className="flex gap-1 bg-[var(--surface)] rounded-xl p-1 mb-6 overflow-x-auto">
         {TABS.map(tb => (
           <button
             key={tb.id}
