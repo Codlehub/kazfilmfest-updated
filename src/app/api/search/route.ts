@@ -1,7 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import OpenAI from 'openai'
-
-const client = new OpenAI()
 
 const ALL_ITEMS = [
   { type: 'festival', title: 'Евразия IFF', subtitle: 'Алматы · Сентябрь 2025 · Международный', href: '/festivals/eurasia-iff', tags: ['международный','авторское','документальное'] },
@@ -30,7 +27,7 @@ export async function POST(req: NextRequest) {
     ? ALL_ITEMS.filter(item => item.type === filter)
     : ALL_ITEMS
 
-  const prompt = `Ты — поисковой ассистент казахстанского кинопортала. 
+  const prompt = `Ты — поисковой ассистент казахстанского кинопортала.
 Пользователь ищет: "${query}"
 
 Вот список всех доступных элементов (индексы от 0):
@@ -41,20 +38,28 @@ ${itemsToSearch.map((item, i) => `[${i}] ${item.type}: ${item.title} | ${item.su
 Отвечай ТОЛЬКО JSON, без пояснений.`
 
   try {
-    const response = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 100,
-      temperature: 0,
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 100,
+        temperature: 0,
+      }),
     })
 
-    const text = response.choices[0]?.message?.content?.trim() ?? '[]'
+    const data = await response.json()
+    const text: string = data.choices?.[0]?.message?.content?.trim() ?? '[]'
     const clean = text.replace(/```json|```/g, '').trim()
     const indices: number[] = JSON.parse(clean)
 
     const results = indices
-      .filter(i => i >= 0 && i < itemsToSearch.length)
-      .map(i => itemsToSearch[i])
+      .filter((i: number) => i >= 0 && i < itemsToSearch.length)
+      .map((i: number) => itemsToSearch[i])
 
     return NextResponse.json({ results })
   } catch (e) {
