@@ -267,7 +267,6 @@ type ArchiveEntry = {
 }
 
 const FEST_COLORS: Record<string, string> = {
-  const FEST_COLORS: Record<string, string> = {
   'eurasia-iff':          'bg-brand-50 border-brand-200 text-brand-700',
   'astana-iff':           'bg-indigo-50 border-indigo-200 text-indigo-700',
   'astana-eco-film':      'bg-emerald-50 border-emerald-200 text-emerald-700',
