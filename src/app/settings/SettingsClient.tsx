@@ -203,7 +203,7 @@ export function SettingsClient({ user }: Props) {
                   key={id}
                   onClick={() => setTab(id)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all w-full text-left ${
-                    tab === id ? 'bg-[var(--dark)] text-[var(--bg)]' : 'text-[var(--muted)] hover:bg-[var(--surface)]'
+                    tab === id ? 'bg-[var(--text)] text-[var(--bg)]' : 'text-[var(--muted)] hover:bg-[var(--surface)]'
                   }`}
                 >
                   <Icon size={16}/>
@@ -265,7 +265,7 @@ export function SettingsClient({ user }: Props) {
                           onChange={e => setCurPassword(e.target.value)}
                         />
                         <button type="button" onClick={() => setShowCur(!showCur)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--dark)]">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--text)]">
                           {showCur ? <EyeOff size={15}/> : <Eye size={15}/>}
                         </button>
                       </div>
@@ -281,7 +281,7 @@ export function SettingsClient({ user }: Props) {
                           onChange={e => setNewPassword(e.target.value)}
                         />
                         <button type="button" onClick={() => setShowNew(!showNew)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--dark)]">
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--secondary)] hover:text-[var(--text)]">
                           {showNew ? <EyeOff size={15}/> : <Eye size={15}/>}
                         </button>
                       </div>
@@ -386,6 +386,7 @@ export function SettingsClient({ user }: Props) {
                       />
                     </div>
                   ))}
+
                 </div>
 
                 <h2 className="text-base font-semibold mb-3">{t('settingsWhoCanMessage')}</h2>
@@ -397,9 +398,9 @@ export function SettingsClient({ user }: Props) {
                   ].map(({ val, label }) => (
                     <label key={val} className="flex items-center gap-3 cursor-pointer group">
                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        privacy.whoCanMessage === val ? 'border-[var(--dark)]' : 'border-gray-300 group-hover:border-gray-400'
+                        privacy.whoCanMessage === val ? 'border-[var(--text)]' : 'border-gray-300 group-hover:border-gray-400'
                       }`}>
-                        {privacy.whoCanMessage === val && <div className="w-2 h-2 rounded-full bg-[var(--dark)]"/>}
+                        {privacy.whoCanMessage === val && <div className="w-2 h-2 rounded-full bg-[var(--text)]"/>}
                       </div>
                       <input
                         type="radio"
@@ -431,7 +432,7 @@ export function SettingsClient({ user }: Props) {
                       key={val}
                       onClick={() => handleSaveTheme(val)}
                       className={`border-2 rounded-2xl p-4 text-center transition-all ${
-                        theme === val ? 'border-dark bg-[var(--surface)]' : 'border-[var(--border)] hover:border-gray-300'
+                        theme === val ? 'border-[var(--text)] bg-[var(--surface)]' : 'border-[var(--border)] hover:border-gray-300'
                       }`}
                     >
                       <span className="text-2xl block mb-2">{icon}</span>
