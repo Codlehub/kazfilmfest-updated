@@ -34,7 +34,7 @@ function EventCard({ event, isRegistered, onRegister, onCancel }: {
     'Мастер-класс': 'bg-blue-100 text-blue-700 border-blue-200',
   }
   const TYPE_ICONS: Record<string, string> = {
-    'Питчинг': '💼', 'Воркшоп': '✏️', 'Мастер-класс': '🎓',
+    'Питчинг': '', 'Воркшоп': '', 'Мастер-класс': '',
   }
 
   const handleRegister = async () => {
@@ -56,7 +56,6 @@ function EventCard({ event, isRegistered, onRegister, onCancel }: {
       <div className="p-5">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-2xl">{TYPE_ICONS[event.type] || '📌'}</span>
             <span className={`badge border ${TYPE_COLORS[event.type] || 'bg-gray-100 text-gray-600'}`}>
               {TYPE_LABEL[event.type] || event.type}
             </span>
