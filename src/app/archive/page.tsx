@@ -274,8 +274,6 @@ const FEST_COLORS: Record<string, string> = {
   'almaty-film-festival': 'bg-violet-50 border-violet-200 text-violet-700',
   'bastau-iff':           'bg-blue-50 border-blue-200 text-blue-700',
   'baiqonyr-ff':          'bg-rose-50 border-rose-200 text-rose-700',
-},
-  
 }
 
 function TrailerButton({ youtubeId }: { youtubeId: string }) {
