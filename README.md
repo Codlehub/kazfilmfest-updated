@@ -171,7 +171,7 @@ vercel
 - `DATABASE_URL` — строка PostgreSQL (Supabase / Neon / Railway)
 - `NEXTAUTH_SECRET` — случайная строка
 - `NEXTAUTH_URL` — https://yourdomain.vercel.app
-- `ANTHROPIC_API_KEY` — ваш ключ
+- `OpenAI_API_KEY` — ваш ключ
 
 После деплоя:
 ```bash
@@ -226,7 +226,7 @@ npm run lint         # Проверка кода
 ## 📋 Чеклист перед запуском
 
 - [ ] Настроен `DATABASE_URL` в `.env`
-- [ ] Настроен `ANTHROPIC_API_KEY` в `.env`
+- [ ] Настроен `OpenAI_API_KEY` в `.env`
 - [ ] Выполнен `npx prisma db push`
 - [ ] Выполнен `npx prisma db seed`
 - [ ] Проверена работа ChatBot (нажмите кнопку в правом углу)
@@ -238,7 +238,7 @@ npm run lint         # Проверка кода
 ## 📞 Поддержка
 
 По вопросам интеграции и настройки:
-- Email: admin@kazfilmfest.kz
+- Email: torejannurmaganbet@gmail.com
 - Prisma Docs: https://www.prisma.io/docs
 - NextAuth Docs: https://next-auth.js.org
 - Anthropic Docs: https://docs.anthropic.com
