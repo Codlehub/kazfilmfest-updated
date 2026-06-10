@@ -1,11 +1,11 @@
 'use client'
 import { FileUploader, UploadedFile } from '@/components/ui/FileUploader'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { Sparkles, Send, CheckCircle } from 'lucide-react'
-import { useLang } from '@/lib/i18n' // ← подправьте путь если нужно
+import { useLang } from '@/lib/i18n'
 
 export default function ApplyPage() {
   const { data: session } = useSession()
@@ -15,6 +15,7 @@ export default function ApplyPage() {
   const [submitted, setSubmitted] = useState<string | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
+  const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
   const [form, setForm] = useState({
     name: session?.user?.name || '',
     email: session?.user?.email || '',
@@ -28,6 +29,13 @@ export default function ApplyPage() {
     country: '',
     timezone: 'UTC+5 (Астана)',
   })
+
+  useEffect(() => {
+    fetch('/api/festivals')
+      .then(r => r.json())
+      .then(data => setFestivals(data.festivals || []))
+      .catch(() => {})
+  }, [])
 
   const TABS = [
     { id: 'director', label: t('tabDirector') },
@@ -146,11 +154,9 @@ export default function ApplyPage() {
           <label className="block text-xs text-[var(--muted)] font-medium mb-1">{t('fieldFestival')}</label>
           <select value={form.festival} onChange={e => set('festival', e.target.value)} className="select-base">
             <option value="">{t('chooseFestival')}</option>
-            <option>Евразия IFF</option>
-            <option>Almaty Film Festival</option>
-            <option>Astana IFF</option>
-            <option>Astana Eco Film</option>
-            <option>Turan Film Festival</option>
+            {festivals.map(f => (
+              <option key={f.id} value={f.name}>{f.name}</option>
+            ))}
           </select>
         </div>
 
