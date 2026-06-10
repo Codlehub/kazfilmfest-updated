@@ -15,6 +15,20 @@ export async function GET() {
   return NextResponse.json(users)
 }
 
+export async function PATCH(req: Request) {
+  const session = await getServerSession(authOptions)
+  if (!session || (session.user as any).role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+  const { id, role } = await req.json()
+  const allowed = ['USER', 'PRESS', 'ORGANIZER', 'ADMIN']
+  if (!allowed.includes(role)) {
+    return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
+  }
+  const user = await prisma.user.update({ where: { id }, data: { role } })
+  return NextResponse.json({ ok: true, role: user.role })
+}
+
 export async function DELETE(req: Request) {
   const session = await getServerSession(authOptions)
   if (!session || (session.user as any).role !== 'ADMIN') {
