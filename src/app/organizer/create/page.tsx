@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ArrowLeft, Plus, X, Calendar, MapPin, Film, Globe } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const CITIES_KZ = ['Алматы', 'Астана', 'Шымкент', 'Атырау', 'Актау', 'Актобе', 'Павлодар', 'Семей', 'Усть-Каменогорск']
+const CITIES_KZ = ['Алматы', 'Астана', 'Шымкент', 'Атырау', 'Актау', 'Актобе', 'Павлодар', 'Семей', 'Усть-Каменогорск','Караганда']
 const GENRES_LIST = ['Авторское', 'Документальное', 'Анимация', 'Короткометражное', 'Экология', 'Молодёжное', 'Исторический', 'Игровое', 'Эксперименталное']
 const TYPES = [
   { value: 'NATIONAL',       label: 'Национальный' },
