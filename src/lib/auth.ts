@@ -24,17 +24,29 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.name,
           role: user.role,
-          avatar: user.avatar ?? null,  // ← добавили
+          avatar: user.avatar ?? null,
         }
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id
         token.role = user.role
-        token.avatar = (user as any).avatar ?? null  // ← добавили
+        token.avatar = (user as any).avatar ?? null
+      }
+      // При каждом обновлении сессии перечитываем роль из БД
+      // (нужно чтобы назначение ORGANIZER сразу вступало в силу)
+      if (trigger === 'update' && token.id) {
+        const fresh = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, avatar: true },
+        })
+        if (fresh) {
+          token.role = fresh.role
+          token.avatar = fresh.avatar ?? null
+        }
       }
       return token
     },
@@ -42,7 +54,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = token.id
         session.user.role = token.role
-        ;(session.user as any).avatar = token.avatar ?? null  // ← добавили
+        ;(session.user as any).avatar = token.avatar ?? null
       }
       return session
     },
