@@ -31,7 +31,6 @@ model User {
   conversationsAsSender  Conversation[] @relation("ConversationSender")
   sentMessages           Message[]      @relation("MessageSender")
   eventRegistrations     EventRegistration[]
-  createdFestivals       Festival[]         @relation("FestivalCreator")
   // Уведомления
   notifDeadlines    Boolean @default(true)
   notifNewFestivals Boolean @default(true)
@@ -75,7 +74,6 @@ model Festival {
   isFeatured   Boolean       @default(false)
   website      String?
   createdById  String?
-  createdBy    User?         @relation("FestivalCreator", fields: [createdById], references: [id])
   applications Application[]
   schedule     ScheduleItem[]
   jury         JuryMember[]
