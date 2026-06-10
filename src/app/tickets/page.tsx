@@ -1,6 +1,6 @@
 'use client'
 import { Suspense } from 'react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -15,14 +15,6 @@ const TICKET_TYPES = [
   { id: 'ONLINE',   labelKey: 'ticketOnlineLabel',    descKey: 'ticketOnlineDesc',    price: 500,   qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/05k.jpg' },
 ] as const
 
-const FESTIVALS = [
-  { id: 'eurasia-iff',          name: 'Евразия IFF' },
-  { id: 'almaty-film-festival', name: 'Almaty Film Festival' },
-  { id: 'astana-iff',           name: 'Astana IFF' },
-  { id: 'astana-eco-film',      name: 'Astana Eco Film' },
-  { id: 'turan-film-festival',  name: 'Turan Film Festival' },
-]
-
 function TicketsContent() {
   const { data: session } = useSession()
   const { t } = useLang()
@@ -32,6 +24,14 @@ function TicketsContent() {
   const [ticketType, setTicketType] = useState<typeof TICKET_TYPES[number]['id']>('STANDARD')
   const [purchasing, setPurchasing] = useState(false)
   const [ticket, setTicket] = useState<any>(null)
+  const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
+
+  useEffect(() => {
+    fetch('/api/festivals')
+      .then(r => r.json())
+      .then(data => setFestivals(data.festivals || []))
+      .catch(() => {})
+  }, [])
 
   const selectedType = TICKET_TYPES.find(tp => tp.id === ticketType)
 
@@ -102,7 +102,9 @@ function TicketsContent() {
           <label className="block text-sm font-semibold mb-2">{t('fieldFestival')}</label>
           <select value={festivalSlug} onChange={e => setFestivalSlug(e.target.value)} className="select-base">
             <option value="">{t('ticketSelectFestival')}</option>
-            {FESTIVALS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+            {festivals.map(f => (
+              <option key={f.id} value={f.slug}>{f.name}</option>
+            ))}
           </select>
         </div>
 
