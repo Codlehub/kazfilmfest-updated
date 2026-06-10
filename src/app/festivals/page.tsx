@@ -1,6 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { FestivalsClient } from './FestivalsClient'
+
+export const revalidate = 0
 export const metadata = { title: 'Фестивали — KazFilmFest' }
+
 export default async function FestivalsPage() {
   const festivals = await prisma.festival.findMany({
     orderBy: { month: 'asc' },
