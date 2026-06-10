@@ -39,7 +39,7 @@ export function TeamClient() {
     { name: 'Prisma + PostgreSQL', desc: t('teamStackPrisma') },
     { name: 'NextAuth.js',         desc: t('teamStackAuth') },
     { name: 'Tailwind CSS',        desc: t('teamStackTailwind') },
-    { name: 'Claude AI',           desc: t('teamStackClaude') },
+    { name: 'OpenAI AI',           desc: t('teamStackOpenAI') },
     { name: 'Vercel',              desc: t('teamStackVercel') },
     { name: 'bcrypt',              desc: t('teamStackBcrypt') },
   ]
