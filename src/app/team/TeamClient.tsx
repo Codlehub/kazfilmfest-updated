@@ -64,7 +64,7 @@ export function TeamClient() {
           {t('teamGoalDesc')}
         </p>
         <div className="flex flex-wrap gap-2">
-          {['Next.js 15', 'TypeScript', 'PostgreSQL', 'Claude AI', 'Tailwind CSS', 'Vercel'].map(tech => (
+          {['Next.js 15', 'TypeScript', 'PostgreSQL', 'OpenAI', 'Tailwind CSS', 'Vercel'].map(tech => (
             <span key={tech} className="badge bg-white border border-brand-200 text-brand-700">{tech}</span>
           ))}
         </div>
@@ -116,10 +116,10 @@ export function TeamClient() {
 
       {/* University */}
       <div className="card p-6 text-center bg-dark text-white">
-        <div className="text-4xl mb-3">🎓</div>
+        <div className="text-4xl mb-3"></div>
         <h3 className="font-display text-xl font-bold mb-2">{t('teamUniversityTitle')}</h3>
         <p className="text-white/60 text-sm">{t('teamUniversityDesc')}</p>
-        <p className="text-white/40 text-xs mt-4">© 2025 KazFilmFest Team · {t('teamCountry')}</p>
+        <p className="text-white/40 text-xs mt-4">© 2026 KazFilmFest Team · {t('teamCountry')}</p>
       </div>
     </div>
   )
