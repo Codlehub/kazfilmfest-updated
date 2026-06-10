@@ -1,8 +1,10 @@
 'use client'
 import { useState, useMemo } from 'react'
+import { useSession } from 'next-auth/react'
+import Link from 'next/link'
 import { FestivalCard } from '@/components/festivals/FestivalCard'
 import { CITIES, GENRES, MONTHS_RU } from '@/lib/utils'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search, SlidersHorizontal, Plus } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 
 const MONTHS_KZ = ['Барлық айлар', 'Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан']
@@ -28,6 +30,7 @@ interface Props { festivals: any[] }
 
 export function FestivalsClient({ festivals }: Props) {
   const { t, lang } = useLang()
+  const { data: session } = useSession()
   const [search, setSearch] = useState('')
   const [city, setCity] = useState('ALL_CITIES')
   const [monthIdx, setMonthIdx] = useState(0)
@@ -53,11 +56,21 @@ export function FestivalsClient({ festivals }: Props) {
   const notFoundTitle = lang === 'kz' ? 'Фестивальдар табылмады' : lang === 'en' ? 'No festivals found' : 'Фестивали не найдены'
   const notFoundDesc = lang === 'kz' ? 'Сүзгілерді өзгертіп көріңіз' : lang === 'en' ? 'Try changing the filters' : 'Попробуйте изменить фильтры'
 
+  const canCreate = (session?.user as any)?.role === 'ADMIN' || (session?.user as any)?.role === 'ORGANIZER'
+  const createLabel = lang === 'kz' ? 'Фестиваль жасау' : lang === 'en' ? 'Create Festival' : 'Создать фестиваль'
+
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="section-title mb-2">{pageTitle}</h1>
-        <p className="text-[var(--muted)]">{pageDesc}</p>
+      <div className="mb-8 flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="section-title mb-2">{pageTitle}</h1>
+          <p className="text-[var(--muted)]">{pageDesc}</p>
+        </div>
+        {canCreate && (
+          <Link href="/organizer/create" className="btn-primary flex items-center gap-2 shrink-0">
+            <Plus size={16} /> {createLabel}
+          </Link>
+        )}
       </div>
 
       <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-4 mb-6">
