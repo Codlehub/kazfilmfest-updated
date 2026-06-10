@@ -103,7 +103,6 @@ export function Header() {
                   <Link href="/apply" className="block px-4 py-2 text-sm hover:bg-[var(--surface)] transition-colors">{t('apply')}</Link>
                   <Link href="/online" className="block px-4 py-2 text-sm hover:bg-[var(--surface)] transition-colors">{t('onlineStreams')}</Link>
                   <Link href="/tickets" className="block px-4 py-2 text-sm hover:bg-[var(--surface)] transition-colors">{t('buyTicket')}</Link>
-                  <Link href="/recommend" className="block px-4 py-2 text-sm hover:bg-[var(--surface)] transition-colors"> AI-подбор</Link>
                 </div>
               )}
             </div>
@@ -249,7 +248,6 @@ export function Header() {
               {href:'/apply', label:t('apply')},
               {href:'/online', label:t('onlineStreams')},
               {href:'/tickets', label:t('buyTicket')},
-          {href:'/recommend', label:'AI-подбор'},
             ].map(({href,label}) => (
               <Link key={href} href={href} onClick={() => setMobileOpen(false)}
                 className={`block px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isActive(href) ? 'bg-brand-50 text-brand-600' : 'hover:bg-[var(--surface)]'}`}>
