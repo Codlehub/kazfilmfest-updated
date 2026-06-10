@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star } from 'lucide-react'
+import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -180,6 +180,19 @@ export default function AdminPage() {
     } catch { toast.error('Ошибка удаления') }
   }
 
+  const updateRole = async (id: string, role: string) => {
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, role }),
+      })
+      if (!res.ok) throw new Error()
+      setUsers(prev => prev.map(u => u.id === id ? { ...u, role } : u))
+      toast.success(`Роль изменена → ${role}`)
+    } catch { toast.error('Ошибка изменения роли') }
+  }
+
   const sendNotif = async () => {
     if (!notifText.trim()) return
     setSending(true)
@@ -322,6 +335,11 @@ export default function AdminPage() {
       {/* Users */}
       {tab === 'users' && (
         <div className="animate-fadeIn">
+          <div className="flex items-center gap-4 mb-4 text-xs text-[var(--muted)]">
+            <span className="flex items-center gap-1"><Building2 size={12} className="text-brand-500" /> — назначить организатором</span>
+            <span className="flex items-center gap-1"><UserCheck size={12} /> — снять роль организатора</span>
+            <span className="flex items-center gap-1"><Trash2 size={12} className="text-red-400" /> — удалить</span>
+          </div>
           {users.length === 0 && !loading && <p className="text-[var(--muted)] text-sm">Пользователей нет</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -343,18 +361,43 @@ export default function AdminPage() {
                       <p className="text-xs text-[var(--muted)]">{u.email}</p>
                     </td>
                     <td className="py-3 pr-4">
-                      <span className={`badge ${u.role === 'ADMIN' ? 'bg-dark text-white' : 'bg-gray-100 text-gray-700'}`}>{u.role}</span>
+                      <span className={`badge text-xs ${
+                        u.role === 'ADMIN' ? 'bg-dark text-white' :
+                        u.role === 'ORGANIZER' ? 'bg-brand-500 text-white' :
+                        u.role === 'PRESS' ? 'bg-blue-100 text-blue-700' :
+                        'bg-gray-100 text-gray-700'
+                      }`}>{u.role}</span>
                     </td>
                     <td className="py-3 pr-4 text-[var(--muted)]">{u.city || '—'}</td>
                     <td className="py-3 pr-4 text-[var(--muted)]">{u._count?.applications ?? 0}</td>
                     <td className="py-3 pr-4 text-xs text-[var(--muted)]">{new Date(u.createdAt).toLocaleDateString('ru')}</td>
                     <td className="py-3">
-                      {u.role !== 'ADMIN' && (
-                        <button onClick={() => deleteUser(u.id)}
-                          className="p-1.5 rounded-lg text-[var(--muted)] hover:text-red-500 hover:bg-red-50 transition-colors">
-                          <Trash2 size={14}/>
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {u.role !== 'ADMIN' && u.role !== 'ORGANIZER' && (
+                          <button
+                            onClick={() => updateRole(u.id, 'ORGANIZER')}
+                            className="p-1.5 rounded-lg text-brand-500 hover:bg-brand-50 transition-colors"
+                            title="Назначить организатором"
+                          >
+                            <Building2 size={14}/>
+                          </button>
+                        )}
+                        {u.role === 'ORGANIZER' && (
+                          <button
+                            onClick={() => updateRole(u.id, 'USER')}
+                            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-orange-500 hover:bg-orange-50 transition-colors"
+                            title="Снять роль организатора"
+                          >
+                            <UserCheck size={14}/>
+                          </button>
+                        )}
+                        {u.role !== 'ADMIN' && (
+                          <button onClick={() => deleteUser(u.id)}
+                            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-red-500 hover:bg-red-50 transition-colors">
+                            <Trash2 size={14}/>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -367,13 +410,20 @@ export default function AdminPage() {
       {/* Festivals */}
       {tab === 'festivals' && (
         <div className="animate-fadeIn">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-[var(--muted)]">{festivals.length} фестивалей в системе</p>
+            <a href="/organizer/create" className="btn-primary text-sm flex items-center gap-1.5">
+              <span>＋</span> Создать фестиваль
+            </a>
+          </div>
           {festivals.length === 0 && !loading && <p className="text-[var(--muted)] text-sm">Фестивалей нет</p>}
           {festivals.map((f: any, i: number) => (
             <div key={f.id} className={`card p-4 mb-3 flex items-center justify-between animate-fadeInUp stagger-${Math.min(i+1,6)}`}>
               <div>
                 <p className="font-medium">{f.name}</p>
-                <p className="text-xs text-[var(--muted)]">Активен · {f.city}</p>
+                <p className="text-xs text-[var(--muted)]">{f.city} · {f._count?.applications ?? 0} заявок</p>
               </div>
+              <a href={`/festivals/${f.slug}`} className="text-xs text-brand-500 hover:underline">Открыть →</a>
             </div>
           ))}
         </div>
