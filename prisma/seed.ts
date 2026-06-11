@@ -1,4 +1,4 @@
-// prisma/seed.ts — Enhanced with archive winners, news, industry events, films
+// prisma/seed.ts
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
@@ -28,8 +28,7 @@ async function main() {
     update: {},
     create: { name: 'Асель Нуркенова', email: 'director@kazfilmfest.kz', password: userPwd, role: 'USER', city: 'Алматы', bio: 'Режиссёр документального кино. Фильмы об экологии и идентичности.' },
   })
-
-  // ── Festivals ──
+  
   const eurasia = await prisma.festival.upsert({
     where: { slug: 'eurasia-iff' },
     update: {},
@@ -100,7 +99,6 @@ async function main() {
     },
   })
 
-  // ── Films ──
   const film1 = await prisma.film.upsert({
     where: { id: 'film-balkhash' },
     update: {},
@@ -172,7 +170,6 @@ async function main() {
     },
   })
 
-  // ── FestivalFilm links ──
   await Promise.all([
     prisma.festivalFilm.upsert({ where: { id: 'ff-1' }, update: {}, create: { id: 'ff-1', festivalId: ecoFilm.id, filmId: film1.id, year: 2024, isWinner: true, award: 'Лучший документальный', section: 'Конкурс' } }),
     prisma.festivalFilm.upsert({ where: { id: 'ff-2' }, update: {}, create: { id: 'ff-2', festivalId: turan.id, filmId: film2.id, year: 2024, isWinner: true, award: 'Гран-при', section: 'Основной конкурс' } }),
@@ -181,7 +178,6 @@ async function main() {
     prisma.festivalFilm.upsert({ where: { id: 'ff-5' }, update: {}, create: { id: 'ff-5', festivalId: almatyFF.id, filmId: film3.id, year: 2023, isWinner: true, award: 'Лучший дебют', section: 'Местное кино' } }),
   ])
 
-  // ── Archive Winners ──
   const archiveData = [
     // 2024
     { festivalId: eurasia.id, year: 2024, winner: 'Бауыржан Шакенов', film: 'Степь зовёт', director: 'Бауыржан Шакенов', category: 'Гран-при' },
@@ -208,7 +204,6 @@ async function main() {
     await prisma.archiveEntry.create({ data: entry }).catch(() => {})
   }
 
-  // ── Industry Events ──
   const industryEvents = [
     { type: 'Питчинг', title: 'Казахстанский питчинг 2025 — документальное кино', description: 'Конкурс проектов документальных фильмов. Призовой фонд 15 миллионов тенге. Принимаются проекты в стадии разработки и съёмок.', date: new Date('2025-06-20'), location: 'Алматы, Кинопарк', isOnline: false, link: '/apply?type=CREATOR' },
     { type: 'Воркшоп', title: 'Мастер-класс: Монтаж документального кино', description: 'Трёхдневный интенсив с ведущим монтажёром Средней Азии. Практические занятия на реальных материалах участников.', date: new Date('2025-07-05'), location: 'Астана, Назарбаев Университет', isOnline: true, link: '/apply?type=AUDIENCE' },
@@ -222,7 +217,6 @@ async function main() {
     await prisma.industryEvent.create({ data: event }).catch(() => {})
   }
 
-  // ── Schedule items ──
   const scheduleItems = [
     { festivalId: eurasia.id, date: new Date('2025-09-15T18:00:00'), time: '18:00', title: 'Торжественная церемония открытия', description: 'Красная дорожка, приветственные слова, показ фильма-открытия', venue: 'Кинотеатр Арман', type: 'Церемония' },
     { festivalId: eurasia.id, date: new Date('2025-09-16T10:00:00'), time: '10:00', title: 'Конкурсный показ: Балканская волна', venue: 'Кинотеатр Цезарь', type: 'Показ' },
@@ -236,7 +230,6 @@ async function main() {
     await prisma.scheduleItem.create({ data: item }).catch(() => {})
   }
 
-  // ── Jury Members ──
   const juryData = [
     { festivalId: eurasia.id, name: 'Сергей Дворцевой', role: 'Председатель жюри', country: 'Казахстан/Франция', bio: 'Автор фильмов «Тюльпан», «Айка». Лауреат Каннского МКФ.' },
     { festivalId: eurasia.id, name: 'Агнешка Холланд', role: 'Член жюри', country: 'Польша', bio: 'Легенда европейского авторского кино.' },
@@ -247,7 +240,6 @@ async function main() {
     await prisma.juryMember.create({ data: jury }).catch(() => {})
   }
 
-  // ── Creator Profiles ──
   await prisma.creatorProfile.upsert({
     where: { userId: director.id },
     update: {},
@@ -259,7 +251,6 @@ async function main() {
     },
   })
 
-  // ── Notifications for test user ──
   const notifData = [
     { userId: testUser.id, type: 'NEW_FESTIVAL' as const, title: 'Открыт приём заявок — Евразия IFF 2025', message: 'Дедлайн для режиссёров — 1 июля 2025. Фестиваль принимает работы из 40+ стран.', link: '/festivals/eurasia-iff' },
     { userId: testUser.id, type: 'DEADLINE' as const, title: 'Дедлайн через 2 недели', message: 'Astana Eco Film — срок подачи заявок 1 апреля. Не упустите возможность!', link: '/apply' },
