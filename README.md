@@ -1,6 +1,6 @@
 # 🎬 KazFilmFest Hub
 
-Единая платформа кинофестивалей Казахстана — Next.js 15 + PostgreSQL + Claude AI.
+Единая платформа кинофестивалей Казахстана — Next.js 15 + PostgreSQL + OpenAI.
 
 ## Стек
 
