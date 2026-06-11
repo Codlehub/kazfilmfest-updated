@@ -55,16 +55,14 @@ export function Header() {
             <img
               src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana_IT_University-removebg-preview.png"
               alt="KazFilmFest"
-              className="h-8 w-auto"  // было h-12, слишком большое
+              className="h-8 w-auto" 
             />
-            {/* Иконка только на md+ */}
             <div className="hidden md:flex w-7 h-7 rounded-lg bg-dark items-center justify-center">
               <Film size={14} className="text-brand-400"/>
             </div>
-            <span className="text-sm sm:text-base">KazFilmFest</span> {/* было hidden sm:block */}
+            <span className="text-sm sm:text-base">KazFilmFest</span>
           </Link>
 
-          {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1 flex-1 ml-2">
             <div className="relative" onMouseEnter={() => setFestOpen(true)} onMouseLeave={() => setFestOpen(false)}>
               <button className={`btn-ghost text-xs flex items-center gap-1 ${isActive('/festivals') || isActive('/map') || isActive('/archive') ? 'text-brand-500' : ''}`}>
@@ -121,15 +119,12 @@ export function Header() {
             <Link href="/sponsors" className={`btn-ghost text-xs ${isActive('/sponsors') ? 'text-brand-500' : ''}`}>{t('sponsors')}</Link>
           </nav>
 
-          {/* ✅ Right controls — компактнее на мобильном */}
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
 
-            {/* Поиск — только иконка */}
             <Link href="/search" className="btn-ghost p-2 rounded-lg" title={t('search')}>
               <Search size={16}/>
             </Link>
 
-            {/* Уведомления — только если залогинен */}
             {session && (
               <Link href="/notifications" className="relative btn-ghost p-2 rounded-lg">
                 <Bell size={16}/>
@@ -141,7 +136,6 @@ export function Header() {
               </Link>
             )}
 
-            {/* ✅ Lang switcher — только флаг на мобильном, флаг+код на десктопе */}
             <div className="relative">
               <button
                 onClick={() => setLangOpen(!langOpen)}
@@ -164,7 +158,6 @@ export function Header() {
               )}
             </div>
 
-            {/* ✅ User menu — аватар без имени на мобильном */}
             {session ? (
               <div className="relative">
                 <button
@@ -178,7 +171,6 @@ export function Header() {
                       {session.user?.name?.charAt(0) || 'U'}
                     </div>
                   )}
-                  {/* Имя только на md+ */}
                   <span className="hidden md:block text-sm font-medium max-w-[80px] truncate">{session.user?.name}</span>
                   <ChevronDown size={12} className="hidden sm:block"/>
                 </button>
@@ -204,14 +196,12 @@ export function Header() {
                 )}
               </div>
             ) : (
-              // ✅ Не авторизован — только Register на мобильном, оба на sm+
               <div className="flex items-center gap-1.5">
                 <Link href="/auth/login" className="btn-ghost text-xs hidden sm:flex">{t('login')}</Link>
                 <Link href="/auth/register" className="btn-primary text-xs px-3 py-2">{t('register')}</Link>
               </div>
             )}
 
-            {/* Burger — только до lg */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden btn-ghost p-2 ml-0.5 min-w-[36px] min-h-[36px] flex items-center justify-center"
@@ -222,11 +212,9 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile menu */}
       {mobileOpen && (
         <div className="lg:hidden border-t border-[var(--border)] bg-white animate-fadeInUp max-h-[calc(100vh-56px)] overflow-y-auto">
           <div className="max-w-7xl mx-auto px-4 py-4 space-y-1">
-            {/* ✅ Группировка по разделам */}
             <p className="px-4 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('festivals')}</p>
             {[
               {href:'/festivals', label:t('allFestivals')},
@@ -266,7 +254,6 @@ export function Header() {
               </Link>
             ))}
 
-            {/* Авторизованный пользователь */}
             {session ? (
               <>
                 <div className="border-t border-[var(--border)] pt-3 mt-2"/>
@@ -285,7 +272,6 @@ export function Header() {
                 <button onClick={() => signOut()} className="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50"><LogOut size={15}/>{t('logout')}</button>
               </>
             ) : (
-              // ✅ Кнопки входа в мобильном меню
               <div className="border-t border-[var(--border)] pt-3 mt-2 flex gap-2">
                 <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="flex-1 btn-ghost text-sm text-center py-2.5">{t('login')}</Link>
                 <Link href="/auth/register" onClick={() => setMobileOpen(false)} className="flex-1 btn-primary text-sm text-center py-2.5">{t('register')}</Link>
