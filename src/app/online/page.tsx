@@ -79,11 +79,7 @@ const currentSubs = subLang !== 'off' ? (stream.subtitles as Record<string, stri
         <div className="absolute top-3 left-3">
           <span className={`badge ${cfg.cls}`}>{cfg.label}</span>
         </div>
-        {stream.viewers && (
-          <div className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-2 py-1 rounded-lg">
-            {stream.viewers?.toLocaleString()} {stream.status === 'live' ? t('viewers') : t('views')}
-          </div>
-        )}
+        
       </div>
 
       <div className="p-4">
