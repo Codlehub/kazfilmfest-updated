@@ -9,51 +9,19 @@ import toast from 'react-hot-toast'
 const STREAMS = [
   {
     id: '1', youtubeId: 'Z7iLEm8B_MM',
-    title: 'Евразия IFF — Церемония открытия 2025',
-    festival: 'Евразия IFF', date: 'Сентябрь 2025', status: 'live',
-    description: 'Торжественная церемония открытия флагманского кинофестиваля Казахстана с красной дорожкой.',
+    title: 'Insider view 2026',
+    festival:, date: 'Май 2026', status: 'archive',
+    description: 'Внутреннее наблюдение кионфестивалей и интервью с экспертами ',
     viewers: null, likes: 0,
-    subtitles: {
-      ru: ['Добро пожаловать на Евразия IFF 2025', 'Казахстанское кино — культурная дипломатия страны'],
-      en: ['Welcome to Eurasia IFF 2025', "Kazakhstani cinema — the country's cultural diplomacy"],
-      kz: ['Еуразия ХКФ 2025-ге қош келдіңіз', 'Қазақстан киносы — елдің мәдени дипломатиясы'],
-    }
-  },
-  {
-    id: '2', youtubeId: 'dQw4w9WgXcQ',
-    title: 'Astana Eco Film — Показ «Балхаш»',
-    festival: 'Astana Eco Film', date: '5 июня 2025', status: 'live',
-    description: 'Документальный фильм Асель Нуркеновой об усыхании озера Балхаш. Победитель Гран-при.',
-    viewers: 1240, likes: 214,
-    subtitles: {
-      ru: ['Озеро Балхаш теряет воду каждый год', 'Рыбаки, чьи предки жили у этих берегов — уходят'],
-      en: ['Lake Balkhash loses water every year', 'Fishermen whose ancestors lived on these shores — are leaving'],
-      kz: ['Балқаш көлі жыл сайын суын жоғалтады', 'Осы жағалауда өмір сүрген балықшылар — кетіп жатыр'],
-    }
-  },
-  {
-    id: '3', youtubeId: 'g4tpuu-Up90',
-    title: 'Turan FF — Q&A с режиссёрами',
-    festival: 'Turan Film Festival', date: '22 мая 2025', status: 'archive',
-    description: 'Открытый разговор с режиссёрами конкурсной программы о тюркском кино и идентичности.',
-    viewers: 3500, likes: 427,
-    subtitles: {
-      ru: ['Кино тюркского мира ищет свой голос', 'Мы рассказываем истории через степь и горы'],
-      en: ['Turkic world cinema is finding its voice', 'We tell stories through steppe and mountains'],
-      kz: ['Түркі әлемінің киносы өз дауысын табуда', 'Біз далалар мен таулар арқылы әңгімелер айтамыз'],
     }
   },
   {
     id: '4', youtubeId: 'BSoivbAy9pU',
-    title: 'Astana IFF — Питчинг казахстанских проектов',
-    festival: 'Astana IFF', date: '7 октября 2025', status: 'live',
-    description: 'Финальный питчинг отобранных казахстанских кинопроектов перед международными продюсерами.',
+    title: 'Insider view 2026',
+    festival: , date: 'Май 2026', status: 'archive',
+    description: 'Внутреннее наблюдение кионфестивалей и интервью с экспертами трейлер',
     viewers: null, likes: 89,
     subtitles: {
-      ru: ['Финальный питчинг. 8 проектов из Казахстана', 'Призовой фонд — 50 миллионов тенге'],
-      en: ['Final pitch. 8 projects from Kazakhstan', 'Prize fund — 50 million tenge'],
-      kz: ['Финалдық питчинг. Қазақстаннан 8 жоба', 'Жүлде қоры — 50 миллион теңге'],
-    }
   },
 ]
 
