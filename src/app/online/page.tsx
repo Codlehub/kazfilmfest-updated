@@ -8,7 +8,7 @@ import toast from 'react-hot-toast'
 
 const STREAMS = [
   {
-    id: '1', youtubeId: 'Z7iLEm8B_MM',
+    id: '1', youtubeId: 'Z7iLEm8B_MM'
     title: 'Insider view 2026',
     festival: '', date: 'Май 2026', status: 'archive',
     description: 'Внутреннее наблюдение кионфестивалей и интервью с экспертами',
