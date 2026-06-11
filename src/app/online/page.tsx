@@ -33,8 +33,6 @@ const STREAMS = [
   },
 ]
 
-const currentSubs = subLang !== 'off' ? (stream.subtitles as Record<string, string[]>)[subLang] : null
-
 function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
   const { t, lang } = useLang()
   const [open, setOpen] = useState(false)
@@ -48,7 +46,7 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
     if (!liked) toast.success(t('likedToast'))
   }
 
-  const currentSubs = subLang !== 'off' ? stream.subtitles[subLang] : null
+const currentSubs = subLang !== 'off' ? (stream.subtitles as Record<string, string[]>)[subLang] : null
 
   const STATUS_CONFIG = {
     live:     { label: t('live'),        cls: 'bg-red-500 text-white animate-pulse' },
