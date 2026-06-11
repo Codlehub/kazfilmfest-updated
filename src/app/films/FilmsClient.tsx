@@ -13,6 +13,16 @@ const TRAILERS: Record<string, string> = {
   '854bfcc0-0924-4467-a277-90ea5c67fbfd': 'wrkw672FHKc', // Паразиты
   '682cba86-6555-46c6-8110-519ce7029446': 'OcLDiP_SwZI', // Айка
   '33a82065-7bc9-48b6-b327-0080d7d87297': 'w9OFMPeZAMk', // Тюльпан
+  '8ae6d05e-48d4-42ab-83cc-8693bb93570e': 'wrkw672FHKc&t=2s', // Паралимпиец
+  '401a50e4-54d1-4e50-ae6e-50a51c04746e': '6BPKPb_RTwI', // Драйв Май кар
+  '91454492-38f7-43a9-b3f8-bd88e2d7b9c4': 'DOlTmIhEsg0&t=1s', // Дюна
+  '537b81e8-2a80-4ee7-b79b-3b16fa5f942f': '4gAD2UBE1rw', // Черный человек
+  '35d7e84d-2fcd-4f06-9f27-aecd395331e9': 'UIxUNcqV0wo',
+  '9a519d3f-2fd8-42c1-9df9-84ab154a93e5': '8JOTj_h59XE',
+  '4713862d-0ef3-44be-951d-a6b0b5651a49': 'AaIc8hQsWu4',
+  
+  
+  
 }
 
 interface Film {
