@@ -33,6 +33,8 @@ const STREAMS = [
   },
 ]
 
+type SubLang = 'off' | 'ru' | 'en' | 'kz'
+
 function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
   const { t, lang } = useLang()
   const [open, setOpen] = useState(false)
