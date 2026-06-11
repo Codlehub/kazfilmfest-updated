@@ -18,7 +18,6 @@ export function ChatBot() {
   const [mounted, setMounted] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  // Инициализируем приветствие после монтирования чтобы перевод применился
   useEffect(() => {
     setMounted(true)
     setMessages([
@@ -26,7 +25,6 @@ export function ChatBot() {
     ])
   }, [])
 
-  // Обновляем приветствие при смене языка (только если это единственное сообщение)
   useEffect(() => {
     setMessages(prev =>
       prev.length === 1 && prev[0].role === 'assistant'
@@ -74,13 +72,11 @@ export function ChatBot() {
 
   const chatWindow = (
     <>
-      {/* Оверлей — только на мобильном */}
       <div
         className="fixed inset-0 z-40 bg-black/20 sm:hidden"
         onClick={() => setOpen(false)}
       />
 
-      {/* Окно чата */}
       <div className="
         fixed z-50 flex flex-col overflow-hidden
         bg-[var(--card-bg)] border border-[var(--border)] shadow-2xl
@@ -90,7 +86,6 @@ export function ChatBot() {
         sm:w-96 sm:h-[500px]
         max-h-[calc(100dvh-64px)] sm:max-h-[calc(100vh-120px)]
       ">
-        {/* Header */}
         <div className="bg-dark text-white px-4 py-3 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center">
@@ -109,7 +104,6 @@ export function ChatBot() {
           </button>
         </div>
 
-        {/* Messages */}
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -139,7 +133,6 @@ export function ChatBot() {
           <div ref={messagesEndRef}/>
         </div>
 
-        {/* Suggestions */}
         {messages.length <= 1 && (
           <div className="px-3 pb-2 flex flex-wrap gap-1 shrink-0">
             {SUGGESTIONS.map(s => (
@@ -151,7 +144,6 @@ export function ChatBot() {
           </div>
         )}
 
-        {/* Input */}
         <div className="border-t border-[var(--border)] p-2 flex gap-2 shrink-0">
           <input
             value={input}
