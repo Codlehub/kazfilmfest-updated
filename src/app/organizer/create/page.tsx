@@ -26,6 +26,7 @@ const CITY_COORDS: Record<string, [number, number]> = {
   'Павлодар': [52.29, 76.97],
   'Семей': [50.41, 80.26],
   'Усть-Каменогорск': [49.97, 82.62],
+   'Караганда':          [49.80,  73.10],
 }
 
 export default function CreateFestivalPage() {
