@@ -42,8 +42,6 @@ async function uploadToSupabase(file: File, onProgress: (val: number | ((p: numb
   const ext = file.name.split('.').pop()
   const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
 
-  // Supabase Storage REST API не поддерживает progress через fetch,
-  // поэтому симулируем прогресс до 90%, а 100% — после успеха
   const progressInterval = setInterval(() => {
     onProgress((p: number) => Math.min(p + Math.random() * 15, 90))
   }, 200)
@@ -71,7 +69,6 @@ async function uploadToSupabase(file: File, onProgress: (val: number | ((p: numb
 
     onProgress(100)
 
-    // Возвращаем публичный URL файла
     return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
   } catch (e) {
     clearInterval(progressInterval)
@@ -232,7 +229,6 @@ export function FileUploader({
                 <p className="text-xs text-[var(--muted)]">{formatBytes(f.size)}</p>
               </div>
               {f.type.startsWith('image/') && (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={f.url} alt={f.name} className="w-10 h-10 rounded-lg object-cover border border-[var(--border)]" />
               )}
               <a
