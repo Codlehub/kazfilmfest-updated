@@ -36,8 +36,6 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role
         token.avatar = (user as any).avatar ?? null
       }
-      // При каждом обновлении сессии перечитываем роль из БД
-      // (нужно чтобы назначение ORGANIZER сразу вступало в силу)
       if (trigger === 'update' && token.id) {
         const fresh = await prisma.user.findUnique({
           where: { id: token.id as string },
