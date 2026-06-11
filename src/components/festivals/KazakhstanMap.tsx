@@ -12,7 +12,6 @@ interface FestivalMarker {
 
 interface Props { festivals: FestivalMarker[] }
 
-// Kazakhstan approx bounding box: lat 40.5–55.5, lng 50.0–87.5
 function toSVG(lat: number, lng: number): [number, number] {
   const svgW = 800, svgH = 450
   const latMin = 40.0, latMax = 56.0
