@@ -10,22 +10,30 @@ const STREAMS = [
   {
     id: '1', youtubeId: 'Z7iLEm8B_MM',
     title: 'Insider view 2026',
-    festival: '', date: 'Май 2026', status: 'archive',
-    description: 'Внутреннее наблюдение кионфестивалей и интервью с экспертами',
+    festival: 'Insider view documnetary', date: 'Май 2026', status: 'archive',
+    description: 'Внутреннее наблюдение за кинофестивалями Казахстана и интервью с экспертами индустрии.',
     viewers: null, likes: 0,
-    subtitles: {},
+    subtitles: {
+      ru: ['Добро пожаловать на Евразия IFF 2025', 'Казахстанское кино — культурная дипломатия страны'],
+      en: ['Welcome to Eurasia IFF 2025', "Kazakhstani cinema — the country's cultural diplomacy"],
+      kz: ['Еуразия ХКФ 2025-ге қош келдіңіз', 'Қазақстан киносы — елдің мәдени дипломатиясы'],
+    }
   },
   {
-    id: '4', youtubeId: 'BSoivbAy9pU',
-    title: 'Insider view 2026',
-    festival: '', date: 'Май 2026', status: 'archive',
-    description: 'Внутреннее наблюдение кионфестивалей и интервью с экспертами трейлер',
+    id: '2', youtubeId: 'BSoivbAy9pU',
+    title: 'Insider view 2026 — трейлер',
+    festival: 'Insider view trailer', date: 'Май 2026', status: 'archive',
+    description: 'Трейлер документального фильма об индустрии кино в Казахстане.',
     viewers: null, likes: 89,
-    subtitles: {},
+    subtitles: {
+      ru: ['Кино тюркского мира ищет свой голос', 'Мы рассказываем истории через степь и горы'],
+      en: ['Turkic world cinema is finding its voice', 'We tell stories through steppe and mountains'],
+      kz: ['Түркі әлемінің киносы өз дауысын табуда', 'Біз далалар мен таулар арқылы әңгімелер айтамыз'],
+    }
   },
 ]
 
-type SubLang = 'off' | 'ru' | 'en' | 'kz'
+const currentSubs = subLang !== 'off' ? (stream.subtitles as Record<string, string[]>)[subLang] : null
 
 function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
   const { t, lang } = useLang()
@@ -40,7 +48,7 @@ function StreamCard({ stream }: { stream: typeof STREAMS[0] }) {
     if (!liked) toast.success(t('likedToast'))
   }
 
-  const currentSubs = subLang !== 'off' ? (stream.subtitles as Record<string, string[]>)[subLang] : null
+  const currentSubs = subLang !== 'off' ? stream.subtitles[subLang] : null
 
   const STATUS_CONFIG = {
     live:     { label: t('live'),        cls: 'bg-red-500 text-white animate-pulse' },
