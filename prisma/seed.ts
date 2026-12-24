@@ -1,31 +1,41 @@
 // prisma/seed.ts
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import { randomBytes } from 'crypto'
 
 const prisma = new PrismaClient()
+
+const ADMIN_EMAIL = 'admin@kazfilmfest.kz'
 
 async function main() {
   console.log('🌱 Seeding database...')
 
   // ── Users ──
-  const adminPwd = await bcrypt.hash('admin123', 10)
-  const userPwd  = await bcrypt.hash('user123', 10)
+  // Паролей по умолчанию нет: репозиторий публичный. Пароль админа берётся из
+  // SEED_ADMIN_PASSWORD, без него генерируется случайный и печатается один раз.
+  // В демо-аккаунты можно войти, только если задан SEED_DEMO_PASSWORD
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || randomBytes(12).toString('base64url')
+  const demoPassword = process.env.SEED_DEMO_PASSWORD || randomBytes(24).toString('base64url')
+  const adminPwd = await bcrypt.hash(adminPassword, 12)
+  const userPwd  = await bcrypt.hash(demoPassword, 10)
+
+  const adminExisted = await prisma.user.findUnique({ where: { email: ADMIN_EMAIL }, select: { id: true } })
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@kazfilmfest.kz' },
-    update: { role: 'ADMIN' },
-    create: { name: 'Администратор', email: 'admin@kazfilmfest.kz', password: adminPwd, role: 'ADMIN', city: 'Астана', bio: 'Главный администратор платформы KazFilmFest' },
+    where: { email: ADMIN_EMAIL },
+    update: { role: 'ADMIN', ...(process.env.SEED_ADMIN_PASSWORD && { password: adminPwd }) },
+    create: { name: 'Администратор', email: ADMIN_EMAIL, password: adminPwd, role: 'ADMIN', city: 'Астана', bio: 'Главный администратор платформы KazFilmFest' },
   })
 
   const testUser = await prisma.user.upsert({
     where: { email: 'user@kazfilmfest.kz' },
-    update: {},
+    update: { password: userPwd },
     create: { name: 'Айгерим Сейткали', email: 'user@kazfilmfest.kz', password: userPwd, role: 'USER', city: 'Алматы', bio: 'Кинолюбитель и начинающий режиссёр' },
   })
 
   const director = await prisma.user.upsert({
     where: { email: 'director@kazfilmfest.kz' },
-    update: {},
+    update: { password: userPwd },
     create: { name: 'Асель Нуркенова', email: 'director@kazfilmfest.kz', password: userPwd, role: 'USER', city: 'Алматы', bio: 'Режиссёр документального кино. Фильмы об экологии и идентичности.' },
   })
   
@@ -261,8 +271,13 @@ async function main() {
   }
 
   console.log('✅ Seed complete!')
-  console.log('   Admin: admin@kazfilmfest.kz / admin123')
-  console.log('   User:  user@kazfilmfest.kz / user123')
+  if (process.env.SEED_ADMIN_PASSWORD) {
+    console.log(`   Admin: ${ADMIN_EMAIL} / пароль из SEED_ADMIN_PASSWORD`)
+  } else if (!adminExisted) {
+    console.log(`   Admin: ${ADMIN_EMAIL} / ${adminPassword}  ← сохраните, больше его не покажем`)
+  } else {
+    console.log(`   Admin: ${ADMIN_EMAIL} уже был, пароль не менялся (сменить: npm run admin:password)`)
+  }
 }
 
 main().catch(console.error).finally(() => prisma.$disconnect())

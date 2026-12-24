@@ -343,10 +343,16 @@ export function ProfileClient({ user, applications, favorites, tickets, notifica
                           {tt ? t(tt.labelKey as any) : tk.type}
                           {tt?.price ? ` · ${tt.price}` : ''}
                         </p>
-                        <p className="font-mono text-xs mt-1 text-[var(--muted)] truncate">{tk.qrCode}</p>
+                        <p className="font-mono text-xs mt-1 text-[var(--muted)] truncate">{tk.id}</p>
                       </div>
-                      <span className={`badge shrink-0 ${tk.isUsed ? 'bg-gray-100 text-gray-500' : 'status-approved'}`}>
-                        {tk.isUsed ? t('ticketUsed') : t('profileTicketActive')}
+                      <span className={`badge shrink-0 ${
+                        tk.status === 'PENDING' ? 'status-pending' :
+                        tk.status === 'CANCELLED' ? 'status-rejected' :
+                        tk.isUsed ? 'bg-gray-100 text-gray-500' : 'status-approved'
+                      }`}>
+                        {tk.status === 'PENDING' ? t('ticketStatusPending') :
+                         tk.status === 'CANCELLED' ? t('ticketStatusCancelled') :
+                         tk.isUsed ? t('ticketUsed') : t('profileTicketActive')}
                       </span>
                     </div>
                   </div>

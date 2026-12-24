@@ -19,7 +19,7 @@ export default function ApplyPage() {
   const [form, setForm] = useState({
     name: session?.user?.name || '',
     email: session?.user?.email || '',
-    festival: '',
+    festivalId: '',
     filmTitle: '',
     filmGenre: '',
     filmDuration: '',
@@ -64,7 +64,7 @@ export default function ApplyPage() {
 Фильм: "${form.filmTitle}", жанр: ${form.filmGenre}, длительность: ${form.filmDuration || 'не указана'} мин.
 Напиши профессиональный питч на ${lang === 'kz' ? 'казахском' : lang === 'en' ? 'английском' : 'русском'} языке.`
           }],
-          systemContext: 'Ты помощник по написанию заявок на кинофестивали Казахстана.'
+          mode: 'pitch',
         }),
       })
       const data = await res.json()
@@ -78,6 +78,7 @@ export default function ApplyPage() {
 
   const submit = async () => {
     if (!form.name || !form.email) { toast.error('Заполните имя и email'); return }
+    if (!form.festivalId) { toast.error(t('ticketErrFestival')); return }
     setSubmitting(true)
     try {
       const res = await fetch('/api/applications', {
@@ -152,10 +153,10 @@ export default function ApplyPage() {
 
         <div>
           <label className="block text-xs text-[var(--muted)] font-medium mb-1">{t('fieldFestival')}</label>
-          <select value={form.festival} onChange={e => set('festival', e.target.value)} className="select-base">
+          <select value={form.festivalId} onChange={e => set('festivalId', e.target.value)} className="select-base">
             <option value="">{t('chooseFestival')}</option>
             {festivals.map(f => (
-              <option key={f.id} value={f.name}>{f.name}</option>
+              <option key={f.id} value={f.id}>{f.name}</option>
             ))}
           </select>
         </div>

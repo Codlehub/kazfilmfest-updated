@@ -10,7 +10,7 @@ interface Comment {
   id: string
   text: string
   createdAt: string
-  user: { name: string; email: string }
+  user: { name: string }
 }
 
 function timeAgo(dateStr: string) {

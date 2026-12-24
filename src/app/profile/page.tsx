@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { withoutUnpaidQr } from '@/lib/tickets'
 import { ProfileClient } from './ProfileClient'
 
 export const metadata = { title: 'Личный кабинет — KazFilmFest' }
@@ -42,7 +43,7 @@ export default async function ProfilePage() {
       user={user}
       applications={applications}
       favorites={favorites}
-      tickets={tickets}
+      tickets={tickets.map(withoutUnpaidQr)}
       notifications={notifications}
     />
   )

@@ -65,6 +65,7 @@ export function SettingsClient({ user }: Props) {
 
   // Account state
   const [newEmail, setNewEmail] = useState('')
+  const [emailPassword, setEmailPassword] = useState('')
   const [curPassword, setCurPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -116,9 +117,10 @@ export function SettingsClient({ user }: Props) {
   const handleEmailChange = async () => {
     if (!newEmail.includes('@')) return showToast(t('settingsEmailInvalid'), 'error')
     try {
-      await apiCall('/api/settings/email', { email: newEmail })
+      await apiCall('/api/settings/email', { email: newEmail, currentPassword: emailPassword })
       showToast(t('settingsEmailUpdated'))
       setNewEmail('')
+      setEmailPassword('')
     } catch (e: any) {
       showToast(e.message, 'error')
     }
@@ -242,7 +244,18 @@ export function SettingsClient({ user }: Props) {
                         onChange={e => setNewEmail(e.target.value)}
                       />
                     </div>
-                    <button onClick={handleEmailChange} disabled={loading || !newEmail} className="btn-primary text-sm">
+                    <div>
+                      <label className="text-xs text-[var(--secondary)] mb-1 block">{t('settingsCurrentPassword')}</label>
+                      <input
+                        className="input w-full"
+                        type="password"
+                        placeholder="••••••••"
+                        autoComplete="current-password"
+                        value={emailPassword}
+                        onChange={e => setEmailPassword(e.target.value)}
+                      />
+                    </div>
+                    <button onClick={handleEmailChange} disabled={loading || !newEmail || !emailPassword} className="btn-primary text-sm">
                       {loading ? <Loader2 size={14} className="animate-spin"/> : t('settingsSaveEmail')}
                     </button>
                   </div>

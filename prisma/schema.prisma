@@ -203,6 +203,8 @@ model Ticket {
   type       TicketType
   price      Float
   qrCode     String       @unique
+  status     TicketStatus @default(PENDING)
+  paidAt     DateTime?
   isUsed     Boolean      @default(false)
   createdAt  DateTime     @default(now())
 }
@@ -213,6 +215,13 @@ enum TicketType {
   PRESS
   ONLINE
   INDUSTRY
+}
+
+// Билет действует только после подтверждения оплаты администратором
+enum TicketStatus {
+  PENDING
+  PAID
+  CANCELLED
 }
 
 model Favorite {

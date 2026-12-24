@@ -1,6 +1,8 @@
 // src/app/api/chat/route.ts
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { rateLimit, clientIp } from '@/lib/rate-limit'
 
 const BASE_PROMPT = `Ты — AI-ассистент платформы KazFilmFest, единой платформы кинофестивалей Казахстана.
 Ты знаешь всё о казахстанских фестивалях (список ниже — актуальные данные из базы), а также:
@@ -18,20 +20,50 @@ const BASE_PROMPT = `Ты — AI-ассистент платформы KazFilmFe
 Отвечай ВСЕГДА на том же языке на котором написал пользователь.
 Будь конкретным, полезным и дружелюбным. Ответы до 5-7 предложений если не нужно больше.`
 
+// Дополнительные инструкции выбираются на сервере. Свой системный промпт клиент
+// передать не может, иначе чат становится бесплатным доступом к GPT
+const MODES = {
+  pitch: 'Ты помощник по написанию заявок на кинофестивали Казахстана.',
+} as const
+
+const schema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(8000),
+  })).min(1).max(200),
+  mode: z.enum(['pitch']).optional(),
+})
+
+// Сколько последних сообщений отправляем модели
+const HISTORY_LIMIT = 12
+
 const MONTHS_RU = ['','январе','феврале','марте','апреле','мае','июне',
   'июле','августе','сентябре','октябре','ноябре','декабре']
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, systemContext } = await req.json()
+    const limit = rateLimit(`chat:${clientIp(req)}`, 20, 10 * 60_000)
+    if (!limit.ok) {
+      return NextResponse.json(
+        { message: 'Слишком много сообщений подряд. Попробуйте через несколько минут.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } }
+      )
+    }
+
+    const parsed = schema.safeParse(await req.json().catch(() => null))
+    if (!parsed.success) {
+      return NextResponse.json({ message: 'Сообщение пустое или слишком длинное.' }, { status: 400 })
+    }
+    const { messages, mode } = parsed.data
 
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json({ message: 'API ключ не настроен.' }, { status: 200 })
     }
 
-    const cleanMessages = messages[0]?.role === 'assistant'
+    const cleanMessages = (messages[0]?.role === 'assistant'
       ? messages.slice(1)
       : messages
+    ).slice(-HISTORY_LIMIT)
 
     if (cleanMessages.length === 0) {
       return NextResponse.json({ message: 'Задайте вопрос.' }, { status: 200 })
@@ -66,7 +98,7 @@ export async function POST(req: NextRequest) {
     const systemInstruction = [
       BASE_PROMPT,
       festivalsBlock,
-      systemContext ? `\nДОПОЛНИТЕЛЬНЫЙ КОНТЕКСТ:\n${systemContext}` : '',
+      mode ? `\nДОПОЛНИТЕЛЬНЫЙ КОНТЕКСТ:\n${MODES[mode]}` : '',
     ].join('')
 
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -79,10 +111,7 @@ export async function POST(req: NextRequest) {
         model: 'gpt-4o-mini',
         messages: [
           { role: 'system', content: systemInstruction },
-          ...cleanMessages.map((m: any) => ({
-            role: m.role,
-            content: m.content,
-          })),
+          ...cleanMessages,
         ],
         max_tokens: 1024,
       }),

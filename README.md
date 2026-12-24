@@ -38,8 +38,15 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/kazfilmfest?schema=public"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-random-secret-here"
 
-# OpenAI API ключ (получить на console.anthropic.com)
-OpenAI_API_KEY="sk-ant-..."
+# OpenAI API ключ (получить на platform.openai.com)
+OPENAI_API_KEY="sk-..."
+
+# Supabase Storage: файлы заявок, аватары, вложения в сообщениях
+NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="..."
+
+# Пароль администратора для seed (не меньше 12 символов)
+SEED_ADMIN_PASSWORD="..."
 ```
 
 ### 3. Инициализация базы данных
@@ -52,9 +59,13 @@ npx prisma db push
 npx prisma db seed
 ```
 
-После seed будет создан аккаунт администратора:
-- Email: `admin@kazfilmfest.kz`
-- Пароль: `admin123`
+После seed будет создан администратор `admin@kazfilmfest.kz` с паролем из `SEED_ADMIN_PASSWORD`. Если переменная не задана, seed сгенерирует случайный пароль и напечатает его один раз. Демо-аккаунты получают случайные пароли; чтобы входить в них локально, задайте `SEED_DEMO_PASSWORD`.
+
+Сменить пароль любого пользователя прямо в базе:
+
+```bash
+NEW_PASSWORD='длинный-пароль' npm run admin:password -- admin@kazfilmfest.kz
+```
 
 ### 4. Запуск в режиме разработки
 
@@ -171,12 +182,13 @@ vercel
 - `DATABASE_URL` — строка PostgreSQL (Supabase / Neon / Railway)
 - `NEXTAUTH_SECRET` — случайная строка
 - `NEXTAUTH_URL` — https://yourdomain.vercel.app
-- `OpenAI_API_KEY` — ваш ключ
+- `OPENAI_API_KEY` — ваш ключ (в кабинете OpenAI поставьте месячный лимит расходов)
+- `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — хранилище файлов
 
 После деплоя:
 ```bash
 npx prisma db push
-npx prisma db seed
+SEED_ADMIN_PASSWORD='длинный-пароль' npx prisma db seed
 ```
 
 ### PostgreSQL в облаке (варианты)
@@ -218,17 +230,25 @@ npm run db:push      # Обновить схему БД без миграции
 npm run db:migrate   # Создать и применить миграцию
 npm run db:studio    # GUI для базы данных
 npm run db:seed      # Заполнить тестовыми данными
+npm run admin:password -- <email>   # Сменить пароль (новый пароль в NEW_PASSWORD)
 npm run lint         # Проверка кода
 ```
+
+---
+
+## 🎫 Билеты и оплата
+
+Покупка создаёт бронь со статусом «Ожидает оплаты» и показывает QR для перевода. Администратор сверяет перевод и во вкладке «Билеты» админки нажимает «Оплачен». Только после этого покупатель видит QR-код для входа в «Моих билетах». QR подписан `NEXTAUTH_SECRET`, поэтому подделать его нельзя.
 
 ---
 
 ## 📋 Чеклист перед запуском
 
 - [ ] Настроен `DATABASE_URL` в `.env`
-- [ ] Настроен `OpenAI_API_KEY` в `.env`
+- [ ] Настроен `OPENAI_API_KEY` в `.env`, в кабинете OpenAI стоит лимит расходов
 - [ ] Выполнен `npx prisma db push`
-- [ ] Выполнен `npx prisma db seed`
+- [ ] Выполнен `npx prisma db seed` с `SEED_ADMIN_PASSWORD`
+- [ ] Если базу когда-то заполняли старым seed, сменены пароли `admin@kazfilmfest.kz`, `user@kazfilmfest.kz` и `director@kazfilmfest.kz`
 - [ ] Проверена работа ChatBot (нажмите кнопку в правом углу)
 - [ ] Проверена регистрация и вход
 - [ ] Проверена подача заявки
@@ -241,4 +261,4 @@ npm run lint         # Проверка кода
 - Email: torejannurmaganbet@gmail.com
 - Prisma Docs: https://www.prisma.io/docs
 - NextAuth Docs: https://next-auth.js.org
-- Anthropic Docs: https://docs.anthropic.com
+- OpenAI Docs: https://platform.openai.com/docs

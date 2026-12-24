@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@supabase/supabase-js'
+import { parseJson, isOwnStorageUrl } from '@/lib/validation'
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -83,6 +86,12 @@ async function translateVtt(vtt: string, targetLang: 'ru' | 'en' | 'kk'): Promis
   return lines.join('\n')
 }
 
+const schema = z.object({
+  videoUrl: z.string().url('Не хватает параметров').max(1000),
+  entityType: z.enum(['film', 'application', 'event']),
+  entityId: z.string().min(1, 'Не хватает параметров').max(100),
+})
+
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
@@ -90,10 +99,33 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
     }
 
-    const { videoUrl, entityType, entityId } = await req.json()
+    // Whisper и перевод на три языка стоят денег, поэтому не чаще 3 раз в час
+    const limit = rateLimit(`subtitles:${session.user.id}`, 3, 60 * 60_000)
+    if (!limit.ok) return tooManyRequests(limit.retryAfter)
 
-    if (!videoUrl || !entityType || !entityId) {
-      return NextResponse.json({ error: 'Не хватает параметров' }, { status: 400 })
+    const parsed = await parseJson(req, schema)
+    if ('error' in parsed) return parsed.error
+    const { videoUrl, entityType, entityId } = parsed.data
+
+    // Сервер сам скачивает видео по ссылке, поэтому принимаем только файлы
+    // из нашего хранилища: заявки — свои и из их же файлов, фильмы и события —
+    // только для админов и организаторов
+    if (!isOwnStorageUrl(videoUrl)) {
+      return NextResponse.json({ error: 'Видео должно лежать в хранилище платформы' }, { status: 400 })
+    }
+    const role = session.user.role
+    if (entityType === 'application') {
+      const app = await prisma.application.findUnique({ where: { id: entityId }, select: { userId: true, metadata: true } })
+      if (!app) return NextResponse.json({ error: 'Заявка не найдена' }, { status: 404 })
+      if (app.userId !== session.user.id && role !== 'ADMIN') {
+        return NextResponse.json({ error: 'Нет доступа' }, { status: 403 })
+      }
+      const fileUrls = (app.metadata as Record<string, any> | null)?.fileUrls
+      if (!Array.isArray(fileUrls) || !fileUrls.includes(videoUrl)) {
+        return NextResponse.json({ error: 'Видео не относится к этой заявке' }, { status: 400 })
+      }
+    } else if (role !== 'ADMIN' && role !== 'ORGANIZER') {
+      return NextResponse.json({ error: 'Нет доступа' }, { status: 403 })
     }
 
     // Помечаем статус "в процессе"

@@ -9,8 +9,10 @@ export async function GET(req: NextRequest) {
   const city = searchParams.get('city')
   const month = searchParams.get('month')
   const type = searchParams.get('type')
+  const slug = searchParams.get('slug')
 
   const where: any = {}
+  if (slug) where.slug = slug
   if (city) where.city = city
   if (month) where.month = parseInt(month)
   if (type) where.type = type
