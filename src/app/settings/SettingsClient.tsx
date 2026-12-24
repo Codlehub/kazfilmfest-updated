@@ -141,7 +141,8 @@ export function SettingsClient({ user }: Props) {
   const handleDeleteAccount = async () => {
     if (deleteConfirm !== user?.email) return showToast(t('settingsEmailMismatch'), 'error')
     try {
-      await fetch('/api/settings/delete-account', { method: 'DELETE' })
+      const res = await fetch('/api/settings/delete-account', { method: 'DELETE' })
+      if (!res.ok) throw new Error()
       await signOut({ callbackUrl: '/' })
     } catch {
       showToast(t('settingsDeleteError'), 'error')

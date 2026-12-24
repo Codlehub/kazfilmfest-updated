@@ -9,7 +9,7 @@
   --brand-light: #FAECE7;
   --surface: #F7F5F2;
   --border: #E5E3DE;
-  --muted: #888;
+  --muted: #6B6B6B; /* 4,9:1 на фоне --surface, норма WCAG AA 4,5:1 */
   --dark: #0D0D0D;
   --bg: #F7F5F2;
   --text: #0D0D0D;
@@ -95,7 +95,7 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 text-white font-semibold text-sm
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm
     hover:bg-brand-700 active:scale-95 transition-all duration-150 shadow-sm hover:shadow-md;
   }
   .btn-outline {
@@ -170,7 +170,7 @@
 .dark {
   --surface:     #161616;
   --border:      #2C2C2C;
-  --muted:       #777;
+  --muted:       #999; /* 6,1:1 на карточках #1A1A1A */
   --dark:        #F0EDE8;
   --bg:          #0D0D0D;
   --text:        #F0EDE8;
@@ -204,7 +204,7 @@
 .dark .text-gray-500           { color: #888 !important; }
 .dark .text-gray-400           { color: #666 !important; }
 .dark .text-secondary          { color: #999 !important; }
-.dark .text-\[var\(--muted\)\] { color: #777 !important; }
+.dark .text-\[var\(--muted\)\] { color: #999 !important; }
 
 /* Бордеры */
 .dark .border-\[var\(--border\)\] { border-color: #2C2C2C !important; }
@@ -259,6 +259,7 @@
 .dark .text-emerald-500 { color: #059669 !important; }
 .dark .bg-violet-50   { background-color: #160D2A !important; }
 .dark .text-violet-700 { color: #A78BFA !important; }
+.dark .text-violet-800 { color: #C4B5FD !important; }
 .dark .bg-rose-50     { background-color: #2A0A0A !important; }
 .dark .text-rose-500  { color: #FB7185 !important; }
 .dark .bg-sky-50      { background-color: #091520 !important; }
@@ -285,6 +286,9 @@
 .dark .bg-brand-100   { background-color: #3A1A0C !important; }
 .dark .bg-brand-500   { background-color: #D85A30 !important; }
 .dark .text-brand-800 { color: #F5A07A !important; }
+/* Тёмно-оранжевый текст на тёмном фоне не читается, осветляем */
+.dark .text-brand-700 { color: #EFB49D !important; }
+.dark .text-brand-600 { color: #E58A6A !important; }
 
 
 /* btn-primary всегда остаётся с белым текстом */

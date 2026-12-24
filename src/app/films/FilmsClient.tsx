@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
 import { Star, Play, Award, Globe, X } from 'lucide-react'
 import { ShareButtons } from '@/components/ui/ShareButtons'
 import { useLang } from '@/lib/i18n'
@@ -44,12 +45,14 @@ interface Film {
 
 export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
   const { t, lang } = useLang()
+  const { data: session } = useSession()
 
+  // Без оценок рейтинга нет: показываем «—», а не выдуманное число
   const allFilms: Film[] = dbFilms?.map(f => ({
     ...f,
     avgRating: (f as any).ratings?.length
       ? (f as any).ratings.reduce((a: number, r: any) => a + r.score, 0) / (f as any).ratings.length
-      : 4.0,
+      : undefined,
   })) || []
 
   const [filter, setFilter] = useState<'all' | 'kz'>('all')
@@ -58,6 +61,14 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
   const [trailerFilm, setTrailerFilm] = useState<Film | null>(null)
   const [userRatings, setUserRatings] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    if (!session) return
+    fetch('/api/ratings')
+      .then(r => r.json())
+      .then(data => setUserRatings(data.ratings || {}))
+      .catch(() => {})
+  }, [session])
 
   const getLocalizedData = (film: Film) => {
     const getPart = (text: string | null, index: number): string => {
@@ -116,9 +127,22 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       return titleA.localeCompare(titleB)
     })
 
-  const rateFilm = (filmId: string, score: number) => {
+  const rateFilm = async (filmId: string, score: number) => {
+    if (!session) { toast.error(t('filmsLoginToRate')); return }
+    const previous = userRatings[filmId]
     setUserRatings(prev => ({ ...prev, [filmId]: score }))
-    toast.success(t('filmsRatingSaved')?.replace('{{score}}', String(score)) || `Оценка ${score} сохранена!`)
+    try {
+      const res = await fetch('/api/ratings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filmId, score }),
+      })
+      if (!res.ok) throw new Error()
+      toast.success(t('filmsRatingSaved')?.replace('{{score}}', String(score)) || `Оценка ${score} сохранена!`)
+    } catch {
+      setUserRatings(prev => ({ ...prev, [filmId]: previous }))
+      toast.error(t('filmsRatingError'))
+    }
   }
 
   const hasTrailer = (film: Film) => !!TRAILERS[film.id]
@@ -199,11 +223,11 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                   </div>
                 )}
                 {film.isKazakh && (
-                  <span className="absolute top-2 left-2 badge bg-brand-500 text-white text-xs">🇰🇿 КЗ</span>
+                  <span className="absolute top-2 left-2 badge bg-brand-600 text-white text-xs">🇰🇿 КЗ</span>
                 )}
                 <div className="absolute top-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded-lg flex items-center gap-1">
                   <Star size={10} className="fill-amber-400 text-amber-400"/>
-                  {(film.avgRating || 4.0).toFixed(1)}
+                  {film.avgRating ? film.avgRating.toFixed(1) : '—'}
                 </div>
               </div>
 
@@ -258,7 +282,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                   <X size={16}/>
                 </button>
                 {selectedFilm.isKazakh && (
-                  <span className="absolute top-3 left-3 badge bg-brand-500 text-white">🇰🇿 {t('filterKaz')}</span>
+                  <span className="absolute top-3 left-3 badge bg-brand-600 text-white">🇰🇿 {t('filterKaz')}</span>
                 )}
               </div>
 
@@ -274,7 +298,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                   <div className="flex items-center gap-1">
                     <span className="text-[var(--muted)]">Рейтинг: </span>
                     <Star size={13} className="fill-amber-400 text-amber-400 ml-1"/>
-                    <span className="font-bold">{(selectedFilm.avgRating || 4.0).toFixed(1)}</span>
+                    <span className="font-bold">{selectedFilm.avgRating ? selectedFilm.avgRating.toFixed(1) : '—'}</span>
                   </div>
                 </div>
 
@@ -307,7 +331,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
                   <p className="text-sm font-medium mb-2 text-neutral-800">Оценить фильм</p>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(s => (
-                      <button key={s} onClick={() => rateFilm(selectedFilm.id, s)} className="transition-transform hover:scale-125 active:scale-95">
+                      <button key={s} onClick={() => rateFilm(selectedFilm.id, s)} aria-label={`${s} / 5`} className="transition-transform hover:scale-125 active:scale-95">
                         <Star size={24} className={`transition-colors ${(userRatings[selectedFilm.id] || 0) >= s ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`}/>
                       </button>
                     ))}

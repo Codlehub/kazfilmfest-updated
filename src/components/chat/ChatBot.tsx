@@ -170,6 +170,8 @@ export function ChatBot() {
         <button
           onClick={() => setOpen(!open)}
           className="w-14 h-14 rounded-full bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/40 hover:bg-brand-700 transition-all hover:scale-105"
+          aria-label={open ? t('chatCloseLabel') : t('chatOpenLabel')}
+          aria-expanded={open}
         >
           {open ? <X size={22}/> : <MessageCircle size={22}/>}
         </button>

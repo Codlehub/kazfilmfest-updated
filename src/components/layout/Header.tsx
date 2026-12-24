@@ -22,8 +22,6 @@ export function Header() {
   const [unreadCount, setUnreadCount] = useState(0)
 
   const isAdmin = (session?.user as any)?.role === 'ADMIN'
-  console.log('avatar:', (session?.user as any)?.avatar)
-  console.log('image:', session?.user?.image)
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   useEffect(() => {
@@ -54,8 +52,8 @@ export function Header() {
           <Link href="/" className="flex items-center gap-1.5 font-display font-bold text-dark shrink-0 hover:text-brand-500 transition-colors">
             <img
               src="https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/Posters/Astana_IT_University-removebg-preview.png"
-              alt="KazFilmFest"
-              className="h-8 w-auto" 
+              alt="Astana IT University"
+              className="h-8 w-auto hidden sm:block"
             />
             <div className="hidden md:flex w-7 h-7 rounded-lg bg-dark items-center justify-center">
               <Film size={14} className="text-brand-400"/>
@@ -121,12 +119,12 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
 
-            <Link href="/search" className="btn-ghost p-2 rounded-lg" title={t('search')}>
+            <Link href="/search" className="btn-ghost p-2 rounded-lg" title={t('search')} aria-label={t('search')}>
               <Search size={16}/>
             </Link>
 
             {session && (
-              <Link href="/notifications" className="relative btn-ghost p-2 rounded-lg">
+              <Link href="/notifications" className="relative btn-ghost p-2 rounded-lg" aria-label={t('notifications')}>
                 <Bell size={16}/>
                 {unreadCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center">
@@ -140,6 +138,8 @@ export function Header() {
               <button
                 onClick={() => setLangOpen(!langOpen)}
                 className="btn-ghost flex items-center gap-1 px-1.5 py-1.5 sm:px-2"
+                aria-label={t('languageLabel')}
+                aria-expanded={langOpen}
               >
                 <span className="text-base leading-none">{LANG_FLAGS[lang]}</span>
                 <span className="hidden sm:block uppercase text-xs">{lang}</span>
@@ -163,6 +163,8 @@ export function Header() {
                 <button
                   onClick={() => setUserOpen(!userOpen)}
                   className="flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-xl hover:bg-[var(--surface)] transition-colors"
+                  aria-label={session.user?.name || t('profile')}
+                  aria-expanded={userOpen}
                 >
                   {(session.user as any)?.avatar ? (
                     <img src={(session.user as any).avatar} alt="" className="w-7 h-7 rounded-lg object-cover"/>
@@ -198,13 +200,16 @@ export function Header() {
             ) : (
               <div className="flex items-center gap-1.5">
                 <Link href="/auth/login" className="btn-ghost text-xs hidden sm:flex">{t('login')}</Link>
-                <Link href="/auth/register" className="btn-primary text-xs px-3 py-2">{t('register')}</Link>
+                {/* На телефоне вход и регистрация есть в меню, иначе шапка шире экрана */}
+                <Link href="/auth/register" className="btn-primary text-xs px-3 py-2 hidden sm:inline-flex">{t('register')}</Link>
               </div>
             )}
 
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden btn-ghost p-2 ml-0.5 min-w-[36px] min-h-[36px] flex items-center justify-center"
+              aria-label={t('menuLabel')}
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X size={18}/> : <Menu size={18}/>}
             </button>

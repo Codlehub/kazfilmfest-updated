@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useContext, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
 export type Lang = 'ru' | 'en' | 'kz'
 
@@ -440,6 +440,15 @@ filmsTrailerTitle: 'Трейлер',
 filmsNotFound: 'Фильмы не найдены',
 filmsSortAZ: 'А–Я',
 filmsRatingSaved: 'Оценка {{score}}/5 сохранена!',
+filmsLoginToRate: 'Войдите, чтобы оценить фильм',
+filmsRatingError: 'Не удалось сохранить оценку',
+menuLabel: 'Меню',
+languageLabel: 'Язык',
+chatOpenLabel: 'Открыть чат',
+chatCloseLabel: 'Закрыть чат',
+filterCityLabel: 'Город',
+filterMonthLabel: 'Месяц',
+filterTypeLabel: 'Тип фестиваля',
     mapTitle: 'Карта фестивалей',
 mapDesc: 'Кинофестивали Казахстана на интерактивной карте',
 mapViewMap: 'Карта',
@@ -963,6 +972,15 @@ filmsTrailerTitle: 'Trailer',
 filmsNotFound: 'No films found',
 filmsSortAZ: 'A–Z',
 filmsRatingSaved: 'Rating {{score}}/5 saved!',
+filmsLoginToRate: 'Log in to rate the film',
+filmsRatingError: 'Could not save the rating',
+menuLabel: 'Menu',
+languageLabel: 'Language',
+chatOpenLabel: 'Open chat',
+chatCloseLabel: 'Close chat',
+filterCityLabel: 'City',
+filterMonthLabel: 'Month',
+filterTypeLabel: 'Festival type',
     mapTitle: 'Festival Map',
 mapDesc: 'Kazakhstan film festivals on an interactive map',
 mapViewMap: 'Map',
@@ -1487,6 +1505,15 @@ filmsTrailerTitle: 'Трейлер',
 filmsNotFound: 'Фильмдер табылмады',
 filmsSortAZ: 'А–Я',
 filmsRatingSaved: 'Баға {{score}}/5 сақталды!',
+filmsLoginToRate: 'Фильмді бағалау үшін кіріңіз',
+filmsRatingError: 'Бағаны сақтау мүмкін болмады',
+menuLabel: 'Мәзір',
+languageLabel: 'Тіл',
+chatOpenLabel: 'Чатты ашу',
+chatCloseLabel: 'Чатты жабу',
+filterCityLabel: 'Қала',
+filterMonthLabel: 'Ай',
+filterTypeLabel: 'Фестиваль түрі',
     mapTitle: 'Фестивальдар картасы',
 mapDesc: 'Қазақстан кинофестивальдары интерактивті картада',
 mapViewMap: 'Карта',
@@ -1595,6 +1622,10 @@ const LangContext = createContext<LangContextType>({
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>('ru')
   const t = (key: TranslationKey) => (TRANSLATIONS[lang] as any)[key] ?? (TRANSLATIONS.ru as any)[key] ?? key
+  // Язык страницы для экранных дикторов и переводчика браузера. Код казахского — kk
+  useEffect(() => {
+    document.documentElement.lang = lang === 'kz' ? 'kk' : lang
+  }, [lang])
   return <LangContext.Provider value={{ lang, setLang, t }}>{children}</LangContext.Provider>
 }
 

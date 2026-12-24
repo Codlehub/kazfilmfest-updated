@@ -56,7 +56,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <span className={badge}>{TYPE_LABELS[festival.type]}</span>
-              {festival.isFeatured && <span className="badge bg-brand-500 text-white">★ Главный</span>}
+              {festival.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
               {festival.isOnline && <span className="badge-online">📡 Онлайн</span>}
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-bold mb-3">{festival.name}</h1>

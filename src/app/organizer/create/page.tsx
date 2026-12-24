@@ -195,7 +195,7 @@ export default function CreateFestivalPage() {
                 onClick={() => toggleGenre(g)}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
                   genres.includes(g)
-                    ? 'bg-brand-500 text-white border-brand-500'
+                    ? 'bg-brand-600 text-white border-brand-600'
                     : 'bg-[var(--surface)] border-[var(--border)] text-[var(--muted)] hover:border-brand-400'
                 }`}
               >
