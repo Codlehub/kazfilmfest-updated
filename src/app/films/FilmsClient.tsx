@@ -175,6 +175,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
           value={sort}
           onChange={e => setSort(e.target.value as any)}
           className="select-base w-auto text-sm"
+          aria-label={t('sortLabel')}
         >
           <option value="year">{t('sortNewest')}</option>
           <option value="rating">{t('sortRating')}</option>
@@ -197,6 +198,7 @@ export function FilmsClient({ films: dbFilms }: { films: Film[] }) {
       )}
 
       {/* Grid */}
+      <h2 className="sr-only">{t('films')}</h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((film, i) => {
           const local = getLocalizedData(film)
