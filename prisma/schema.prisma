@@ -127,6 +127,11 @@ model Film {
   trailer     String?
   awards      String[]
   isKazakh    Boolean       @default(false)
+  // Видео и субтитры: колонки уже есть в рабочей базе
+  videoUrl        String?
+  subtitlesRu     String?
+  subtitlesEn     String?
+  subtitlesStatus String?   @default("none")
   festivals   FestivalFilm[]
   ratings     Rating[]
   createdAt   DateTime      @default(now())
@@ -309,6 +314,11 @@ model IndustryEvent {
   applied     Int      @default(0)
   fee         String?
   deadline    String?
+  // Видео и субтитры: колонки уже есть в рабочей базе
+  videoUrl        String?
+  subtitlesRu     String?
+  subtitlesEn     String?
+  subtitlesStatus String?  @default("none")
   createdAt   DateTime @default(now())
 }
 
