@@ -38,7 +38,7 @@
     "zod": "^4.6.7"
   },
   "engines": {
-    "node": "20.x"
+    "node": "24.x"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
