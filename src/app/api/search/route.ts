@@ -1,10 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
+
+const schema = z.object({
+  query: z.string().max(200, 'Слишком длинный запрос'),
+  filter: z.enum(['all', 'festival', 'film', 'event', 'creator']).default('all'),
+})
+
+// Каждый поиск — запрос к OpenAI, поэтому список для модели ограничен
+const MAX_PER_TYPE = 200
 
 export async function POST(req: NextRequest) {
-  const { query, filter } = await req.json()
+  const limit = rateLimit(`search:${clientIp(req)}`, 30, 10 * 60_000)
+  if (!limit.ok) return tooManyRequests(limit.retryAfter)
 
-  if (!query?.trim()) {
+  const parsed = schema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ results: [], error: parsed.error.issues[0]?.message }, { status: 400 })
+  }
+  const { query, filter } = parsed.data
+
+  if (!query.trim()) {
     return NextResponse.json({ results: [] })
   }
 
@@ -13,24 +30,30 @@ export async function POST(req: NextRequest) {
     filter === 'all' || filter === 'festival'
       ? prisma.festival.findMany({
           select: { id: true, slug: true, name: true, nameKz: true, city: true, month: true, genre: true, type: true, isOnline: true },
+          take: MAX_PER_TYPE,
         })
       : [],
 
     filter === 'all' || filter === 'film'
       ? prisma.film.findMany({
           select: { id: true, title: true, titleKz: true, director: true, year: true, genre: true, country: true, isKazakh: true },
+          take: MAX_PER_TYPE,
         })
       : [],
 
     filter === 'all' || filter === 'event'
       ? prisma.industryEvent.findMany({
           select: { id: true, title: true, description: true, type: true, date: true, location: true, isOnline: true },
+          take: MAX_PER_TYPE,
         })
       : [],
 
+    // Авторов, которые скрыли себя из каталога, не показываем и в поиске
     filter === 'all' || filter === 'creator'
       ? prisma.creatorProfile.findMany({
+          where: { user: { privacyShowInCreators: true } },
           select: { id: true, speciality: true, level: true, user: { select: { name: true, city: true } } },
+          take: MAX_PER_TYPE,
         })
       : [],
   ])

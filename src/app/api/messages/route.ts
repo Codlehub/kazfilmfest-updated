@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { parseJson, isOwnStorageUrl } from '@/lib/validation'
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -20,14 +23,28 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ conversations })
 }
 
+const schema = z.object({
+  creatorId: z.string().min(1),
+  text: z.string().max(5000, 'Сообщение слишком длинное').nullish(),
+  // Файл должен лежать в нашем хранилище, иначе в чат можно подсунуть любую ссылку
+  fileUrl: z.string().max(1000).refine(isOwnStorageUrl, 'Файл нужно загрузить через чат').nullish(),
+  fileName: z.string().max(255).nullish(),
+  fileType: z.string().max(100).nullish(),
+})
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
-  const userId = (session.user as any).id
+  const userId = session.user.id
 
-  const { creatorId, text, fileUrl, fileName, fileType } = await req.json()
+  const limit = rateLimit(`message:${userId}`, 30, 60_000)
+  if (!limit.ok) return tooManyRequests(limit.retryAfter)
 
-  if (!creatorId || (!text?.trim() && !fileUrl))
+  const parsed = await parseJson(req, schema)
+  if ('error' in parsed) return parsed.error
+  const { creatorId, text, fileUrl, fileName, fileType } = parsed.data
+
+  if (!text?.trim() && !fileUrl)
     return NextResponse.json({ error: 'Нужен текст или файл' }, { status: 400 })
 
   if (creatorId === userId)
@@ -39,11 +56,15 @@ export async function POST(req: NextRequest) {
     select: { privacyWhoCanMessage: true },
   })
 
-  if (recipient?.privacyWhoCanMessage === 'NOBODY') {
+  if (!recipient) {
+    return NextResponse.json({ error: 'Пользователь не найден' }, { status: 404 })
+  }
+
+  if (recipient.privacyWhoCanMessage === 'NOBODY') {
     return NextResponse.json({ error: 'Этот пользователь отключил сообщения' }, { status: 403 })
   }
 
-  if (recipient?.privacyWhoCanMessage === 'VERIFIED') {
+  if (recipient.privacyWhoCanMessage === 'VERIFIED') {
     // Проверяем верифицирован ли отправитель
     const sender = await prisma.user.findUnique({
       where: { id: userId },

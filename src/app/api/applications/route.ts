@@ -1,61 +1,72 @@
 // src/app/api/applications/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { generateApplicationId } from '@/lib/utils'
+import { parseJson, isOwnStorageUrl } from '@/lib/validation'
+import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
+
+const optionalText = (max: number) => z.string().trim().max(max).nullish()
+
+const schema = z.object({
+  name: z.string().trim().min(1, 'Имя и email обязательны').max(200),
+  email: z.string().trim().email('Некорректный email').max(200),
+  festivalId: z.string().min(1, 'Выберите фестиваль'),
+  type: z.enum(['DIRECTOR', 'TEAM', 'AUDIENCE', 'ONLINE', 'PRESS', 'SPONSOR', 'CREATOR']).default('AUDIENCE'),
+  filmTitle: optionalText(300),
+  filmGenre: optionalText(100),
+  filmDuration: z.union([z.string(), z.number()]).nullish(),
+  filmLink: optionalText(1000),
+  message: optionalText(10000),
+  publication: optionalText(300),
+  country: optionalText(100),
+  timezone: optionalText(100),
+  // ← массив URL из Supabase Storage, чужие ссылки не принимаем
+  fileUrls: z.array(z.string().refine(isOwnStorageUrl, 'Файлы нужно загрузить через форму')).max(10).default([]),
+})
 
 export async function POST(req: NextRequest) {
   try {
+    const limit = rateLimit(`application:${clientIp(req)}`, 10, 60 * 60_000)
+    if (!limit.ok) return tooManyRequests(limit.retryAfter)
+
     const session = await getServerSession(authOptions)
-    const body = await req.json()
+    const parsed = await parseJson(req, schema)
+    if ('error' in parsed) return parsed.error
     const {
-      name, email, festival, filmTitle, filmGenre, filmDuration,
-      filmLink, message, type, publication, country, timezone,
-      fileUrls,  // ← массив URL из Supabase Storage
-    } = body
+      name, email, festivalId, type, filmTitle, filmGenre, filmDuration,
+      filmLink, message, publication, country, timezone, fileUrls,
+    } = parsed.data
 
-    if (!name || !email) {
-      return NextResponse.json({ error: 'Имя и email обязательны' }, { status: 400 })
-    }
-
-    // Find festival by name
-    let festivalRecord = null
-    if (festival) {
-      festivalRecord = await prisma.festival.findFirst({
-        where: { name: { contains: festival.replace('Евразия', 'Евразия') } }
-      }).catch(() => null)
-      if (!festivalRecord) {
-        festivalRecord = await prisma.festival.findFirst().catch(() => null)
-      }
-    } else {
-      festivalRecord = await prisma.festival.findFirst().catch(() => null)
-    }
-
+    // Фестиваль обязателен, чтобы заявка не ушла не туда
+    const festivalRecord = await prisma.festival.findUnique({ where: { id: festivalId } })
     if (!festivalRecord) {
       return NextResponse.json({ error: 'Фестиваль не найден' }, { status: 400 })
     }
 
+    const duration = filmDuration ? parseInt(String(filmDuration)) : NaN
     const appId = generateApplicationId()
     const application = await prisma.application.create({
       data: {
         id: appId,
-        userId: session?.user ? (session.user as any).id : undefined,
+        userId: session?.user?.id,
         festivalId: festivalRecord.id,
-        type: (type as any) || 'AUDIENCE',
+        type,
         status: 'PENDING',
         name,
         email,
-        filmTitle,
-        filmGenre,
-        filmDuration: filmDuration ? parseInt(filmDuration) : undefined,
-        filmLink,
-        message,
+        filmTitle: filmTitle || null,
+        filmGenre: filmGenre || null,
+        filmDuration: Number.isFinite(duration) ? duration : undefined,
+        filmLink: filmLink || null,
+        message: message || null,
         metadata: {
           publication,
           country,
           timezone,
-          fileUrls: fileUrls || [],  // ← сохраняем URLs файлов
+          fileUrls,  // ← сохраняем URLs файлов
         },
       }
     })
@@ -64,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (session?.user) {
       await prisma.notification.create({
         data: {
-          userId: (session.user as any).id,
+          userId: session.user.id,
           type: 'APPLICATION_UPDATE',
           title: 'Заявка подана',
           message: `Ваша заявка на ${festivalRecord.name} принята. ID: ${appId}`,

@@ -38,13 +38,10 @@ function TicketsContent() {
   const buy = async () => {
     if (!session) { toast.error(t('ticketErrLogin')); router.push('/auth/login'); return }
     if (!festivalSlug) { toast.error(t('ticketErrFestival')); return }
+    const festival = festivals.find(f => f.slug === festivalSlug)
+    if (!festival) { toast.error(t('ticketErrNotFound')); return }
     setPurchasing(true)
     try {
-      const fRes = await fetch(`/api/festivals?slug=${festivalSlug}`)
-      const fData = await fRes.json()
-      const festival = fData.festivals?.[0]
-      if (!festival) { toast.error(t('ticketErrNotFound')); return }
-
       const res = await fetch('/api/tickets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -81,11 +78,17 @@ function TicketsContent() {
             alt="QR"
             className="w-44 h-44 mx-auto rounded-xl border border-[var(--border)]"
           />
+          {ticket.ticket?.id && (
+            <p className="text-xs text-[var(--muted)] mt-3">
+              {t('ticketPaymentComment')}:{' '}
+              <span className="font-mono font-bold text-[var(--text)]">{ticket.ticket.id}</span>
+            </p>
+          )}
           <p className="text-xs text-[var(--muted)] mt-3">{t('ticketActivation')}</p>
         </div>
 
         <div className="flex gap-3 justify-center">
-          <Link href="/profile" className="btn-primary">{t('profile')}</Link>
+          <Link href="/my-tickets" className="btn-primary">{t('myTicketsTitle')}</Link>
           <button onClick={() => setTicket(null)} className="btn-outline">{t('ticketBuyAnother')}</button>
         </div>
       </div>

@@ -16,7 +16,7 @@ export default function RegisterPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (form.password.length < 6) { toast.error('Пароль минимум 6 символов'); return }
+    if (form.password.length < 8) { toast.error('Пароль минимум 8 символов'); return }
     setLoading(true)
     try {
       const res = await fetch('/api/auth/register', {
@@ -60,7 +60,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <label className="block text-xs text-[var(--muted)] font-medium mb-1">Пароль *</label>
-            <input value={form.password} onChange={e => set('password', e.target.value)} type="password" required className="input-base" placeholder="Минимум 6 символов" />
+            <input value={form.password} onChange={e => set('password', e.target.value)} type="password" required className="input-base" placeholder="Минимум 8 символов" />
           </div>
           <div>
             <label className="block text-xs text-[var(--muted)] font-medium mb-1">Город</label>

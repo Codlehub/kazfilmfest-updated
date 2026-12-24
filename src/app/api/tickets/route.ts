@@ -1,47 +1,66 @@
 // src/app/api/tickets/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import QRCode from 'qrcode'
 import { generateTicketId } from '@/lib/utils'
+import { parseJson } from '@/lib/validation'
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
+import { TICKET_PRICES, ticketQrPayload, withoutUnpaidQr } from '@/lib/tickets'
 
-const TICKET_PRICES: Record<string, number> = {
-  STANDARD: 3000,
-  VIP: 15000,
-  PRESS: 0,
-  ONLINE: 500,
-  INDUSTRY: 8000,
-}
+const schema = z.object({
+  festivalId: z.string().min(1, 'Выберите фестиваль'),
+  type: z.enum(['STANDARD', 'VIP', 'PRESS', 'ONLINE', 'INDUSTRY']).default('STANDARD'),
+})
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+  const userId = session.user.id
 
-  const { festivalId, type = 'STANDARD' } = await req.json()
-  const userId = (session.user as any).id
+  const limit = rateLimit(`ticket:${userId}`, 10, 60 * 60_000)
+  if (!limit.ok) return tooManyRequests(limit.retryAfter)
+
+  const parsed = await parseJson(req, schema)
+  if ('error' in parsed) return parsed.error
+  const { festivalId, type } = parsed.data
+
+  // Пресс-билет бесплатный, поэтому только для аккредитованной прессы
+  if (type === 'PRESS' && session.user.role !== 'PRESS' && session.user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Пресс-билет доступен только аккредитованной прессе' }, { status: 403 })
+  }
+
+  const festival = await prisma.festival.findUnique({ where: { id: festivalId }, select: { id: true } })
+  if (!festival) return NextResponse.json({ error: 'Фестиваль не найден' }, { status: 404 })
+
+  // Платный билет — это бронь: он начнёт действовать, когда администратор
+  // подтвердит оплату во вкладке «Билеты» админки
   const ticketId = generateTicketId()
-  const price = TICKET_PRICES[type] || 3000
-
-  const qrData = JSON.stringify({ ticketId, festivalId, userId, type })
-  const qrCode = await QRCode.toDataURL(qrData)
+  const price = TICKET_PRICES[type]
+  const status = price === 0 ? 'PAID' : 'PENDING'
+  const qrCode = await QRCode.toDataURL(ticketQrPayload(ticketId))
 
   const ticket = await prisma.ticket.create({
-    data: { id: ticketId, userId, festivalId, type, price, qrCode },
+    data: {
+      id: ticketId, userId, festivalId, type, price, qrCode, status,
+      paidAt: status === 'PAID' ? new Date() : null,
+    },
     include: { festival: { select: { name: true, city: true, startDate: true } } },
   })
 
-  return NextResponse.json({ ticket, qrCode })
+  return NextResponse.json({ ticket: withoutUnpaidQr(ticket) })
 }
 
 export async function GET() {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ tickets: [] })
-  const userId = (session.user as any).id
+  const userId = session.user.id
   const tickets = await prisma.ticket.findMany({
     where: { userId },
     include: { festival: { select: { name: true, city: true, startDate: true, slug: true } } },
     orderBy: { createdAt: 'desc' },
   })
-  return NextResponse.json({ tickets })
+  return NextResponse.json({ tickets: tickets.map(withoutUnpaidQr) })
 }

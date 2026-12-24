@@ -1,19 +1,40 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { QrCode, Download, Calendar, MapPin, Ticket } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import toast from 'react-hot-toast'
 
-const MOCK_TICKETS = [
-  { id: 't1', festival: 'Astana Eco Film 2025', date: '5–10 июня 2025', city: 'Астана', type: 'STANDARD', price: 3000, qrCode: 'KFF-ECO-2025-001', isUsed: false },
-  { id: 't2', festival: 'Евразия IFF 2025', date: '15–22 сентября 2025', city: 'Алматы', type: 'VIP', price: 15000, qrCode: 'KFF-EUR-2025-VIP-042', isUsed: false },
-  { id: 't3', festival: 'Turan Film Festival', date: '20–26 мая 2025', city: 'Алматы', type: 'ONLINE', price: 500, qrCode: 'KFF-TUR-2025-ONL-012', isUsed: true },
-]
+type MyTicket = {
+  id: string
+  type: string
+  price: number
+  status: 'PENDING' | 'PAID' | 'CANCELLED'
+  isUsed: boolean
+  // QR для входа сервер отдаёт только после подтверждения оплаты
+  qrCode: string | null
+  festival: { name: string; city: string; startDate: string | null }
+}
+
+const STATUS_CLASS: Record<MyTicket['status'], string> = {
+  PENDING: 'status-pending',
+  PAID: 'status-approved',
+  CANCELLED: 'status-rejected',
+}
 
 export default function MyTicketsPage() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
+  const [tickets, setTickets] = useState<MyTicket[]>([])
+  const [loading, setLoading] = useState(true)
   const [showQr, setShowQr] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('/api/tickets')
+      .then(r => r.json())
+      .then(data => setTickets(data.tickets || []))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
 
   const TYPE_INFO: Record<string, { label: string; color: string; icon: string }> = {
     STANDARD: { label: t('ticketStandardLabel'),  color: 'bg-gray-100 text-gray-700',            icon: '🎫' },
@@ -23,8 +44,23 @@ export default function MyTicketsPage() {
     INDUSTRY: { label: t('ticketIndustryLabel'),   color: 'bg-emerald-100 text-emerald-700',       icon: '🏭' },
   }
 
-  const download = (ticket: typeof MOCK_TICKETS[0]) => {
-    toast.success(`${t('ticketDownloaded')} ${ticket.qrCode}`)
+  const STATUS_LABEL: Record<MyTicket['status'], string> = {
+    PENDING: t('ticketStatusPending'),
+    PAID: t('ticketStatusPaid'),
+    CANCELLED: t('ticketStatusCancelled'),
+  }
+
+  const locale = lang === 'en' ? 'en-GB' : lang === 'kz' ? 'kk-KZ' : 'ru-RU'
+  const formatDate = (date: string | null) =>
+    date ? new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
+
+  const download = (ticket: MyTicket) => {
+    if (!ticket.qrCode) return
+    const link = document.createElement('a')
+    link.href = ticket.qrCode
+    link.download = `kazfilmfest-${ticket.id}.png`
+    link.click()
+    toast.success(t('ticketDownloaded'))
   }
 
   return (
@@ -34,7 +70,7 @@ export default function MyTicketsPage() {
         <p className="text-[var(--muted)] text-sm">{t('myTicketsDesc')}</p>
       </div>
 
-      {MOCK_TICKETS.length === 0 ? (
+      {loading ? null : tickets.length === 0 ? (
         <div className="text-center py-16">
           <div className="text-5xl mb-4">🎫</div>
           <h2 className="font-display text-lg font-bold mb-2">{t('ticketEmpty')}</h2>
@@ -42,58 +78,60 @@ export default function MyTicketsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {MOCK_TICKETS.map((ticket, i) => {
+          {tickets.map((ticket, i) => {
             const info = TYPE_INFO[ticket.type] ?? { label: ticket.type, color: 'bg-gray-100 text-gray-700', icon: '🎫' }
+            const canEnter = ticket.status === 'PAID' && !!ticket.qrCode
             return (
               <div
                 key={ticket.id}
-                className={`card overflow-hidden animate-fadeInUp stagger-${Math.min(i + 1, 6)} ${ticket.isUsed ? 'opacity-60' : ''}`}
+                className={`card overflow-hidden animate-fadeInUp stagger-${Math.min(i + 1, 6)} ${ticket.isUsed || ticket.status === 'CANCELLED' ? 'opacity-60' : ''}`}
               >
                 <div className="bg-dark text-white p-4 flex items-center justify-between">
                   <div>
                     <div className="text-xs text-white/50 mb-0.5">KazFilmFest</div>
-                    <h3 className="font-display font-bold">{ticket.festival}</h3>
+                    <h3 className="font-display font-bold">{ticket.festival.name}</h3>
                   </div>
                   <span className={`badge ${info.color}`}>{info.icon} {info.label}</span>
                 </div>
                 <div className="p-4">
                   <div className="flex items-center gap-4 text-sm text-[var(--muted)] mb-3">
-                    <span className="flex items-center gap-1"><Calendar size={13}/>{ticket.date}</span>
-                    <span className="flex items-center gap-1"><MapPin size={13}/>{ticket.city}</span>
+                    <span className="flex items-center gap-1"><Calendar size={13}/>{formatDate(ticket.festival.startDate)}</span>
+                    <span className="flex items-center gap-1"><MapPin size={13}/>{ticket.festival.city}</span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs text-[var(--muted)]">{t('ticketCode')}</p>
-                      <p className="font-mono text-sm font-bold">{ticket.qrCode}</p>
+                      <p className="font-mono text-sm font-bold">{ticket.id}</p>
                       <p className="text-lg font-bold text-brand-500 mt-1">{ticket.price.toLocaleString()} ₸</p>
+                      <span className={`badge mt-2 ${STATUS_CLASS[ticket.status]}`}>{STATUS_LABEL[ticket.status]}</span>
                     </div>
-                    <div className="flex flex-col gap-2">
-                      <button
-                        onClick={() => setShowQr(showQr === ticket.id ? null : ticket.id)}
-                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
-                      >
-                        <QrCode size={12}/> {t('ticketQr')}
-                      </button>
-                      <button
-                        onClick={() => download(ticket)}
-                        className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
-                      >
-                        <Download size={12}/> {t('ticketDownloadBtn')}
-                      </button>
-                    </div>
+                    {canEnter && (
+                      <div className="flex flex-col gap-2">
+                        <button
+                          onClick={() => setShowQr(showQr === ticket.id ? null : ticket.id)}
+                          className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+                        >
+                          <QrCode size={12}/> {t('ticketQr')}
+                        </button>
+                        <button
+                          onClick={() => download(ticket)}
+                          className="btn-outline text-xs py-1.5 px-3 flex items-center gap-1"
+                        >
+                          <Download size={12}/> {t('ticketDownloadBtn')}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  {showQr === ticket.id && (
+                  {ticket.status === 'PENDING' && (
+                    <p className="mt-3 text-xs text-[var(--muted)]">{t('ticketQrAfterPayment')}</p>
+                  )}
+
+                  {canEnter && showQr === ticket.id && (
                     <div className="mt-4 p-4 bg-white border border-[var(--border)] rounded-xl text-center animate-scale-in">
-                      <div className="w-32 h-32 mx-auto bg-dark rounded-xl flex items-center justify-center mb-3">
-                        <div className="grid grid-cols-5 gap-1">
-                          {Array.from({ length: 25 }).map((_, i) => (
-                            <div key={i} className={`w-4 h-4 rounded-sm ${Math.random() > 0.5 ? 'bg-white' : 'bg-dark'}`}/>
-                          ))}
-                        </div>
-                      </div>
+                      <img src={ticket.qrCode!} alt="QR" className="w-40 h-40 mx-auto mb-3" />
                       <p className="text-xs text-[var(--muted)]">{t('ticketShowAtEntrance')}</p>
-                      <p className="font-mono text-xs font-bold mt-1">{ticket.qrCode}</p>
+                      <p className="font-mono text-xs font-bold mt-1">{ticket.id}</p>
                     </div>
                   )}
 

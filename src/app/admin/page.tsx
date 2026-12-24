@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck } from 'lucide-react'
+import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck, Ticket } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -10,7 +10,104 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   REJECTED:  { label: 'Отклонена', cls: 'status-rejected' },
 }
 
-type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors'
+type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors' | 'tickets'
+
+const TICKET_STATUS: Record<string, { label: string; cls: string }> = {
+  PENDING:   { label: 'Ждёт оплаты', cls: 'status-pending' },
+  PAID:      { label: 'Оплачен',     cls: 'status-approved' },
+  CANCELLED: { label: 'Отменён',     cls: 'status-rejected' },
+}
+
+// Оплата идёт переводом по QR, поэтому её подтверждает администратор:
+// только после этого покупатель получает QR-код для входа
+function TicketsTab() {
+  const [tickets, setTickets] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch('/api/admin/tickets')
+      .then(r => r.json())
+      .then(setTickets)
+      .catch(() => toast.error('Ошибка загрузки'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const updateStatus = async (id: string, status: string) => {
+    try {
+      const res = await fetch('/api/admin/tickets', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      })
+      if (!res.ok) throw new Error()
+      setTickets(prev => prev.map(tk => tk.id === id ? { ...tk, status } : tk))
+      toast.success(status === 'PAID' ? 'Оплата подтверждена' : 'Статус обновлён')
+    } catch { toast.error('Ошибка') }
+  }
+
+  if (loading) return <p className="text-sm text-[var(--muted)]">Загрузка...</p>
+  if (!tickets.length) return <p className="text-sm text-[var(--muted)]">Билетов пока нет</p>
+
+  return (
+    <div className="animate-fadeIn overflow-x-auto">
+      <p className="text-xs text-[var(--muted)] mb-4">
+        Сверьте перевод с суммой и номером брони в комментарии, затем подтвердите оплату.
+      </p>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-[var(--muted)] border-b border-[var(--border)]">
+            <th className="pb-3 pr-4">Бронь</th>
+            <th className="pb-3 pr-4">Покупатель</th>
+            <th className="pb-3 pr-4">Фестиваль</th>
+            <th className="pb-3 pr-4">Сумма</th>
+            <th className="pb-3 pr-4">Дата</th>
+            <th className="pb-3 pr-4">Статус</th>
+            <th className="pb-3">Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.map(tk => {
+            const st = TICKET_STATUS[tk.status] ?? { label: tk.status, cls: 'status-pending' }
+            return (
+              <tr key={tk.id} className="border-b border-[var(--border)] hover:bg-[var(--surface)] transition-colors">
+                <td className="py-3 pr-4">
+                  <p className="font-mono text-xs font-medium">{tk.id}</p>
+                  <p className="text-xs text-[var(--muted)]">{tk.type}</p>
+                </td>
+                <td className="py-3 pr-4">
+                  <p className="font-medium">{tk.user?.name}</p>
+                  <p className="text-xs text-[var(--muted)]">{tk.user?.email}</p>
+                </td>
+                <td className="py-3 pr-4 text-[var(--muted)]">{tk.festival?.name}</td>
+                <td className="py-3 pr-4 font-medium">{Number(tk.price).toLocaleString('ru')} ₸</td>
+                <td className="py-3 pr-4 text-xs text-[var(--muted)]">
+                  {new Date(tk.createdAt).toLocaleDateString('ru')}
+                </td>
+                <td className="py-3 pr-4"><span className={st.cls}>{st.label}</span></td>
+                <td className="py-3">
+                  <div className="flex items-center gap-1">
+                    {tk.status !== 'PAID' && (
+                      <button onClick={() => updateStatus(tk.id, 'PAID')}
+                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors" title="Оплата получена">
+                        <CheckCircle size={15}/>
+                      </button>
+                    )}
+                    {tk.status !== 'CANCELLED' && (
+                      <button onClick={() => updateStatus(tk.id, 'CANCELLED')}
+                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors" title="Отменить">
+                        <XCircle size={15}/>
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 function SponsorApplicationsTab() {
   const [sponsors, setSponsors] = useState<any[]>([])
@@ -217,6 +314,7 @@ export default function AdminPage() {
     { id: 'festivals', label: 'Фестивали', icon: Calendar },
     { id: 'notifications', label: 'Уведомления', icon: Bell },
     { id: 'sponsors', label: 'Спонсоры', icon: Star },
+    { id: 'tickets', label: 'Билеты', icon: Ticket },
   ]
 
   return (
@@ -458,6 +556,11 @@ export default function AdminPage() {
       {/* Sponsors */}
       {tab === 'sponsors' && (
         <SponsorApplicationsTab />
+      )}
+
+      {/* Tickets */}
+      {tab === 'tickets' && (
+        <TicketsTab />
       )}
 
     </div>

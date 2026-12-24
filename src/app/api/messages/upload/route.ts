@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createClient } from '@supabase/supabase-js'
+import { randomUUID } from 'crypto'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -85,7 +86,8 @@ export async function POST(req: NextRequest) {
   const ext = extFromMime(baseType)
   // Чистим userId от спецсимволов чтобы URL не содержал невалидных символов
   const safeUserId = String(userId).replace(/[^a-zA-Z0-9_-]/g, '_')
-  const path = `messages/${safeUserId}/${Date.now()}.${ext}`
+  // Бакет публичный, поэтому имя файла случайное: по времени его можно подобрать
+  const path = `messages/${safeUserId}/${randomUUID()}.${ext}`
 
   const buffer = await file.arrayBuffer()
 
