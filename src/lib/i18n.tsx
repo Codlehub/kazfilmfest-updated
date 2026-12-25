@@ -450,6 +450,11 @@ filterCityLabel: 'Город',
 filterMonthLabel: 'Месяц',
 filterTypeLabel: 'Тип фестиваля',
 sortLabel: 'Сортировка',
+notFoundTitle: 'Страница не найдена',
+notFoundDesc: 'Возможно, ссылка устарела или в адресе опечатка.',
+notFoundHome: 'На главную',
+festivalPast: 'Прошёл',
+ticketNoUpcoming: 'Сейчас нет фестивалей с открытой продажей билетов. Загляните позже.',
     mapTitle: 'Карта фестивалей',
 mapDesc: 'Кинофестивали Казахстана на интерактивной карте',
 mapViewMap: 'Карта',
@@ -983,6 +988,11 @@ filterCityLabel: 'City',
 filterMonthLabel: 'Month',
 filterTypeLabel: 'Festival type',
 sortLabel: 'Sort by',
+notFoundTitle: 'Page not found',
+notFoundDesc: 'The link may be outdated or the address mistyped.',
+notFoundHome: 'Back to home',
+festivalPast: 'Ended',
+ticketNoUpcoming: 'No festivals are selling tickets right now. Please check back later.',
     mapTitle: 'Festival Map',
 mapDesc: 'Kazakhstan film festivals on an interactive map',
 mapViewMap: 'Map',
@@ -1517,6 +1527,11 @@ filterCityLabel: 'Қала',
 filterMonthLabel: 'Ай',
 filterTypeLabel: 'Фестиваль түрі',
 sortLabel: 'Сұрыптау',
+notFoundTitle: 'Бет табылмады',
+notFoundDesc: 'Сілтеме ескірген немесе мекенжайда қате болуы мүмкін.',
+notFoundHome: 'Басты бетке',
+festivalPast: 'Өтті',
+ticketNoUpcoming: 'Қазір билет сатылып жатқан фестиваль жоқ. Кейінірек қайта қараңыз.',
     mapTitle: 'Фестивальдар картасы',
 mapDesc: 'Қазақстан кинофестивальдары интерактивті картада',
 mapViewMap: 'Карта',
@@ -1623,7 +1638,18 @@ const LangContext = createContext<LangContextType>({
 })
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('ru')
+  const [lang, setLangState] = useState<Lang>('ru')
+  const setLang = (l: Lang) => {
+    setLangState(l)
+    try { localStorage.setItem('lang', l) } catch {}
+  }
+  // Сервер отдаёт страницу на русском, сохранённый язык включается после загрузки
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('lang')
+      if (saved === 'ru' || saved === 'en' || saved === 'kz') setLangState(saved)
+    } catch {}
+  }, [])
   const t = (key: TranslationKey) => (TRANSLATIONS[lang] as any)[key] ?? (TRANSLATIONS.ru as any)[key] ?? key
   // Язык страницы для экранных дикторов и переводчика браузера. Код казахского — kk
   useEffect(() => {

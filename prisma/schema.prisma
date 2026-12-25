@@ -79,6 +79,8 @@ model Festival {
   tickets      Ticket[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+
+  @@index([createdById])
 }
 
 enum FestivalType {
@@ -100,6 +102,8 @@ model ScheduleItem {
   description String?
   venue       String?
   type        String?
+
+  @@index([festivalId])
 }
 
 model JuryMember {
@@ -111,6 +115,8 @@ model JuryMember {
   country    String?
   bio        String?
   photo      String?
+
+  @@index([festivalId])
 }
 
 model Film {
@@ -147,6 +153,9 @@ model FestivalFilm {
   isWinner   Boolean  @default(false)
   award      String?
   section    String?
+
+  @@index([festivalId])
+  @@index([filmId])
 }
 
 model Rating {
@@ -159,6 +168,8 @@ model Rating {
   review    String?
   createdAt DateTime @default(now())
   @@unique([userId, filmId])
+
+  @@index([filmId])
 }
 
 model Application {
@@ -180,6 +191,9 @@ model Application {
   metadata    Json?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([festivalId])
 }
 
 enum ApplicationType {
@@ -212,6 +226,9 @@ model Ticket {
   paidAt     DateTime?
   isUsed     Boolean      @default(false)
   createdAt  DateTime     @default(now())
+
+  @@index([userId])
+  @@index([festivalId])
 }
 
 enum TicketType {
@@ -237,6 +254,8 @@ model Favorite {
   festival   Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
   @@unique([userId, festivalId])
+
+  @@index([festivalId])
 }
 
 model Notification {
@@ -249,6 +268,8 @@ model Notification {
   isRead    Boolean          @default(false)
   link      String?
   createdAt DateTime         @default(now())
+
+  @@index([userId])
 }
 
 enum NotificationType {
@@ -281,6 +302,8 @@ model Accreditation {
   isApproved Boolean           @default(false)
   notes      String?
   createdAt  DateTime          @default(now())
+
+  @@index([userId])
 }
 
 enum AccreditationType {
@@ -331,6 +354,8 @@ model Comment {
   createdAt DateTime @default(now())
 
   @@index([streamId])
+
+  @@index([userId])
 }
 
 model Conversation {
@@ -344,6 +369,8 @@ model Conversation {
   updatedAt DateTime  @updatedAt
 
   @@unique([creatorId, senderId])
+
+  @@index([senderId])
 }
 
 model EventRegistration {
@@ -354,6 +381,8 @@ model EventRegistration {
   createdAt DateTime @default(now())
 
   @@unique([eventId, userId])
+
+  @@index([userId])
 }
 
 model SponsorApplication {
@@ -383,4 +412,7 @@ model Message {
 
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
 }

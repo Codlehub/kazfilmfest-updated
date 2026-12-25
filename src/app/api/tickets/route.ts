@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import QRCode from 'qrcode'
-import { generateTicketId } from '@/lib/utils'
+import { generateTicketId, isFestivalPast } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 import { TICKET_PRICES, ticketQrPayload, withoutUnpaidQr } from '@/lib/tickets'
@@ -32,8 +32,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Пресс-билет доступен только аккредитованной прессе' }, { status: 403 })
   }
 
-  const festival = await prisma.festival.findUnique({ where: { id: festivalId }, select: { id: true } })
+  const festival = await prisma.festival.findUnique({ where: { id: festivalId }, select: { id: true, startDate: true, endDate: true } })
   if (!festival) return NextResponse.json({ error: 'Фестиваль не найден' }, { status: 404 })
+  if (isFestivalPast(festival)) return NextResponse.json({ error: 'Фестиваль уже прошёл' }, { status: 400 })
 
   // Платный билет — это бронь: он начнёт действовать, когда администратор
   // подтвердит оплату во вкладке «Билеты» админки

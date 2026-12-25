@@ -108,7 +108,7 @@ export default function ApplyPage() {
         <CheckCircle size={56} className="text-emerald-500 mx-auto mb-4" />
         <h1 className="font-display text-2xl font-bold mb-2">{t('successTitle')}</h1>
         <p className="text-[var(--muted)] mb-2">{t('successIdLabel')}</p>
-        <div className="font-mono text-lg font-bold text-brand-500 bg-brand-50 rounded-xl px-4 py-2 inline-block mb-6">
+        <div className="font-mono text-lg font-bold text-brand-700 bg-brand-50 rounded-xl px-4 py-2 inline-block mb-6">
           {submitted}
         </div>
         <p className="text-sm text-[var(--muted)] mb-6">{t('successHint')}</p>
@@ -153,7 +153,7 @@ export default function ApplyPage() {
 
         <div>
           <label className="block text-xs text-[var(--muted)] font-medium mb-1">{t('fieldFestival')}</label>
-          <select value={form.festivalId} onChange={e => set('festivalId', e.target.value)} className="select-base">
+          <select value={form.festivalId} onChange={e => set('festivalId', e.target.value)} className="select-base" aria-label={t('fieldFestival')}>
             <option value="">{t('chooseFestival')}</option>
             {festivals.map(f => (
               <option key={f.id} value={f.id}>{f.name}</option>
@@ -170,7 +170,7 @@ export default function ApplyPage() {
               </div>
               <div>
                 <label className="block text-xs text-[var(--muted)] font-medium mb-1">{t('fieldGenre')}</label>
-                <select value={form.filmGenre} onChange={e => set('filmGenre', e.target.value)} className="select-base">
+                <select value={form.filmGenre} onChange={e => set('filmGenre', e.target.value)} className="select-base" aria-label={t('fieldGenre')}>
                   <option value="">{t('chooseGenre')}</option>
                   <option>Драма</option><option>Документальное</option><option>Короткометражное</option>
                   <option>Анимация</option><option>Экологическое</option><option>Исторический</option>
@@ -216,7 +216,7 @@ export default function ApplyPage() {
             </div>
             <div>
               <label className="block text-xs text-[var(--muted)] font-medium mb-1">{t('fieldTimezone')}</label>
-              <select value={form.timezone} onChange={e => set('timezone', e.target.value)} className="select-base">
+              <select value={form.timezone} onChange={e => set('timezone', e.target.value)} className="select-base" aria-label={t('fieldTimezone')}>
                 <option>UTC+5 (Астана)</option><option>UTC+6 (Алматы)</option>
                 <option>UTC+3 (Москва)</option><option>UTC+0 (Лондон)</option>
               </select>
@@ -251,7 +251,7 @@ export default function ApplyPage() {
 
         {!session && (
           <p className="text-xs text-center text-[var(--muted)]">
-            <Link href="/auth/login" className="text-brand-500 hover:underline">{t('login')}</Link>
+            <Link href="/auth/login" className="text-brand-600 underline">{t('login')}</Link>
             {' '}{t('loginHint')}
           </p>
         )}

@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { generateApplicationId } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
-import { isOwnPrivateFile } from '@/lib/storage'
+import { isOwnPrivateFile, privatePathFromUrl, storageAdmin, PRIVATE_BUCKET } from '@/lib/storage'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
 
 const optionalText = (max: number) => z.string().trim().max(max).nullish()
@@ -127,6 +127,48 @@ export async function PATCH(req: NextRequest) {
 
   await prisma.application.update({ where: { id }, data: { metadata: { ...meta, fileUrls } } })
   return NextResponse.json({ ok: true, fileUrls })
+}
+
+// Автор отзывает заявку, пока её не начали рассматривать.
+// Вместе с заявкой удаляются её файлы и субтитры
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+  const userId = session.user.id
+
+  const id = new URL(req.url).searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'Не указана заявка' }, { status: 400 })
+
+  const app = await prisma.application.findFirst({ where: { id, userId }, select: { status: true, metadata: true } })
+  if (!app) return NextResponse.json({ error: 'Заявка не найдена' }, { status: 404 })
+  if (app.status !== 'PENDING') {
+    return NextResponse.json({ error: 'Заявку уже рассматривают, отозвать её нельзя' }, { status: 409 })
+  }
+
+  await prisma.application.delete({ where: { id } })
+
+  const meta = (app.metadata as Record<string, any>) || {}
+  const paths: string[] = []
+  for (const url of Array.isArray(meta.fileUrls) ? meta.fileUrls : []) {
+    const path = typeof url === 'string' ? privatePathFromUrl(url) : null
+    if (!path) continue
+    // Файл мог быть прикреплён и к другой заявке автора
+    const stillUsed = await prisma.application.findFirst({
+      where: { metadata: { path: ['fileUrls'], array_contains: [url] } },
+      select: { id: true },
+    })
+    if (!stillUsed) paths.push(path)
+  }
+  for (const key of ['subtitlesRu', 'subtitlesEn', 'subtitlesKk']) {
+    const path = typeof meta[key] === 'string' ? privatePathFromUrl(meta[key]) : null
+    if (path) paths.push(path)
+  }
+  if (paths.length) {
+    const { error } = await storageAdmin().from(PRIVATE_BUCKET).remove(paths)
+    if (error) console.error('[applications] не удалось удалить файлы заявки', id, error.message)
+  }
+
+  return NextResponse.json({ ok: true })
 }
 
 export async function GET(req: NextRequest) {

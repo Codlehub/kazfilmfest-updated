@@ -2,9 +2,10 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { formatDate, formatDateShort, daysUntil, MONTHS_RU } from '@/lib/utils'
+import { formatDate, formatDateShort, daysUntil, isFestivalPast, MONTHS_RU } from '@/lib/utils'
 import { MapPin, Calendar, Globe, Clock, ArrowLeft, Users, Film, Star } from 'lucide-react'
 import { FavoriteButton } from './FavoriteButton'
+import { pageMeta } from '@/lib/site'
 
 const TYPE_LABELS: Record<string, string> = {
   INTERNATIONAL: 'Международный', NATIONAL: 'Национальный',
@@ -15,6 +16,9 @@ const TYPE_BADGE: Record<string, string> = {
   YOUTH: 'badge-youth', URBAN: 'badge-urban', ONLINE: 'badge-online',
 }
 
+// Страница пересобирается раз в час: число заявок и пометка «Прошёл» не застывают на дате деплоя
+export const revalidate = 3600
+
 export async function generateStaticParams() {
   const festivals = await prisma.festival.findMany({ select: { slug: true } }).catch(() => [])
   return festivals.map(f => ({ slug: f.slug }))
@@ -23,7 +27,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const festival = await prisma.festival.findUnique({ where: { slug } }).catch(() => null)
-  return { title: festival ? `${festival.name} — KazFilmFest` : 'Фестиваль' }
+  if (!festival) return { title: 'Фестиваль не найден — KazFilmFest' }
+  const description = festival.description.length > 160 ? festival.description.slice(0, 157) + '…' : festival.description
+  return pageMeta(festival.name, description)
 }
 
 export default async function FestivalPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -42,6 +48,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
 
   const daysLeft = festival.deadline ? daysUntil(festival.deadline) : null
   const badge = TYPE_BADGE[festival.type] || 'badge'
+  const past = isFestivalPast(festival)
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -58,6 +65,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               <span className={badge}>{TYPE_LABELS[festival.type]}</span>
               {festival.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
               {festival.isOnline && <span className="badge-online">📡 Онлайн</span>}
+              {past && <span className="badge bg-gray-100 text-gray-700">Прошёл</span>}
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-bold mb-3">{festival.name}</h1>
             <p className="text-[var(--muted)] text-base leading-relaxed">{festival.description}</p>
@@ -71,7 +79,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
                 {festival.schedule.map(item => (
                   <div key={item.id} className="bg-white border border-[var(--border)] rounded-xl p-4 flex gap-4">
                     <div className="text-center min-w-[48px]">
-                      <div className="font-bold text-brand-500 text-sm">{formatDateShort(item.date)}</div>
+                      <div className="font-bold text-brand-600 text-sm">{formatDateShort(item.date)}</div>
                       <div className="text-xs text-[var(--muted)]">{item.time}</div>
                     </div>
                     <div>
@@ -116,7 +124,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
                     <div className="font-semibold text-sm">{ff.film.title}</div>
                     <div className="text-xs text-[var(--muted)]">{ff.film.director} · {ff.film.year}</div>
                     {ff.isWinner && <div className="text-xs text-amber-600 font-semibold mt-1">🏆 {ff.award}</div>}
-                    {ff.section && <div className="text-xs mt-1"><span className="badge bg-surface border border-[var(--border)] text-[var(--muted)]">{ff.section}</span></div>}
+                    {ff.section && <div className="text-xs mt-1"><span className="badge bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)]">{ff.section}</span></div>}
                   </Link>
                 ))}
               </div>
@@ -171,14 +179,16 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               <Link href={`/apply?festival=${festival.slug}`} className="btn-primary w-full justify-center">
                 Подать заявку
               </Link>
-              <Link href={`/tickets?festival=${festival.slug}`} className="btn-outline w-full justify-center">
-                Купить билет
-              </Link>
+              {!past && (
+                <Link href={`/tickets?festival=${festival.slug}`} className="btn-outline w-full justify-center">
+                  Купить билет
+                </Link>
+              )}
               <FavoriteButton festivalId={festival.id} />
             </div>
 
             {festival.website && (
-              <a href={festival.website} target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-brand-500 hover:text-brand-700 mt-3">
+              <a href={festival.website} target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-brand-600 hover:text-brand-700 mt-3">
                 Официальный сайт →
               </a>
             )}
@@ -187,10 +197,10 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
           {/* Genre tags */}
           {festival.genre.length > 0 && (
             <div className="card p-4">
-              <h3 className="text-sm font-semibold mb-2">Жанры</h3>
+              <h2 className="text-sm font-semibold mb-2">Жанры</h2>
               <div className="flex flex-wrap gap-2">
                 {festival.genre.map(g => (
-                  <span key={g} className="px-2.5 py-1 text-xs rounded-full bg-surface border border-[var(--border)] text-[var(--muted)]">{g}</span>
+                  <span key={g} className="px-2.5 py-1 text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)]">{g}</span>
                 ))}
               </div>
             </div>

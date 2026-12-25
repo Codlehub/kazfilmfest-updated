@@ -1,8 +1,9 @@
 // src/app/creators/page.tsx
 import { prisma } from '@/lib/prisma'
 import { CreatorsClient } from './CreatorsClient'
+import { pageMeta } from '@/lib/site'
 
-export const metadata = { title: 'Авторы — KazFilmFest' }
+export const metadata = pageMeta('Авторы', 'Режиссёры, сценаристы, операторы и продюсеры Казахстана: найдите команду и партнёров для фильма.')
 export const dynamic = 'force-dynamic'
 
 export default async function CreatorsPage() {

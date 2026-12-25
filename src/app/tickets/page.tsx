@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { QrCode, CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useLang } from '@/lib/i18n'
+import { isFestivalPast } from '@/lib/utils'
 
 const TICKET_TYPES = [
   { id: 'STANDARD', labelKey: 'ticketStandardLabel', descKey: 'ticketStandardDesc', price: 3000,  qr: 'https://qiftuqeabafgyyxbsrdb.supabase.co/storage/v1/object/public/applications/tickets/3k.jpg' },
@@ -25,12 +26,15 @@ function TicketsContent() {
   const [purchasing, setPurchasing] = useState(false)
   const [ticket, setTicket] = useState<any>(null)
   const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     fetch('/api/festivals')
       .then(r => r.json())
-      .then(data => setFestivals(data.festivals || []))
+      // Билеты продаются только на фестивали, которые ещё не прошли
+      .then(data => setFestivals((data.festivals || []).filter((f: any) => !isFestivalPast(f))))
       .catch(() => {})
+      .finally(() => setLoaded(true))
   }, [])
 
   const selectedType = TICKET_TYPES.find(tp => tp.id === ticketType)
@@ -71,7 +75,7 @@ function TicketsContent() {
           <p className="text-sm font-semibold mb-1">{t('ticketPayment')}</p>
           <p className="text-xs text-[var(--muted)] mb-4">
             {t('ticketScanQr')}{' '}
-            <span className="font-bold text-brand-500">{paidType?.price.toLocaleString()} ₸</span>
+            <span className="font-bold text-brand-600">{paidType?.price.toLocaleString()} ₸</span>
           </p>
           <img
             src={paidType?.qr}
@@ -103,12 +107,15 @@ function TicketsContent() {
       <div className="space-y-6">
         <div>
           <label className="block text-sm font-semibold mb-2">{t('fieldFestival')}</label>
-          <select value={festivalSlug} onChange={e => setFestivalSlug(e.target.value)} className="select-base">
+          <select value={festivalSlug} onChange={e => setFestivalSlug(e.target.value)} className="select-base" aria-label={t('fieldFestival')}>
             <option value="">{t('ticketSelectFestival')}</option>
             {festivals.map(f => (
               <option key={f.id} value={f.slug}>{f.name}</option>
             ))}
           </select>
+          {loaded && festivals.length === 0 && (
+            <p className="text-sm text-[var(--muted)] mt-2">{t('ticketNoUpcoming')}</p>
+          )}
         </div>
 
         <div>
@@ -128,7 +135,7 @@ function TicketsContent() {
                   <span className="font-semibold text-sm">
                     {tp.id === 'VIP' ? 'VIP' : t(tp.labelKey as any)}
                   </span>
-                  <span className="font-bold text-brand-500">{tp.price.toLocaleString()} ₸</span>
+                  <span className="font-bold text-brand-600">{tp.price.toLocaleString()} ₸</span>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{t(tp.descKey as any)}</p>
               </button>
@@ -140,7 +147,7 @@ function TicketsContent() {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-[var(--muted)]">{t('ticketTotal')}</div>
-              <div className="font-display text-2xl font-bold text-brand-500">
+              <div className="font-display text-2xl font-bold text-brand-600">
                 {(selectedType?.price || 0).toLocaleString()} ₸
               </div>
             </div>
@@ -153,7 +160,7 @@ function TicketsContent() {
 
         {!session && (
           <p className="text-sm text-center text-[var(--muted)]">
-            <Link href="/auth/login" className="text-brand-500 hover:underline">{t('login')}</Link>
+            <Link href="/auth/login" className="text-brand-600 underline">{t('login')}</Link>
             {' '}{t('ticketLoginHint')}
           </p>
         )}

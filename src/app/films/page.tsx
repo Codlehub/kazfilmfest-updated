@@ -1,8 +1,9 @@
 // src/app/films/page.tsx
 import { prisma } from '@/lib/prisma'
 import { FilmsClient } from './FilmsClient'
+import { pageMeta } from '@/lib/site'
 
-export const metadata = { title: 'Фильмы — KazFilmFest' }
+export const metadata = pageMeta('Фильмы', 'Фильмы казахстанских и международных фестивалей: трейлеры, награды и оценки зрителей.')
 
 // Раз в час подтягиваем новые фильмы; после новой оценки страница обновляется сразу
 export const revalidate = 3600

@@ -6,6 +6,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// Фестиваль считается прошедшим на следующий день после даты окончания
+export function isFestivalPast(f: { startDate?: Date | string | null; endDate?: Date | string | null }): boolean {
+  const last = f.endDate ?? f.startDate
+  if (!last) return false
+  return new Date(last).getTime() + 24 * 60 * 60 * 1000 < Date.now()
+}
+
 export function daysUntil(date: Date | string): number {
   const target = new Date(date)
   const now = new Date()

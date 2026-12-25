@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { ChatBot } from '@/components/chat/ChatBot'
 import { Toaster } from 'react-hot-toast'
+import { SITE_URL } from '@/lib/site'
 
 const playfair = Playfair_Display({
   subsets: ['latin', 'cyrillic'],
@@ -20,12 +21,16 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // Канонический адрес каждой страницы — её собственный путь
+  alternates: { canonical: './' },
   title: 'KazFilmFest — Кинофестивали Казахстана',
   description: 'Единая платформа кинофестивалей Казахстана. Участие, онлайн-трансляции, рейтинги фильмов, билеты.',
   keywords: ['кино', 'фестиваль', 'Казахстан', 'Алматы', 'Астана', 'кинофестиваль'],
   openGraph: {
-    title: 'KazFilmFest',
-    description: 'Единая платформа кинофестивалей Казахстана',
+    title: 'KazFilmFest — Кинофестивали Казахстана',
+    description: 'Единая платформа кинофестивалей Казахстана. Участие, онлайн-трансляции, рейтинги фильмов, билеты.',
+    siteName: 'KazFilmFest',
     locale: 'ru_KZ',
     type: 'website',
   },
