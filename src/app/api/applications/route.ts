@@ -8,6 +8,7 @@ import { generateApplicationId } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
 import { isOwnPrivateFile, privatePathFromUrl, storageAdmin, PRIVATE_BUCKET } from '@/lib/storage'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
+import { sendApplicationSubmittedEmail } from '@/lib/email'
 
 const optionalText = (max: number) => z.string().trim().max(max).nullish()
 
@@ -89,6 +90,13 @@ export async function POST(req: NextRequest) {
           link: '/profile/applications',
         }
       }).catch(() => {})
+
+      // Письмо уходит на адрес аккаунта, а не на адрес из формы: так форму нельзя
+      // использовать для рассылки на чужие ящики
+      const account = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, notifApplications: true } })
+      if (account?.notifApplications) {
+        await sendApplicationSubmittedEmail(account.email, { id: appId, festivalName: festivalRecord.name })
+      }
     }
 
     return NextResponse.json({ id: application.id, status: 'success' })

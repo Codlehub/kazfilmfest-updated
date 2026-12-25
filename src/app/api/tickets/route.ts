@@ -9,6 +9,7 @@ import { generateTicketId, isFestivalPast } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 import { TICKET_PRICES, ticketQrPayload, withoutUnpaidQr } from '@/lib/tickets'
+import { sendTicketBookedEmail, sendTicketPaidEmail } from '@/lib/email'
 
 const schema = z.object({
   festivalId: z.string().min(1, 'Выберите фестиваль'),
@@ -50,6 +51,11 @@ export async function POST(req: NextRequest) {
     },
     include: { festival: { select: { name: true, city: true, startDate: true } } },
   })
+
+  if (session.user.email) {
+    const mail = { id: ticket.id, price, festivalName: ticket.festival.name, qrCode }
+    await (status === 'PAID' ? sendTicketPaidEmail(session.user.email, mail) : sendTicketBookedEmail(session.user.email, mail))
+  }
 
   return NextResponse.json({ ticket: withoutUnpaidQr(ticket) })
 }
