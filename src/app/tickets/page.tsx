@@ -24,6 +24,7 @@ function TicketsContent() {
   const [festivalSlug, setFestivalSlug] = useState(searchParams.get('festival') || '')
   const [ticketType, setTicketType] = useState<typeof TICKET_TYPES[number]['id']>('STANDARD')
   const [purchasing, setPurchasing] = useState(false)
+  const [accepted, setAccepted] = useState(false)
   const [ticket, setTicket] = useState<any>(null)
   const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -42,6 +43,7 @@ function TicketsContent() {
   const buy = async () => {
     if (!session) { toast.error(t('ticketErrLogin')); router.push('/auth/login'); return }
     if (!festivalSlug) { toast.error(t('ticketErrFestival')); return }
+    if (!accepted) { toast.error(t('consentRequired')); return }
     const festival = festivals.find(f => f.slug === festivalSlug)
     if (!festival) { toast.error(t('ticketErrNotFound')); return }
     setPurchasing(true)
@@ -49,7 +51,7 @@ function TicketsContent() {
       const res = await fetch('/api/tickets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ festivalId: festival.id, type: ticketType }),
+        body: JSON.stringify({ festivalId: festival.id, type: ticketType, acceptOffer: accepted }),
       })
       const data = await res.json()
       if (res.ok) {
@@ -142,6 +144,13 @@ function TicketsContent() {
             ))}
           </div>
         </div>
+
+        <label className="flex items-start gap-2 text-xs text-[var(--muted)] leading-relaxed">
+          <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-0.5 shrink-0" />
+          <span>
+            {t('consentOfferBefore')}<Link href="/offer" target="_blank" className="text-brand-600 underline">{t('consentOfferLink')}</Link>{t('consentOfferAfter')}
+          </span>
+        </label>
 
         <div className="card p-5">
           <div className="flex items-center justify-between">

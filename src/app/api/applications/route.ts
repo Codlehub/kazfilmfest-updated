@@ -27,6 +27,7 @@ const schema = z.object({
   timezone: optionalText(100),
   // ← ссылки /api/files на файлы, загруженные через форму
   fileUrls: z.array(z.string().max(500)).max(10).default([]),
+  acceptPrivacy: z.literal(true, { message: 'Подтвердите согласие на обработку персональных данных' }),
 })
 
 export async function POST(req: NextRequest) {
@@ -75,6 +76,8 @@ export async function POST(req: NextRequest) {
           country,
           timezone,
           fileUrls,  // ← сохраняем URLs файлов
+          // Согласие на обработку данных и передачу организаторам фестиваля
+          privacyAcceptedAt: new Date().toISOString(),
         },
       }
     })

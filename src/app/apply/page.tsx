@@ -12,6 +12,7 @@ export default function ApplyPage() {
   const { t, lang } = useLang()
   const [tab, setTab] = useState('director')
   const [submitting, setSubmitting] = useState(false)
+  const [accepted, setAccepted] = useState(false)
   const [submitted, setSubmitted] = useState<string | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
@@ -79,6 +80,7 @@ export default function ApplyPage() {
   const submit = async () => {
     if (!form.name || !form.email) { toast.error('Заполните имя и email'); return }
     if (!form.festivalId) { toast.error(t('ticketErrFestival')); return }
+    if (!accepted) { toast.error(t('consentRequired')); return }
     setSubmitting(true)
     try {
       const res = await fetch('/api/applications', {
@@ -88,6 +90,7 @@ export default function ApplyPage() {
           ...form,
           type: tab.toUpperCase(),
           fileUrls: uploadedFiles.map(f => f.url),
+          acceptPrivacy: accepted,
         }),
       })
       const data = await res.json()
@@ -243,6 +246,13 @@ export default function ApplyPage() {
             <p className="text-xs text-emerald-600">✓ {uploadedFiles.length} {t('filesUploaded')}</p>
           )}
         </div>
+
+        <label className="flex items-start gap-2 text-xs text-[var(--muted)] leading-relaxed">
+          <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} className="mt-0.5 shrink-0" />
+          <span>
+            {t('consentApplyBefore')}<Link href="/privacy" target="_blank" className="text-brand-600 underline">{t('consentPrivacyLink')}</Link>{t('consentApplyAfter')}
+          </span>
+        </label>
 
         <button onClick={submit} disabled={submitting} className="btn-primary w-full justify-center text-base py-3">
           <Send size={16} />

@@ -19,6 +19,8 @@ model User {
   city          String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  // Когда пользователь принял соглашение и политику конфиденциальности
+  termsAcceptedAt DateTime?
   applications  Application[]
   favorites     Favorite[]
   ratings       Rating[]
@@ -224,6 +226,8 @@ model Ticket {
   qrCode     String       @unique
   status     TicketStatus @default(PENDING)
   paidAt     DateTime?
+  // Когда покупатель принял публичную оферту
+  offerAcceptedAt DateTime?
   isUsed     Boolean      @default(false)
   createdAt  DateTime     @default(now())
 

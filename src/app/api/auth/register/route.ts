@@ -12,6 +12,7 @@ const schema = z.object({
   email: z.string().trim().email('Некорректный email').max(200),
   password: z.string().min(8, 'Пароль — минимум 8 символов').max(200),
   city: z.string().trim().max(100).nullish(),
+  acceptTerms: z.literal(true, { message: 'Примите соглашение и политику конфиденциальности' }),
 })
 
 export async function POST(req: NextRequest) {
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
         password: hashed,
         city: city || null,
         role: 'USER',
+        termsAcceptedAt: new Date(),
         creatorProfile: {
           create: {
             speciality: 'Кино',
