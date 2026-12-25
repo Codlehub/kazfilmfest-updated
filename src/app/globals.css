@@ -329,3 +329,9 @@
   top: 75%;
   transform: translateY(-50%);
 }
+
+/* Правовые документы: заголовки разделов, списки и ссылки внутри текста */
+.legal-text h2 { @apply font-display text-xl font-bold pt-4; }
+.legal-text ul { @apply list-disc pl-5 space-y-1.5; }
+.legal-text ol { @apply list-decimal pl-5 space-y-1.5; }
+.legal-text a { @apply text-brand-600 underline; }

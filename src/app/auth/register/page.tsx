@@ -11,18 +11,20 @@ export default function RegisterPage() {
   const router = useRouter()
   const [form, setForm] = useState({ name: '', email: '', password: '', city: '' })
   const [loading, setLoading] = useState(false)
+  const [accepted, setAccepted] = useState(false)
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (form.password.length < 8) { toast.error('Пароль минимум 8 символов'); return }
+    if (!accepted) { toast.error('Примите соглашение и политику конфиденциальности'); return }
     setLoading(true)
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, acceptTerms: accepted }),
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error); return }
@@ -64,12 +66,18 @@ export default function RegisterPage() {
           </div>
           <div>
             <label className="block text-xs text-[var(--muted)] font-medium mb-1">Город</label>
-            <select value={form.city} onChange={e => set('city', e.target.value)} className="select-base">
+            <select value={form.city} onChange={e => set('city', e.target.value)} className="select-base" aria-label="Город">
               <option value="">Выберите город</option>
               <option>Алматы</option><option>Астана</option>
               <option>Шымкент</option><option>Атырау</option><option>Другой</option>
             </select>
           </div>
+          <label className="flex items-start gap-2 text-xs text-[var(--muted)] leading-relaxed">
+            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} required className="mt-0.5 shrink-0" />
+            <span>
+              Я принимаю <Link href="/terms" target="_blank" className="text-brand-600 underline">Пользовательское соглашение</Link> и даю согласие на обработку персональных данных в соответствии с <Link href="/privacy" target="_blank" className="text-brand-600 underline">Политикой конфиденциальности</Link>
+            </span>
+          </label>
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3 text-sm">
             {loading ? 'Создаём аккаунт...' : 'Зарегистрироваться'}
           </button>

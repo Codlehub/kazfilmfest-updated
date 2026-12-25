@@ -76,6 +76,11 @@ export function Footer() {
             <Link href="/archive" className="hover:text-white transition-colors">{t('archiveWinners')}</Link>
           </div>
         </div>
+        <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1 mt-3 text-xs text-white/60">
+          <Link href="/privacy" className="hover:text-white transition-colors">{t('legalPrivacy')}</Link>
+          <Link href="/terms" className="hover:text-white transition-colors">{t('legalTerms')}</Link>
+          <Link href="/offer" className="hover:text-white transition-colors">{t('legalOffer')}</Link>
+        </div>
       </div>
     </footer>
   )

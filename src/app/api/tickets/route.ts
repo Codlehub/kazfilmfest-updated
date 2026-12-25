@@ -14,6 +14,7 @@ import { sendTicketBookedEmail, sendTicketPaidEmail } from '@/lib/email'
 const schema = z.object({
   festivalId: z.string().min(1, 'Выберите фестиваль'),
   type: z.enum(['STANDARD', 'VIP', 'PRESS', 'ONLINE', 'INDUSTRY']).default('STANDARD'),
+  acceptOffer: z.literal(true, { message: 'Примите условия публичной оферты' }),
 })
 
 export async function POST(req: NextRequest) {
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
   const ticket = await prisma.ticket.create({
     data: {
       id: ticketId, userId, festivalId, type, price, qrCode, status,
+      offerAcceptedAt: new Date(),
       paidAt: status === 'PAID' ? new Date() : null,
     },
     include: { festival: { select: { name: true, city: true, startDate: true } } },

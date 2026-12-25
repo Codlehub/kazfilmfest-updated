@@ -8,6 +8,7 @@ export const revalidate = 86400
 const PUBLIC_PAGES = [
   '', '/festivals', '/films', '/map', '/archive', '/schedule', '/online', '/apply',
   '/tickets', '/industry', '/creators', '/news', '/sponsors', '/team', '/search',
+  '/privacy', '/terms', '/offer',
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
