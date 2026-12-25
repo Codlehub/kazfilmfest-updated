@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { FestivalsClient } from './FestivalsClient'
+import { pageMeta } from '@/lib/site'
 
 export const revalidate = 0
-export const metadata = { title: 'Фестивали — KazFilmFest' }
+export const metadata = pageMeta('Фестивали', 'Все кинофестивали Казахстана: даты, города, жанры и дедлайны подачи заявок.')
 
 export default async function FestivalsPage() {
   const festivals = await prisma.festival.findMany({

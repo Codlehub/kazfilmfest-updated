@@ -304,16 +304,16 @@ export default function MyApplicationsPage() {
   const withdraw = async (id: string) => {
     if (!confirm(t('appWithdrawConfirm'))) return
     try {
-      const res = await fetch(`/api/applications?id=${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/applications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
       if (res.ok) {
         setApps(prev => prev.filter(a => a.id !== id))
         toast.success(t('appWithdrawn'))
       } else {
-        toast.error(t('appError'))
+        const data = await res.json().catch(() => ({}))
+        toast.error(data.error || t('appError'))
       }
     } catch {
-      setApps(prev => prev.filter(a => a.id !== id))
-      toast(t('appWithdrawn'))
+      toast.error(t('appError'))
     }
   }
 

@@ -3,8 +3,9 @@ import { authOptions } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { SettingsClient } from './SettingsClient'
+import { pageMeta } from '@/lib/site'
 
-export const metadata = { title: 'Настройки — KazFilmFest' }
+export const metadata = pageMeta('Настройки', 'Настройки аккаунта, уведомлений и приватности.')
 
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions)

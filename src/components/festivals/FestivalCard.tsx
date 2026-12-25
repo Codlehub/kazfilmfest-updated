@@ -1,7 +1,8 @@
 'use client'
 // src/components/festivals/FestivalCard.tsx
 import Link from 'next/link'
-import { daysUntil, formatDateShort } from '@/lib/utils'
+import { daysUntil, formatDateShort, isFestivalPast } from '@/lib/utils'
+import { useLang } from '@/lib/i18n'
 import { MapPin, Calendar, Globe, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +37,9 @@ interface Props {
 }
 
 export function FestivalCard({ festival: f }: Props) {
+  const { t } = useLang()
   const badge = TYPE_BADGES[f.type] || TYPE_BADGES.NATIONAL
+  const past = isFestivalPast(f)
   const daysLeft = f.deadline ? daysUntil(f.deadline) : null
   const colorIdx = f.name.charCodeAt(0) % COLORS.length
   const color = COLORS[colorIdx]
@@ -51,7 +54,10 @@ export function FestivalCard({ festival: f }: Props) {
 
       <div className="flex items-start justify-between gap-2 mb-3">
         <span className={badge.cls}>{badge.label}</span>
-        {f.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
+        <div className="flex items-center gap-1.5">
+          {past && <span className="badge bg-gray-100 text-gray-700">{t('festivalPast')}</span>}
+          {f.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
+        </div>
       </div>
 
       <h3 className="font-display font-bold text-lg leading-tight mb-2 group-hover:text-brand-500 transition-colors">

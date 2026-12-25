@@ -5,8 +5,9 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { withoutUnpaidQr } from '@/lib/tickets'
 import { ProfileClient } from './ProfileClient'
+import { pageMeta } from '@/lib/site'
 
-export const metadata = { title: 'Личный кабинет — KazFilmFest' }
+export const metadata = pageMeta('Личный кабинет', 'Ваши заявки, билеты, избранные фестивали и уведомления.')
 
 export default async function ProfilePage() {
   const session = await getServerSession(authOptions)

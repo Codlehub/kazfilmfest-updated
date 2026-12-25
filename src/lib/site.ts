@@ -12,3 +12,18 @@ export const SOCIAL_LINKS = {
 export const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.NEXTAUTH_URL || 'http://localhost:3000'
+
+// Заголовок и описание страницы для поисковиков и карточек в соцсетях
+export function pageMeta(title: string, description: string) {
+  return {
+    title: `${title} — KazFilmFest`,
+    description,
+    openGraph: {
+      title: `${title} — KazFilmFest`,
+      description,
+      siteName: 'KazFilmFest',
+      locale: 'ru_KZ',
+      type: 'website' as const,
+    },
+  }
+}
