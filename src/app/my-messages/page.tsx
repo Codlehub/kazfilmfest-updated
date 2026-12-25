@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
+import { uploadPrivateFile } from '@/lib/upload-client'
 import { Send, MessageCircle, ArrowLeft, Paperclip, FileText, FileArchive, X, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
 import VideoCircleRecorder from '@/components/VideoCircleRecorder'
@@ -243,17 +244,15 @@ export default function MyMessagesPage() {
       let fileType: string | null = null
 
       if (pendingFile) {
-        const fd = new FormData()
-        fd.append('file', pendingFile)
-        const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
-        const uploadData = await uploadRes.json()
-        if (!uploadRes.ok) {
-          toast.error(uploadData.error || 'Ошибка загрузки файла')
+        try {
+          const uploaded = await uploadPrivateFile('message', pendingFile, pendingFile.name)
+          fileUrl = uploaded.url
+          fileName = uploaded.fileName
+          fileType = uploaded.fileType
+        } catch (err: any) {
+          toast.error(err?.message || 'Ошибка загрузки файла')
           return
         }
-        fileUrl = uploadData.url
-        fileName = uploadData.fileName
-        fileType = uploadData.fileType
       }
 
       const res = await fetch('/api/messages', {
@@ -295,16 +294,7 @@ export default function MyMessagesPage() {
       const safeBlob = new Blob([blob], { type: mimeType })
       const fileName = `video_${Date.now()}.${ext}`
 
-      const fd = new FormData()
-      fd.append('file', safeBlob, fileName)
-
-      const uploadRes = await fetch('/api/messages/upload', { method: 'POST', body: fd })
-      const uploadData = await uploadRes.json()
-
-      if (!uploadRes.ok) {
-        toast.error(uploadData.error || 'Ошибка загрузки видео')
-        return
-      }
+      const uploaded = await uploadPrivateFile('message', safeBlob, fileName)
 
       const res = await fetch('/api/messages', {
         method: 'POST',
@@ -312,8 +302,8 @@ export default function MyMessagesPage() {
         body: JSON.stringify({
           creatorId: recipientId,
           text: null,
-          fileUrl: uploadData.url,
-          fileName: uploadData.fileName,
+          fileUrl: uploaded.url,
+          fileName: uploaded.fileName,
           fileType: mimeType,
         }),
       })
