@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { parseJson } from '@/lib/validation'
+import { sendTicketPaidEmail } from '@/lib/email'
 
 async function checkAdmin() {
   const session = await getServerSession(authOptions)
@@ -44,7 +45,7 @@ export async function PATCH(req: Request) {
   const ticket = await prisma.ticket.update({
     where: { id },
     data: { status, paidAt: status === 'PAID' ? new Date() : null },
-    include: { festival: { select: { name: true } } },
+    include: { festival: { select: { name: true } }, user: { select: { email: true } } },
   })
 
   if (status === 'PAID') {
@@ -57,6 +58,7 @@ export async function PATCH(req: Request) {
         link: '/my-tickets',
       },
     }).catch(() => {})
+    await sendTicketPaidEmail(ticket.user.email, { id: ticket.id, festivalName: ticket.festival.name, qrCode: ticket.qrCode })
   }
 
   return NextResponse.json({ ok: true, status: ticket.status })

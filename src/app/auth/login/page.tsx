@@ -54,6 +54,9 @@ export default function LoginPage() {
                 {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <p className="text-right mt-1.5">
+              <Link href="/auth/forgot" className="text-xs text-brand-600 underline">Забыли пароль?</Link>
+            </p>
           </div>
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-3 text-sm">
             {loading ? 'Вход...' : 'Войти'}

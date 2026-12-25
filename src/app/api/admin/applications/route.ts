@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { sendApplicationStatusEmail } from '@/lib/email'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -52,6 +53,11 @@ export async function PATCH(req: Request) {
         link: '/profile',
       },
     })
+  }
+
+  // Заявителю без аккаунта пишем на адрес из заявки; у аккаунта учитываем настройку уведомлений
+  if (!app.user || app.user.notifApplications) {
+    await sendApplicationStatusEmail(app.user?.email ?? app.email, { id: app.id, festivalName: app.festival.name, status })
   }
 
   return NextResponse.json(app)
