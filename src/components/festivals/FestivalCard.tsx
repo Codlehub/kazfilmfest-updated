@@ -51,7 +51,7 @@ export function FestivalCard({ festival: f }: Props) {
 
       <div className="flex items-start justify-between gap-2 mb-3">
         <span className={badge.cls}>{badge.label}</span>
-        {f.isFeatured && <span className="badge bg-brand-500 text-white">★ Главный</span>}
+        {f.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
       </div>
 
       <h3 className="font-display font-bold text-lg leading-tight mb-2 group-hover:text-brand-500 transition-colors">
@@ -70,7 +70,7 @@ export function FestivalCard({ festival: f }: Props) {
       {f.genre.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-4">
           {f.genre.slice(0, 3).map(g => (
-            <span key={g} className="px-2 py-0.5 text-xs rounded-full bg-surface border border-[var(--border)] text-[var(--muted)]">{g}</span>
+            <span key={g} className="px-2 py-0.5 text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)]">{g}</span>
           ))}
         </div>
       )}

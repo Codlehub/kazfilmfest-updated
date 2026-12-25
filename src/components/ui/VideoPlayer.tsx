@@ -122,7 +122,7 @@ export function VideoPlayer({
               <button
                 onClick={generate}
                 disabled={generating}
-                className="flex items-center gap-1.5 text-xs bg-brand-500 text-white px-3 py-1.5 rounded-xl hover:bg-brand-600 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 text-xs bg-brand-600 text-white px-3 py-1.5 rounded-xl hover:bg-brand-700 transition-colors disabled:opacity-50"
               >
                 <Subtitles size={13} />
                 Создать субтитры (AI)

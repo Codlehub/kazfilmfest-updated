@@ -4,6 +4,9 @@ import { FilmsClient } from './FilmsClient'
 
 export const metadata = { title: 'Фильмы — KazFilmFest' }
 
+// Раз в час подтягиваем новые фильмы; после новой оценки страница обновляется сразу
+export const revalidate = 3600
+
 export default async function FilmsPage() {
   const films = await prisma.film.findMany({
     orderBy: { year: 'desc' },

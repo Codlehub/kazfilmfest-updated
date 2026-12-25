@@ -86,16 +86,16 @@ export function FestivalsClient({ festivals }: Props) {
             />
           </div>
 
-          <select value={city} onChange={e => setCity(e.target.value)} className="select-base flex-1 min-w-36">
+          <select value={city} onChange={e => setCity(e.target.value)} className="select-base flex-1 min-w-36" aria-label={t('filterCityLabel')}>
             <option value="ALL_CITIES">{CITIES_ALL[lang]}</option>
             {CITIES.slice(1).map(c => <option key={c}>{c}</option>)}
           </select>
 
-          <select value={monthIdx} onChange={e => setMonthIdx(Number(e.target.value))} className="select-base flex-1 min-w-40">
+          <select value={monthIdx} onChange={e => setMonthIdx(Number(e.target.value))} className="select-base flex-1 min-w-40" aria-label={t('filterMonthLabel')}>
             {months.map((m, i) => <option key={i} value={i}>{m}</option>)}
           </select>
 
-          <select value={type} onChange={e => setType(e.target.value)} className="select-base flex-1 min-w-40">
+          <select value={type} onChange={e => setType(e.target.value)} className="select-base flex-1 min-w-40" aria-label={t('filterTypeLabel')}>
             {TYPES.map(tp => <option key={tp} value={tp}>{TYPE_LABELS[tp][lang]}</option>)}
           </select>
         </div>
@@ -124,6 +124,8 @@ export function FestivalsClient({ festivals }: Props) {
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Заголовок для экранных дикторов: у карточек h3, им нужен h2 выше */}
+          <h2 className="sr-only">{foundText}</h2>
           {filtered.map(f => <FestivalCard key={f.id} festival={f} />)}
         </div>
       )}

@@ -461,7 +461,7 @@ export default function AdminPage() {
                     <td className="py-3 pr-4">
                       <span className={`badge text-xs ${
                         u.role === 'ADMIN' ? 'bg-dark text-white' :
-                        u.role === 'ORGANIZER' ? 'bg-brand-500 text-white' :
+                        u.role === 'ORGANIZER' ? 'bg-brand-600 text-white' :
                         u.role === 'PRESS' ? 'bg-blue-100 text-blue-700' :
                         'bg-gray-100 text-gray-700'
                       }`}>{u.role}</span>

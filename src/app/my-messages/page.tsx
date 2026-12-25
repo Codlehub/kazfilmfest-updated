@@ -140,7 +140,7 @@ function MessageBubble({
   return (
     <div className={`max-w-[80%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
       isMine
-        ? 'bg-brand-500 text-white rounded-br-sm'
+        ? 'bg-brand-600 text-white rounded-br-sm'
         : 'bg-[var(--surface)] border border-[var(--border)] rounded-bl-sm'
     }`}>
       {msg.fileUrl && !isVideo && (
