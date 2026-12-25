@@ -5,10 +5,7 @@ import { Film, Calendar, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Upload
 import toast from 'react-hot-toast'
 import { VideoPlayer } from '@/components/ui/VideoPlayer'
 import { useLang } from '@/lib/i18n'
-
-const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
-const BUCKET = 'applications'
+import { uploadPrivateFile } from '@/lib/upload-client'
 
 interface AppFile { name: string; url: string; type: 'video' | 'audio' | 'image' | 'other' }
 interface Application {
@@ -37,35 +34,15 @@ interface Application {
 }
 
 function urlToAppFile(url: string): AppFile {
-  const name = decodeURIComponent(url.split('/').pop() || 'файл').replace(/^\d+_[a-z0-9]+\./, 'файл.')
+  const name = decodeURIComponent(url.split('/').pop() || 'файл')
+    .replace(/^\d+_[a-z0-9]+\./, 'файл.')
+    .replace(/^[0-9a-f-]{36}\./, 'файл.')
   const ext = url.split('.').pop()?.toLowerCase() || ''
   const type = ['mp4', 'mov', 'webm', 'avi'].includes(ext) ? 'video'
     : ['mp3', 'wav', 'ogg', 'aac'].includes(ext) ? 'audio'
     : ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext) ? 'image'
     : 'other'
   return { name, url, type }
-}
-
-async function uploadToSupabase(file: File): Promise<string> {
-  const ext = file.name.split('.').pop()
-  const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
-  const res = await fetch(
-    `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': file.type,
-        'x-upsert': 'false',
-      },
-      body: file,
-    }
-  )
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.message || `Ошибка загрузки: ${res.status}`)
-  }
-  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
 }
 
 function FilePreview({ file, onRemove }: { file: AppFile; onRemove?: () => void }) {
@@ -153,7 +130,15 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
     if (!file) return
     setUploading(true)
     try {
-      const url = await uploadToSupabase(file)
+      // Файл загружается в приватное хранилище и сразу сохраняется в заявке
+      const { url } = await uploadPrivateFile('application', file, file.name)
+      const res = await fetch('/api/applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: app.id, addFileUrl: url }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error)
       const appFile = urlToAppFile(url)
       appFile.name = file.name
       setFiles(prev => [...prev, appFile])
@@ -272,7 +257,7 @@ function ApplicationDetail({ app, onWithdraw }: { app: Application; onWithdraw: 
               <input
                 ref={fileRef}
                 type="file"
-                accept="video/*,audio/*,image/*"
+                accept=".jpg,.jpeg,.png,.mp4,.mp3"
                 className="hidden"
                 onChange={handleFileUpload}
               />

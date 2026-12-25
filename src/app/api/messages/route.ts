@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { parseJson, isOwnStorageUrl } from '@/lib/validation'
+import { parseJson } from '@/lib/validation'
+import { isOwnPrivateFile } from '@/lib/storage'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
 
 export async function GET(req: NextRequest) {
@@ -26,8 +27,7 @@ export async function GET(req: NextRequest) {
 const schema = z.object({
   creatorId: z.string().min(1),
   text: z.string().max(5000, 'Сообщение слишком длинное').nullish(),
-  // Файл должен лежать в нашем хранилище, иначе в чат можно подсунуть любую ссылку
-  fileUrl: z.string().max(1000).refine(isOwnStorageUrl, 'Файл нужно загрузить через чат').nullish(),
+  fileUrl: z.string().max(500).nullish(),
   fileName: z.string().max(255).nullish(),
   fileType: z.string().max(100).nullish(),
 })
@@ -46,6 +46,10 @@ export async function POST(req: NextRequest) {
 
   if (!text?.trim() && !fileUrl)
     return NextResponse.json({ error: 'Нужен текст или файл' }, { status: 400 })
+
+  // Вложение — только свой файл из приватного хранилища, иначе в чат можно подсунуть любую ссылку
+  if (fileUrl && !isOwnPrivateFile(fileUrl, 'messages', userId))
+    return NextResponse.json({ error: 'Файл нужно загрузить через чат' }, { status: 400 })
 
   if (creatorId === userId)
     return NextResponse.json({ error: 'Нельзя написать самому себе' }, { status: 400 })

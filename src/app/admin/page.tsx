@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck, Ticket } from 'lucide-react'
+import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck, Ticket, HardDrive } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -10,7 +10,77 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   REJECTED:  { label: 'Отклонена', cls: 'status-rejected' },
 }
 
-type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors' | 'tickets'
+type Tab = 'stats' | 'applications' | 'users' | 'festivals' | 'notifications' | 'sponsors' | 'tickets' | 'storage'
+
+function formatMb(bytes: number) {
+  return `${(bytes / 1024 / 1024).toFixed(1)} МБ`
+}
+
+// Перенос личных файлов, загруженных до приватного хранилища: фильмы заявок,
+// вложения переписки и субтитры уезжают из публичного бакета в приватный
+function StorageTab() {
+  const [plan, setPlan] = useState<any>(null)
+  const [result, setResult] = useState<any>(null)
+  const [busy, setBusy] = useState(false)
+
+  const loadPlan = useCallback(() => {
+    fetch('/api/admin/storage')
+      .then(r => r.json())
+      .then(setPlan)
+      .catch(() => toast.error('Ошибка загрузки'))
+  }, [])
+
+  useEffect(() => { loadPlan() }, [loadPlan])
+
+  const migrate = async () => {
+    if (!confirm('Перенести личные файлы в приватное хранилище? Старые публичные ссылки на них перестанут работать.')) return
+    setBusy(true)
+    try {
+      const res = await fetch('/api/admin/storage', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setResult(data)
+      toast.success(`Перенесено файлов: ${data.moved}`)
+      loadPlan()
+    } catch (e: any) {
+      toast.error(e.message || 'Ошибка')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!plan) return <p className="text-sm text-[var(--muted)]">Загрузка...</p>
+  if (plan.error) return <p className="text-sm text-red-600">{plan.error}</p>
+
+  return (
+    <div className="animate-fadeIn max-w-xl space-y-4">
+      <div className="card p-5">
+        <h2 className="font-semibold mb-2">Личные файлы в публичном хранилище</h2>
+        <p className="text-sm text-[var(--muted)] mb-4">
+          Фильмы из заявок, вложения переписки и субтитры, загруженные до приватного хранилища.
+          После переноса файлы заявок увидят только их авторы и админы, а вложения — только участники переписки.
+        </p>
+        <ul className="text-sm space-y-1 mb-4">
+          <li>Файлов: <b>{plan.files}</b> ({formatMb(plan.bytes)})</li>
+          <li>Заявок со ссылками на них: <b>{plan.applications}</b></li>
+          <li>Сообщений с вложениями: <b>{plan.messages}</b></li>
+        </ul>
+        <button onClick={migrate} disabled={busy || (plan.files === 0 && plan.applications === 0 && plan.messages === 0)} className="btn-primary">
+          {busy ? <RefreshCw size={14} className="animate-spin"/> : <HardDrive size={14}/>}
+          {busy ? 'Переносим...' : 'Перенести в приватное хранилище'}
+        </button>
+      </div>
+      {result && (
+        <div className="card p-5 text-sm">
+          <p>Перенесено файлов: <b>{result.moved}</b>, обновлено заявок: <b>{result.applications}</b>, сообщений: <b>{result.messages}</b></p>
+          {result.failed?.length > 0 && (
+            <p className="text-red-600 mt-2">Не удалось перенести: {result.failed.join(', ')}. Запустите перенос ещё раз.</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 const TICKET_STATUS: Record<string, { label: string; cls: string }> = {
   PENDING:   { label: 'Ждёт оплаты', cls: 'status-pending' },
@@ -315,6 +385,7 @@ export default function AdminPage() {
     { id: 'notifications', label: 'Уведомления', icon: Bell },
     { id: 'sponsors', label: 'Спонсоры', icon: Star },
     { id: 'tickets', label: 'Билеты', icon: Ticket },
+    { id: 'storage', label: 'Хранилище', icon: HardDrive },
   ]
 
   return (
@@ -561,6 +632,11 @@ export default function AdminPage() {
       {/* Tickets */}
       {tab === 'tickets' && (
         <TicketsTab />
+      )}
+
+      {/* Storage */}
+      {tab === 'storage' && (
+        <StorageTab />
       )}
 
     </div>

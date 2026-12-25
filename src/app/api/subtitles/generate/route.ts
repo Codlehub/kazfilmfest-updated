@@ -3,14 +3,9 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@supabase/supabase-js'
 import { parseJson, isOwnStorageUrl } from '@/lib/validation'
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit'
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { storageAdmin, PUBLIC_BUCKET, PRIVATE_BUCKET, privateFileUrl, privatePathFromUrl } from '@/lib/storage'
 
 function secondsToVtt(seconds: number): string {
   const h = Math.floor(seconds / 3600)
@@ -87,7 +82,7 @@ async function translateVtt(vtt: string, targetLang: 'ru' | 'en' | 'kk'): Promis
 }
 
 const schema = z.object({
-  videoUrl: z.string().url('Не хватает параметров').max(1000),
+  videoUrl: z.string().min(1, 'Не хватает параметров').max(1000),
   entityType: z.enum(['film', 'application', 'event']),
   entityId: z.string().min(1, 'Не хватает параметров').max(100),
 })
@@ -110,7 +105,8 @@ export async function POST(req: NextRequest) {
     // Сервер сам скачивает видео по ссылке, поэтому принимаем только файлы
     // из нашего хранилища: заявки — свои и из их же файлов, фильмы и события —
     // только для админов и организаторов
-    if (!isOwnStorageUrl(videoUrl)) {
+    const privatePath = privatePathFromUrl(videoUrl)
+    if (!privatePath && !isOwnStorageUrl(videoUrl)) {
       return NextResponse.json({ error: 'Видео должно лежать в хранилище платформы' }, { status: 400 })
     }
     const role = session.user.role
@@ -148,11 +144,17 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // Скачиваем видео
-    const videoRes = await fetch(videoUrl)
-    if (!videoRes.ok) throw new Error('Не удалось скачать видео')
-
-    const videoBuffer = await videoRes.arrayBuffer()
+    // Скачиваем видео: новые файлы — из приватного бакета, старые — по публичной ссылке
+    let videoBuffer: ArrayBuffer
+    if (privatePath) {
+      const { data, error } = await storageAdmin().from(PRIVATE_BUCKET).download(privatePath)
+      if (error || !data) throw new Error('Не удалось скачать видео')
+      videoBuffer = await data.arrayBuffer()
+    } else {
+      const videoRes = await fetch(videoUrl)
+      if (!videoRes.ok) throw new Error('Не удалось скачать видео')
+      videoBuffer = await videoRes.arrayBuffer()
+    }
     const videoBlob = new Blob([videoBuffer], { type: 'video/mp4' })
 
     const MAX_SIZE = 24 * 1024 * 1024
@@ -217,13 +219,17 @@ export async function POST(req: NextRequest) {
     const enPath = `subtitles/${entityType}/${entityId}/en.vtt`
     const kkPath = `subtitles/${entityType}/${entityId}/kk.vtt`
 
-    await supabase.storage.from('applications').upload(ruPath, Buffer.from(vttRu), { contentType: 'text/vtt', upsert: true })
-    await supabase.storage.from('applications').upload(enPath, Buffer.from(vttEn), { contentType: 'text/vtt', upsert: true })
-    await supabase.storage.from('applications').upload(kkPath, Buffer.from(vttKk), { contentType: 'text/vtt', upsert: true })
+    // Субтитры заявки приватные, как и само видео; у фильмов и событий — публичные
+    const isPrivate = entityType === 'application'
+    const bucket = storageAdmin().from(isPrivate ? PRIVATE_BUCKET : PUBLIC_BUCKET)
+    await bucket.upload(ruPath, Buffer.from(vttRu), { contentType: 'text/vtt', upsert: true })
+    await bucket.upload(enPath, Buffer.from(vttEn), { contentType: 'text/vtt', upsert: true })
+    await bucket.upload(kkPath, Buffer.from(vttKk), { contentType: 'text/vtt', upsert: true })
 
-    const { data: ruUrl } = supabase.storage.from('applications').getPublicUrl(ruPath)
-    const { data: enUrl } = supabase.storage.from('applications').getPublicUrl(enPath)
-    const { data: kkUrl } = supabase.storage.from('applications').getPublicUrl(kkPath)
+    const fileUrl = (path: string) => ({ publicUrl: isPrivate ? privateFileUrl(path) : bucket.getPublicUrl(path).data.publicUrl })
+    const ruUrl = fileUrl(ruPath)
+    const enUrl = fileUrl(enPath)
+    const kkUrl = fileUrl(kkPath)
 
     // Сохраняем ссылки в БД
     if (entityType === 'film') {

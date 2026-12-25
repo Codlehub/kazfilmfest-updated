@@ -1,11 +1,10 @@
 'use client'
 // src/components/ui/FileUploader.tsx
 import { useRef, useState, DragEvent, ChangeEvent } from 'react'
+import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Upload, X, FileVideo, FileAudio, Image, CheckCircle, AlertCircle } from 'lucide-react'
-
-const SUPABASE_URL = 'https://qiftuqeabafgyyxbsrdb.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZnR1cWVhYmFmZ3l5eGJzcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzgxMjQsImV4cCI6MjA5NTIxNDEyNH0.Iu-Pe4ZBozhdmkvW5eg3YusxCYAIyAb8R34VkI4STHQ'
-const BUCKET = 'applications'
+import { uploadPrivateFile } from '@/lib/upload-client'
 
 const ACCEPTED = {
   'image/jpeg': { ext: '.jpg/.jpeg', icon: Image, label: 'Изображение JPEG' },
@@ -14,7 +13,8 @@ const ACCEPTED = {
   'audio/mpeg': { ext: '.mp3', icon: FileAudio, label: 'Аудио MP3' },
 }
 
-const MAX_SIZE_MB = 100
+// Больше бесплатный тариф Supabase не принимает
+const MAX_SIZE_MB = 50
 const MAX_BYTES = MAX_SIZE_MB * 1024 * 1024
 
 type Status = 'idle' | 'dragging' | 'uploading' | 'success' | 'error'
@@ -38,38 +38,17 @@ function FileIcon({ type }: { type: string }) {
   return <Icon size={20} className="text-brand-500" />
 }
 
-async function uploadToSupabase(file: File, onProgress: (val: number | ((p: number) => number)) => void): Promise<string> {
-  const ext = file.name.split('.').pop()
-  const path = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
-
+// Файл уходит в приватное хранилище по подписанной ссылке; прогресс условный
+async function uploadFile(file: File, onProgress: (val: number | ((p: number) => number)) => void): Promise<string> {
   const progressInterval = setInterval(() => {
     onProgress((p: number) => Math.min(p + Math.random() * 15, 90))
   }, 200)
 
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': file.type,
-          'x-upsert': 'false',
-        },
-        body: file,
-      }
-    )
-
+    const { url } = await uploadPrivateFile('application', file, file.name)
     clearInterval(progressInterval)
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.message || `Ошибка загрузки: ${res.status}`)
-    }
-
     onProgress(100)
-
-    return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`
+    return url
   } catch (e) {
     clearInterval(progressInterval)
     throw e
@@ -83,6 +62,7 @@ export function FileUploader({
   label?: string
   onFilesChange?: (files: UploadedFile[]) => void
 }) {
+  const { data: session, status: authStatus } = useSession()
   const inputRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [files, setFiles] = useState<UploadedFile[]>([])
@@ -108,7 +88,7 @@ export function FileUploader({
     setProgress(0)
 
     try {
-      const url = await uploadToSupabase(file, setProgress)
+      const url = await uploadFile(file, setProgress)
       const newFile = { name: file.name, size: file.size, type: file.type, url }
       setFiles(prev => {
         const updated = [...prev, newFile]
@@ -142,6 +122,20 @@ export function FileUploader({
       onFilesChange?.(updated)
       return updated
     })
+  }
+
+  // Файлы приватные и лежат в папке автора, поэтому прикрепить их можно только после входа
+  if (authStatus !== 'loading' && !session) {
+    return (
+      <div className="w-full">
+        {label && <p className="text-sm font-semibold mb-2">{label}</p>}
+        <div className="border-2 border-dashed border-[var(--border)] rounded-xl p-6 text-center">
+          <Upload size={28} className="mx-auto text-[var(--muted)] mb-2" />
+          <p className="text-sm">Чтобы прикрепить фильм или постер, войдите в аккаунт</p>
+          <Link href="/auth/login" className="btn-primary text-sm mt-3">Войти</Link>
+        </div>
+      </div>
+    )
   }
 
   return (

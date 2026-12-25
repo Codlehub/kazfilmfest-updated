@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { generateApplicationId } from '@/lib/utils'
-import { parseJson, isOwnStorageUrl } from '@/lib/validation'
+import { parseJson } from '@/lib/validation'
+import { isOwnPrivateFile } from '@/lib/storage'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
 
 const optionalText = (max: number) => z.string().trim().max(max).nullish()
@@ -23,8 +24,8 @@ const schema = z.object({
   publication: optionalText(300),
   country: optionalText(100),
   timezone: optionalText(100),
-  // ← массив URL из Supabase Storage, чужие ссылки не принимаем
-  fileUrls: z.array(z.string().refine(isOwnStorageUrl, 'Файлы нужно загрузить через форму')).max(10).default([]),
+  // ← ссылки /api/files на файлы, загруженные через форму
+  fileUrls: z.array(z.string().max(500)).max(10).default([]),
 })
 
 export async function POST(req: NextRequest) {
@@ -39,6 +40,12 @@ export async function POST(req: NextRequest) {
       name, email, festivalId, type, filmTitle, filmGenre, filmDuration,
       filmLink, message, publication, country, timezone, fileUrls,
     } = parsed.data
+
+    // Прикрепить можно только свои файлы, загруженные через форму
+    const userId = session?.user?.id
+    if (fileUrls.length && (!userId || !fileUrls.every(u => isOwnPrivateFile(u, 'applications', userId)))) {
+      return NextResponse.json({ error: 'Файлы нужно загрузить через форму' }, { status: 400 })
+    }
 
     // Фестиваль обязателен, чтобы заявка не ушла не туда
     const festivalRecord = await prisma.festival.findUnique({ where: { id: festivalId } })
@@ -89,6 +96,37 @@ export async function POST(req: NextRequest) {
     console.error('Application error:', error)
     return NextResponse.json({ error: 'Ошибка при создании заявки' }, { status: 500 })
   }
+}
+
+const patchSchema = z.object({
+  id: z.string().min(1),
+  addFileUrl: z.string().max(500),
+})
+
+// Автор добавляет файл к своей заявке из «Моих заявок»
+export async function PATCH(req: NextRequest) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) return NextResponse.json({ error: 'Не авторизован' }, { status: 401 })
+  const userId = session.user.id
+
+  const parsed = await parseJson(req, patchSchema)
+  if ('error' in parsed) return parsed.error
+  const { id, addFileUrl } = parsed.data
+
+  if (!isOwnPrivateFile(addFileUrl, 'applications', userId)) {
+    return NextResponse.json({ error: 'Файл нужно загрузить через форму' }, { status: 400 })
+  }
+
+  const app = await prisma.application.findFirst({ where: { id, userId }, select: { metadata: true } })
+  if (!app) return NextResponse.json({ error: 'Заявка не найдена' }, { status: 404 })
+
+  const meta = (app.metadata as Record<string, any>) || {}
+  const fileUrls: string[] = Array.isArray(meta.fileUrls) ? meta.fileUrls : []
+  if (fileUrls.length >= 10) return NextResponse.json({ error: 'Не больше 10 файлов' }, { status: 400 })
+  if (!fileUrls.includes(addFileUrl)) fileUrls.push(addFileUrl)
+
+  await prisma.application.update({ where: { id }, data: { metadata: { ...meta, fileUrls } } })
+  return NextResponse.json({ ok: true, fileUrls })
 }
 
 export async function GET(req: NextRequest) {
