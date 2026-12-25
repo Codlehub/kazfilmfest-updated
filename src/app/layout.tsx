@@ -7,6 +7,8 @@ import { Footer } from '@/components/layout/Footer'
 import { ChatBot } from '@/components/chat/ChatBot'
 import { Toaster } from 'react-hot-toast'
 import { SITE_URL } from '@/lib/site'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const playfair = Playfair_Display({
   subsets: ['latin', 'cyrillic'],
@@ -55,6 +57,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ChatBot />
           <Toaster position="bottom-left" toastOptions={{ duration: 4000 }} />
         </Providers>
+        {/* Посещаемость и скорость страниц в Vercel: без cookie и без хранения IP,
+            поэтому баннер согласия не нужен. Данные собираются, когда аналитика
+            включена в настройках проекта Vercel */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )

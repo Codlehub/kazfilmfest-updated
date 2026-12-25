@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Users, Film, Calendar, BarChart2, Bell, CheckCircle, XCircle, Trash2, Settings, RefreshCw, Star, Building2, UserCheck, Ticket, HardDrive } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { AnalyticsPanel } from '@/components/admin/AnalyticsPanel'
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   PENDING:   { label: 'Ожидает',   cls: 'status-pending' },
@@ -432,6 +433,7 @@ export default function AdminPage() {
               )
             })}
           </div>
+          <AnalyticsPanel analytics={stats?.analytics} />
           <div className="card p-5">
             <h3 className="font-display font-bold mb-4">Последние заявки</h3>
             {stats?.recentApplications?.length === 0 && (
