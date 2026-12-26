@@ -1,7 +1,7 @@
 'use client'
 // src/components/festivals/FestivalCard.tsx
 import Link from 'next/link'
-import { daysUntil, formatDateShort, isFestivalPast } from '@/lib/utils'
+import { daysUntil, formatDate, isFestivalPast } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
 import { MapPin, Calendar, Globe, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -31,6 +31,7 @@ interface Props {
     type: string
     isOnline: boolean
     isFeatured: boolean
+    coverImage?: string | null
     genre: string[]
     _count?: { applications: number; favorites: number }
   }
@@ -49,8 +50,10 @@ export function FestivalCard({ festival: f }: Props) {
       href={`/festivals/${f.slug}`}
       className={cn('card p-5 flex flex-col group cursor-pointer', f.isFeatured && 'ring-2 ring-brand-500')}
     >
-      {/* Color bar */}
-      <div className="h-1 rounded-full mb-4" style={{ background: color }} />
+      {/* Обложка, а пока её нет — цветная полоса */}
+      {f.coverImage
+        ? <img src={f.coverImage} alt="" loading="lazy" className="-mx-5 -mt-5 mb-4 w-[calc(100%+2.5rem)] max-w-none aspect-[16/9] object-cover rounded-t-2xl" />
+        : <div className="h-1 rounded-full mb-4" style={{ background: color }} />}
 
       <div className="flex items-start justify-between gap-2 mb-3">
         <span className={badge.cls}>{badge.label}</span>
@@ -63,12 +66,12 @@ export function FestivalCard({ festival: f }: Props) {
       <h3 className="font-display font-bold text-lg leading-tight mb-2 group-hover:text-brand-500 transition-colors">
         {f.name}
       </h3>
-      <p className="text-sm text-[var(--muted)] line-clamp-2 mb-4 flex-1">{f.description}</p>
+      <div className="mb-4 flex-1"><p className="text-sm text-[var(--muted)] line-clamp-2">{f.description}</p></div>
 
       <div className="flex flex-wrap gap-3 text-xs text-[var(--muted)] mb-3">
         <span className="flex items-center gap-1"><MapPin size={11} /> {f.city}</span>
         <span className="flex items-center gap-1"><Calendar size={11} />
-          {f.startDate ? formatDateShort(f.startDate) : `Месяц ${f.month}`}
+          {f.startDate ? formatDate(f.startDate) : `Месяц ${f.month}`}
         </span>
         {f.isOnline && <span className="flex items-center gap-1"><Globe size={11} /> Онлайн</span>}
       </div>

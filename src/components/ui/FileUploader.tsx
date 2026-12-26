@@ -205,7 +205,7 @@ export function FileUploader({
         {Object.entries(ACCEPTED).map(([mime, info]) => {
           const Icon = info.icon
           return (
-            <span key={mime} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface border border-[var(--border)] text-xs text-[var(--muted)]">
+            <span key={mime} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--muted)]">
               <Icon size={11} /> {info.ext}
             </span>
           )

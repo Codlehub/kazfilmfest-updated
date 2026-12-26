@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { parseJson } from '@/lib/validation'
+import { CITY_COORDS } from '@/lib/festival-options'
+import { festivalCreateSchema, revalidateFestivalPages } from '@/lib/festivals'
+import { sortFestivals } from '@/lib/utils'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -19,11 +23,10 @@ export async function GET(req: NextRequest) {
 
   const festivals = await prisma.festival.findMany({
     where,
-    orderBy: { month: 'asc' },
     include: { _count: { select: { applications: true } } },
   })
 
-  return NextResponse.json({ festivals })
+  return NextResponse.json({ festivals: sortFestivals(festivals) })
 }
 
 export async function POST(req: NextRequest) {
@@ -32,20 +35,14 @@ export async function POST(req: NextRequest) {
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
-    const role = (session.user as any).role
+    const { id: userId, role } = session.user
     if (role !== 'ADMIN' && role !== 'ORGANIZER') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const body = await req.json()
-    const {
-      name, nameKz, description, city, startDate, endDate, deadline,
-      genre, type, isOnline, isFeatured, website, lat, lng,
-    } = body
-
-    if (!name || !description || !city || !startDate || !genre?.length) {
-      return NextResponse.json({ error: 'Заполните обязательные поля' }, { status: 400 })
-    }
+    const parsed = await parseJson(req, festivalCreateSchema)
+    if ('error' in parsed) return parsed.error
+    const { name, startDate, endDate, deadline, isFeatured, ...rest } = parsed.data
 
     // Generate slug from name
     const baseSlug = name
@@ -62,7 +59,7 @@ export async function POST(req: NextRequest) {
       .replace(/^-|-$/g, '')
 
     const year = new Date(startDate).getFullYear()
-    let slug = `${baseSlug}-${year}`
+    let slug = baseSlug.endsWith(`-${year}`) ? baseSlug : `${baseSlug || 'festival'}-${year}`
 
     // Ensure unique slug
     const existing = await prisma.festival.findUnique({ where: { slug } })
@@ -70,30 +67,25 @@ export async function POST(req: NextRequest) {
       slug = `${slug}-${Date.now()}`
     }
 
-    const parsedStart = new Date(startDate)
-    const month = parsedStart.getMonth() + 1
+    const start = new Date(startDate)
+    const [lat, lng] = CITY_COORDS[rest.city] ?? CITY_COORDS['Астана']
 
     const festival = await prisma.festival.create({
       data: {
-        slug,
+        ...rest,
         name,
-        nameKz: nameKz || null,
-        description,
-        city,
-        lat: lat ?? 51.18,
-        lng: lng ?? 71.45,
-        month,
-        startDate: parsedStart,
+        slug,
+        lat,
+        lng,
+        month: start.getUTCMonth() + 1,
+        startDate: start,
         endDate: endDate ? new Date(endDate) : null,
         deadline: deadline ? new Date(deadline) : null,
-        genre: genre || [],
-        type: type || 'NATIONAL',
-        isOnline: isOnline ?? false,
-        isFeatured: false,
-        website: website || null,
-        createdById: (session.user as any).id,
+        isFeatured: role === 'ADMIN' && isFeatured,
+        createdById: userId,
       },
     })
+    revalidateFestivalPages(festival.slug)
 
     return NextResponse.json({ festival }, { status: 201 })
   } catch (err) {

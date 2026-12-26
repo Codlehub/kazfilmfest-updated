@@ -1,19 +1,21 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { daysUntil } from '@/lib/utils'
+import { daysUntil, sortFestivals } from '@/lib/utils'
 import { FestivalCard } from '@/components/festivals/FestivalCard'
 import { CountdownSection } from '@/components/festivals/CountdownSection'
 import { HeroText, FeaturedHeader, QuickLinks, AllFestivalsHeader, HomeCTA } from '@/components/home/HomeClient'
 
+// Раз в час: отсчёт до ближайшего фестиваля и порядок карточек не застывают на дате деплоя
+export const revalidate = 3600
+
 async function getData() {
   const [festivals, applicationsCount] = await Promise.all([
     prisma.festival.findMany({
-      orderBy: { month: 'asc' },
       include: { _count: { select: { applications: true, favorites: true } } },
     }).catch(() => []),
     prisma.application.count().catch(() => 0),
   ])
-  return { festivals, applicationsCount }
+  return { festivals: sortFestivals(festivals), applicationsCount }
 }
 
 export default async function HomePage() {

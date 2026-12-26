@@ -6,6 +6,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { Sparkles, Send, CheckCircle } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { isFestivalPast } from '@/lib/utils'
 
 export default function ApplyPage() {
   const { data: session } = useSession()
@@ -17,6 +18,7 @@ export default function ApplyPage() {
   const [aiLoading, setAiLoading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
   const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [form, setForm] = useState({
     name: session?.user?.name || '',
     email: session?.user?.email || '',
@@ -34,8 +36,17 @@ export default function ApplyPage() {
   useEffect(() => {
     fetch('/api/festivals')
       .then(r => r.json())
-      .then(data => setFestivals(data.festivals || []))
+      .then(data => {
+        // Заявки принимаются только на фестивали, которые ещё не прошли
+        const open = (data.festivals || []).filter((f: any) => !isFestivalPast(f))
+        setFestivals(open)
+        // Кнопка на странице фестиваля ведёт сюда с ?festival=<slug>
+        const slug = new URLSearchParams(window.location.search).get('festival')
+        const chosen = open.find((f: any) => f.slug === slug)
+        if (chosen) setForm(f => ({ ...f, festivalId: chosen.id }))
+      })
       .catch(() => {})
+      .finally(() => setLoaded(true))
   }, [])
 
   const TABS = [
@@ -162,6 +173,9 @@ export default function ApplyPage() {
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
           </select>
+          {loaded && festivals.length === 0 && (
+            <p className="text-sm text-[var(--muted)] mt-2">{t('applyNoUpcoming')}</p>
+          )}
         </div>
 
         {(tab === 'director' || tab === 'team') && (
