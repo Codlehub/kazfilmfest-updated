@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { generateApplicationId, isFestivalPast } from '@/lib/utils'
+import { acceptsApplications, formatDate, generateApplicationId, isFestivalPast } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
 import { isOwnPrivateFile, privatePathFromUrl, storageAdmin, PRIVATE_BUCKET } from '@/lib/storage'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
@@ -56,6 +56,9 @@ export async function POST(req: NextRequest) {
     }
     if (isFestivalPast(festivalRecord)) {
       return NextResponse.json({ error: 'Фестиваль уже прошёл, заявки не принимаются' }, { status: 400 })
+    }
+    if (!acceptsApplications(festivalRecord)) {
+      return NextResponse.json({ error: `Приём заявок закрыт. Дедлайн был ${formatDate(festivalRecord.deadline!)}` }, { status: 400 })
     }
 
     const duration = filmDuration ? parseInt(String(filmDuration)) : NaN

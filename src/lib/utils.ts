@@ -13,6 +13,27 @@ export function isFestivalPast(f: { startDate?: Date | string | null; endDate?: 
   return new Date(last).getTime() + 24 * 60 * 60 * 1000 < Date.now()
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+const KZ_OFFSET_MS = 5 * 60 * 60 * 1000 // Казахстан, UTC+5
+
+// Сколько дней до дедлайна по казахстанскому календарю: 0 — сегодня последний день, меньше 0 — приём закрыт.
+// Дедлайн хранится как день, поэтому заявки идут до 23:59 этого дня по времени Астаны
+export function daysToDeadline(deadline: Date | string): number {
+  return Math.floor(new Date(deadline).getTime() / DAY_MS) - Math.floor((Date.now() + KZ_OFFSET_MS) / DAY_MS)
+}
+
+// Единое правило для формы, страниц и сервера: фестиваль не прошёл и дедлайн, если он указан, не наступил
+export function acceptsApplications(f: { startDate?: Date | string | null; endDate?: Date | string | null; deadline?: Date | string | null }): boolean {
+  return !isFestivalPast(f) && (!f.deadline || daysToDeadline(f.deadline) >= 0)
+}
+
+// «Последний день подачи заявок», «1 день до дедлайна заявок», «5 дней до дедлайна заявок»
+export function deadlineLabel(days: number): string {
+  if (days <= 0) return 'Последний день подачи заявок'
+  const word = { one: 'день', few: 'дня' }[new Intl.PluralRules('ru').select(days) as 'one' | 'few'] ?? 'дней'
+  return `${days} ${word} до дедлайна заявок`
+}
+
 // Сначала ближайшие будущие фестивали, затем прошедшие от недавних к старым
 export function sortFestivals<T extends { startDate?: Date | string | null; endDate?: Date | string | null }>(list: T[]): T[] {
   const time = (f: T) => f.startDate ? new Date(f.startDate).getTime() : Infinity

@@ -1,7 +1,7 @@
 'use client'
 // src/components/festivals/FestivalCard.tsx
 import Link from 'next/link'
-import { daysUntil, formatDate, isFestivalPast } from '@/lib/utils'
+import { acceptsApplications, daysToDeadline, deadlineLabel, formatDate, isFestivalPast } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
 import { MapPin, Calendar, Globe, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -41,7 +41,7 @@ export function FestivalCard({ festival: f }: Props) {
   const { t } = useLang()
   const badge = TYPE_BADGES[f.type] || TYPE_BADGES.NATIONAL
   const past = isFestivalPast(f)
-  const daysLeft = f.deadline ? daysUntil(f.deadline) : null
+  const open = acceptsApplications(f)
   const colorIdx = f.name.charCodeAt(0) % COLORS.length
   const color = COLORS[colorIdx]
 
@@ -84,10 +84,12 @@ export function FestivalCard({ festival: f }: Props) {
         </div>
       )}
 
-      {daysLeft !== null && daysLeft > 0 && (
+      {!past && f.deadline && (
         <div className="flex items-center gap-1.5 mt-auto pt-3 border-t border-[var(--border)]">
-          <Clock size={12} className="text-brand-500" />
-          <span className="text-xs text-brand-600 font-semibold">{daysLeft} дней до дедлайна заявок</span>
+          <Clock size={12} className={open ? 'text-brand-500' : 'text-[var(--muted)]'} />
+          <span className={cn('text-xs font-semibold', open ? 'text-brand-600' : 'text-[var(--muted)]')}>
+            {open ? deadlineLabel(daysToDeadline(f.deadline)) : 'Приём заявок закрыт'}
+          </span>
         </div>
       )}
     </Link>

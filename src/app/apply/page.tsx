@@ -6,7 +6,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { Sparkles, Send, CheckCircle } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
-import { isFestivalPast } from '@/lib/utils'
+import { acceptsApplications } from '@/lib/utils'
 
 export default function ApplyPage() {
   const { data: session } = useSession()
@@ -17,7 +17,8 @@ export default function ApplyPage() {
   const [submitted, setSubmitted] = useState<string | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([])
-  const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string }[]>([])
+  const [festivals, setFestivals] = useState<{ id: string; name: string; slug: string; deadline?: string | null }[]>([])
+  const [closedName, setClosedName] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [form, setForm] = useState({
     name: session?.user?.name || '',
@@ -37,13 +38,15 @@ export default function ApplyPage() {
     fetch('/api/festivals')
       .then(r => r.json())
       .then(data => {
-        // Заявки принимаются только на фестивали, которые ещё не прошли
-        const open = (data.festivals || []).filter((f: any) => !isFestivalPast(f))
+        // Только фестивали, которые ещё не прошли и у которых не наступил дедлайн
+        const all: any[] = data.festivals || []
+        const open = all.filter(acceptsApplications)
         setFestivals(open)
         // Кнопка на странице фестиваля ведёт сюда с ?festival=<slug>
         const slug = new URLSearchParams(window.location.search).get('festival')
         const chosen = open.find((f: any) => f.slug === slug)
         if (chosen) setForm(f => ({ ...f, festivalId: chosen.id }))
+        else setClosedName(all.find(f => f.slug === slug)?.name ?? null)
       })
       .catch(() => {})
       .finally(() => setLoaded(true))
@@ -56,6 +59,14 @@ export default function ApplyPage() {
     { id: 'online',   label: t('tabOnline') },
     { id: 'press',    label: t('tabPress') },
   ]
+
+  const deadline = festivals.find(f => f.id === form.festivalId)?.deadline
+  const deadlineText = deadline && new Date(deadline).toLocaleDateString(
+    lang === 'en' ? 'en-GB' : 'ru-RU',
+    // Дедлайн — это день, а не момент: в других часовых поясах дата не должна сдвигаться.
+    // В Chrome нет казахских названий месяцев, поэтому по-казахски дата цифрами
+    { day: 'numeric', month: lang === 'kz' ? '2-digit' : 'long', year: 'numeric', timeZone: 'UTC' },
+  )
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }))
 
@@ -173,6 +184,12 @@ export default function ApplyPage() {
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
           </select>
+          {closedName && !form.festivalId && (
+            <p className="text-sm text-amber-700 mt-2">{t('applyClosed').replace('{name}', closedName)}</p>
+          )}
+          {deadlineText && (
+            <p className="text-xs text-[var(--muted)] mt-2">{t('applyDeadline').replace('{date}', deadlineText)}</p>
+          )}
           {loaded && festivals.length === 0 && (
             <p className="text-sm text-[var(--muted)] mt-2">{t('applyNoUpcoming')}</p>
           )}

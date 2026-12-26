@@ -2,7 +2,7 @@
 // src/components/festivals/CountdownSection.tsx
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { formatDate } from '@/lib/utils'
+import { acceptsApplications, formatDate } from '@/lib/utils'
 
 interface Props {
   festival: {
@@ -11,6 +11,8 @@ interface Props {
     name: string
     city: string
     startDate?: Date | null
+    endDate?: Date | null
+    deadline?: Date | null
   }
 }
 
@@ -38,6 +40,7 @@ export function CountdownSection({ festival }: Props) {
   }, [festival.startDate])
 
   if (!festival.startDate) return null
+  const open = acceptsApplications(festival)
 
   return (
     <section className="bg-brand-500 text-white py-8">
@@ -67,8 +70,8 @@ export function CountdownSection({ festival }: Props) {
             </div>
           ))}
         </div>
-        <Link href={`/apply`} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-600 font-semibold text-sm hover:bg-brand-50 transition-colors shrink-0">
-          Подать заявку →
+        <Link href={open ? `/apply?festival=${festival.slug}` : `/festivals/${festival.slug}`} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-600 font-semibold text-sm hover:bg-brand-50 transition-colors shrink-0">
+          {open ? 'Подать заявку →' : 'О фестивале →'}
         </Link>
       </div>
     </section>

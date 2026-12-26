@@ -103,6 +103,7 @@ export function FestivalMainFields({ value, onChange, isAdmin }: { value: Festiv
           </Field>
           <Field label="Дедлайн заявок">
             <input type="date" value={value.deadline} max={value.endDate || value.startDate} onChange={e => onChange({ deadline: e.target.value })} className="input-base" />
+            <span className="block text-xs text-[var(--muted)] mt-1">Приём закроется сам в 23:59 этого дня по времени Астаны</span>
           </Field>
         </div>
         <Field label="Сайт фестиваля">
