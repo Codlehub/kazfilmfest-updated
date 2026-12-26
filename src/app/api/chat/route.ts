@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { acceptsApplications } from '@/lib/utils'
 import { rateLimit, clientIp } from '@/lib/rate-limit'
 
 const BASE_PROMPT = `Ты — AI-ассистент платформы KazFilmFest, единой платформы кинофестивалей Казахстана.
@@ -90,7 +91,8 @@ export async function POST(req: NextRequest) {
         const deadline = f.deadline
           ? `дедлайн заявок: ${new Date(f.deadline).toLocaleDateString('ru-RU')}`
           : 'дедлайн не указан'
-        return `• "${f.name}" | ${f.city} | ${dates} | жанры: ${f.genre.join(', ')} | ${f.isOnline ? 'онлайн' : 'офлайн'} | ${deadline} | заявок подано: ${f._count.applications} | страница: /festivals/${f.slug}`
+        const status = acceptsApplications(f) ? 'приём заявок открыт' : 'приём заявок закрыт'
+        return `• "${f.name}" | ${f.city} | ${dates} | жанры: ${f.genre.join(', ')} | ${f.isOnline ? 'онлайн' : 'офлайн'} | ${deadline} | ${status} | заявок подано: ${f._count.applications} | страница: /festivals/${f.slug}`
       }).join('\n')
       festivalsBlock = `\n\nАКТУАЛЬНЫЕ ФЕСТИВАЛИ НА ПЛАТФОРМЕ (данные из базы):\n${lines}`
     }

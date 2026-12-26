@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { formatDate, formatDateShort, daysUntil, isFestivalPast, MONTHS_RU } from '@/lib/utils'
+import { acceptsApplications, daysToDeadline, deadlineLabel, formatDate, formatDateShort, isFestivalPast } from '@/lib/utils'
 import { MapPin, Calendar, Globe, Clock, ArrowLeft, Users, Film, Star } from 'lucide-react'
 import { FavoriteButton } from './FavoriteButton'
 import { EditFestivalLink } from './EditFestivalLink'
@@ -48,9 +48,9 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
 
   if (!festival) notFound()
 
-  const daysLeft = festival.deadline ? daysUntil(festival.deadline) : null
   const badge = TYPE_BADGE[festival.type] || 'badge'
   const past = isFestivalPast(festival)
+  const open = acceptsApplications(festival)
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -177,18 +177,19 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               </div>
             </div>
 
-            {daysLeft !== null && daysLeft > 0 && (
+            {open && festival.deadline && (
               <div className="bg-brand-50 border border-brand-200 rounded-xl p-3 mb-4 text-center">
                 <Clock size={14} className="text-brand-500 mx-auto mb-1" />
-                <div className="text-brand-700 font-bold text-lg">{daysLeft}</div>
-                <div className="text-brand-600 text-xs">дней до дедлайна заявок</div>
-                <div className="text-xs text-[var(--muted)] mt-1">{festival.deadline ? formatDate(festival.deadline) : ''}</div>
+                <div className="text-brand-700 font-bold text-sm">{deadlineLabel(daysToDeadline(festival.deadline))}</div>
+                <div className="text-xs text-[var(--muted)] mt-1">до {formatDate(festival.deadline)}, 23:59 по времени Астаны</div>
               </div>
             )}
 
             <div className="space-y-2">
               {past ? (
                 <p className="text-sm text-[var(--muted)] text-center pb-1">Фестиваль прошёл. Заявки и билеты закрыты.</p>
+              ) : !open && festival.deadline ? (
+                <p className="text-sm text-[var(--muted)] text-center pb-1">Приём заявок закрыт {formatDate(festival.deadline)}</p>
               ) : (
                 <Link href={`/apply?festival=${festival.slug}`} className="btn-primary w-full justify-center">
                   Подать заявку
