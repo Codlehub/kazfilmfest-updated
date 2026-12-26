@@ -13,6 +13,16 @@ export function isFestivalPast(f: { startDate?: Date | string | null; endDate?: 
   return new Date(last).getTime() + 24 * 60 * 60 * 1000 < Date.now()
 }
 
+// Сначала ближайшие будущие фестивали, затем прошедшие от недавних к старым
+export function sortFestivals<T extends { startDate?: Date | string | null; endDate?: Date | string | null }>(list: T[]): T[] {
+  const time = (f: T) => f.startDate ? new Date(f.startDate).getTime() : Infinity
+  return [...list].sort((a, b) => {
+    const pastA = isFestivalPast(a), pastB = isFestivalPast(b)
+    if (pastA !== pastB) return pastA ? 1 : -1
+    return pastA ? time(b) - time(a) : time(a) - time(b)
+  })
+}
+
 export function daysUntil(date: Date | string): number {
   const target = new Date(date)
   const now = new Date()

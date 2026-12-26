@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { sortFestivals } from '@/lib/utils'
 import { FestivalsClient } from './FestivalsClient'
 import { pageMeta } from '@/lib/site'
 
@@ -7,12 +8,11 @@ export const metadata = pageMeta('Фестивали', 'Все кинофест�
 
 export default async function FestivalsPage() {
   const festivals = await prisma.festival.findMany({
-    orderBy: { month: 'asc' },
     include: { _count: { select: { applications: true, favorites: true } } },
   }).catch(() => [])
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <FestivalsClient festivals={festivals} />
+      <FestivalsClient festivals={sortFestivals(festivals)} />
     </div>
   )
 }

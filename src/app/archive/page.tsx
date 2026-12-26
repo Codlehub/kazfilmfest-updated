@@ -26,7 +26,7 @@ const ARCHIVE: ArchiveEntry[] = [
   },
   {
     id: '2', festival: 'Евразия IFF', festivalId: 'eurasia-iff', year: 2024,
-    winner: 'Асель Нуркенова',
+    winner: 'Аруан Анартай',
     film:     { ru: 'Жоктау',                en: 'Joqtau',                 kz: 'Жоқтау' },
     director: 'Аруан Анартай',
     category: { ru: 'Лучшая режиссура', en: 'Best Direction',         kz: 'Үздік режиссура' },

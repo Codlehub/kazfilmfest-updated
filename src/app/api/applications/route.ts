@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { generateApplicationId } from '@/lib/utils'
+import { generateApplicationId, isFestivalPast } from '@/lib/utils'
 import { parseJson } from '@/lib/validation'
 import { isOwnPrivateFile, privatePathFromUrl, storageAdmin, PRIVATE_BUCKET } from '@/lib/storage'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rate-limit'
@@ -53,6 +53,9 @@ export async function POST(req: NextRequest) {
     const festivalRecord = await prisma.festival.findUnique({ where: { id: festivalId } })
     if (!festivalRecord) {
       return NextResponse.json({ error: 'Фестиваль не найден' }, { status: 400 })
+    }
+    if (isFestivalPast(festivalRecord)) {
+      return NextResponse.json({ error: 'Фестиваль уже прошёл, заявки не принимаются' }, { status: 400 })
     }
 
     const duration = filmDuration ? parseInt(String(filmDuration)) : NaN

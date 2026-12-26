@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { formatDate, formatDateShort, daysUntil, isFestivalPast, MONTHS_RU } from '@/lib/utils'
 import { MapPin, Calendar, Globe, Clock, ArrowLeft, Users, Film, Star } from 'lucide-react'
 import { FavoriteButton } from './FavoriteButton'
+import { EditFestivalLink } from './EditFestivalLink'
 import { pageMeta } from '@/lib/site'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -12,7 +13,7 @@ const TYPE_LABELS: Record<string, string> = {
   ECOLOGICAL: 'Экологический', YOUTH: 'Молодёжный', URBAN: 'Городской', ONLINE: 'Онлайн'
 }
 const TYPE_BADGE: Record<string, string> = {
-  INTERNATIONAL: 'badge-intl', ECOLOGICAL: 'badge-eco',
+  INTERNATIONAL: 'badge-intl', NATIONAL: 'badge bg-gray-100 text-gray-700', ECOLOGICAL: 'badge-eco',
   YOUTH: 'badge-youth', URBAN: 'badge-urban', ONLINE: 'badge-online',
 }
 
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const festival = await prisma.festival.findUnique({ where: { slug } }).catch(() => null)
   if (!festival) return { title: 'Фестиваль не найден — KazFilmFest' }
   const description = festival.description.length > 160 ? festival.description.slice(0, 157) + '…' : festival.description
-  return pageMeta(festival.name, description)
+  const meta = pageMeta(festival.name, description)
+  return festival.coverImage ? { ...meta, openGraph: { ...meta.openGraph, images: [festival.coverImage] } } : meta
 }
 
 export default async function FestivalPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -37,9 +39,9 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
   const festival = await prisma.festival.findUnique({
     where: { slug },
     include: {
-      schedule: { orderBy: { date: 'asc' } },
-      jury: true,
-      films: { include: { film: true }, take: 6 },
+      schedule: { orderBy: [{ date: 'asc' }, { time: 'asc' }] },
+      jury: { orderBy: { id: 'asc' } },
+      films: { orderBy: { id: 'asc' }, include: { film: true } },
       _count: { select: { applications: true, favorites: true } },
     },
   }).catch(() => null)
@@ -61,6 +63,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
         <div className="lg:col-span-2 space-y-6">
           {/* Header */}
           <div>
+            {festival.coverImage && <img src={festival.coverImage} alt="" className="w-full aspect-[16/9] object-cover rounded-2xl mb-5" />}
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <span className={badge}>{TYPE_LABELS[festival.type]}</span>
               {festival.isFeatured && <span className="badge bg-brand-600 text-white">★ Главный</span>}
@@ -68,7 +71,7 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               {past && <span className="badge bg-gray-100 text-gray-700">Прошёл</span>}
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-bold mb-3">{festival.name}</h1>
-            <p className="text-[var(--muted)] text-base leading-relaxed">{festival.description}</p>
+            <p className="text-[var(--muted)] text-base leading-relaxed whitespace-pre-line">{festival.description}</p>
           </div>
 
           {/* Schedule */}
@@ -100,13 +103,16 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               <div className="grid sm:grid-cols-2 gap-3">
                 {festival.jury.map(member => (
                   <div key={member.id} className="bg-white border border-[var(--border)] rounded-xl p-4 flex gap-3">
-                    <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold shrink-0">
-                      {member.name.charAt(0)}
-                    </div>
+                    {member.photo
+                      ? <img src={member.photo} alt="" loading="lazy" className="w-14 h-14 rounded-full object-cover shrink-0" />
+                      : <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold shrink-0">
+                          {member.name.charAt(0)}
+                        </div>}
                     <div>
                       <div className="font-semibold text-sm">{member.name}</div>
                       <div className="text-xs text-[var(--muted)]">{member.role}</div>
                       {member.country && <div className="text-xs text-[var(--muted)]">🌍 {member.country}</div>}
+                      {member.bio && <p className="text-xs text-[var(--muted)] mt-1.5 leading-relaxed">{member.bio}</p>}
                     </div>
                   </div>
                 ))}
@@ -120,12 +126,16 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
               <h2 className="font-display text-xl font-bold mb-4">Фильмы в программе</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {festival.films.map(ff => (
-                  <Link key={ff.id} href={`/films/${ff.filmId}`} className="bg-white border border-[var(--border)] rounded-xl p-4 hover:border-brand-200 transition-colors">
-                    <div className="font-semibold text-sm">{ff.film.title}</div>
-                    <div className="text-xs text-[var(--muted)]">{ff.film.director} · {ff.film.year}</div>
-                    {ff.isWinner && <div className="text-xs text-amber-600 font-semibold mt-1">🏆 {ff.award}</div>}
-                    {ff.section && <div className="text-xs mt-1"><span className="badge bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)]">{ff.section}</span></div>}
-                  </Link>
+                  <div key={ff.id} className="bg-white border border-[var(--border)] rounded-xl p-4 flex gap-3">
+                    {ff.film.poster && <img src={ff.film.poster} alt="" loading="lazy" className="w-16 aspect-[2/3] rounded-lg object-cover shrink-0" />}
+                    <div>
+                      <div className="font-semibold text-sm">{ff.film.title}</div>
+                      <div className="text-xs text-[var(--muted)]">{ff.film.director} · {ff.film.year}</div>
+                      {ff.isWinner && <div className="text-xs text-amber-600 font-semibold mt-1">🏆 {ff.award}</div>}
+                      {ff.section && <div className="text-xs mt-1"><span className="badge bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)]">{ff.section}</span></div>}
+                      {ff.film.trailer && <a href={ff.film.trailer} target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-brand-600 underline mt-1.5">Трейлер</a>}
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
@@ -147,8 +157,9 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
                   <Calendar size={16} className="text-brand-500 shrink-0" />
                   <span className="text-[var(--muted)]">Даты:</span>
                   <span className="font-medium">
-                    {formatDateShort(festival.startDate)}
-                    {festival.endDate && ` — ${formatDateShort(festival.endDate)}`}
+                    {festival.endDate
+                      ? `${formatDateShort(festival.startDate)} — ${formatDate(festival.endDate)}`
+                      : formatDate(festival.startDate)}
                   </span>
                 </div>
               )}
@@ -176,15 +187,20 @@ export default async function FestivalPage({ params }: { params: Promise<{ slug:
             )}
 
             <div className="space-y-2">
-              <Link href={`/apply?festival=${festival.slug}`} className="btn-primary w-full justify-center">
-                Подать заявку
-              </Link>
+              {past ? (
+                <p className="text-sm text-[var(--muted)] text-center pb-1">Фестиваль прошёл. Заявки и билеты закрыты.</p>
+              ) : (
+                <Link href={`/apply?festival=${festival.slug}`} className="btn-primary w-full justify-center">
+                  Подать заявку
+                </Link>
+              )}
               {!past && (
                 <Link href={`/tickets?festival=${festival.slug}`} className="btn-outline w-full justify-center">
                   Купить билет
                 </Link>
               )}
               <FavoriteButton festivalId={festival.id} />
+              <EditFestivalLink festivalId={festival.id} createdById={festival.createdById} />
             </div>
 
             {festival.website && (

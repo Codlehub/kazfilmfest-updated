@@ -594,7 +594,10 @@ export default function AdminPage() {
                 <p className="font-medium">{f.name}</p>
                 <p className="text-xs text-[var(--muted)]">{f.city} · {f._count?.applications ?? 0} заявок</p>
               </div>
-              <a href={`/festivals/${f.slug}`} className="text-xs text-brand-500 hover:underline">Открыть →</a>
+              <div className="flex items-center gap-4 text-xs shrink-0">
+                <a href={`/organizer/festivals/${f.id}`} className="text-brand-600 underline">Редактировать</a>
+                <a href={`/festivals/${f.slug}`} className="text-brand-600 underline">Открыть</a>
+              </div>
             </div>
           ))}
         </div>
