@@ -83,5 +83,6 @@ export function generateTicketId(): string {
 }
 
 export function generateApplicationId(): string {
-  return `APP-${Date.now().toString(36).toUpperCase()}`
+  // Одного времени мало: у двух заявок в одну миллисекунду номер совпал бы, и вторая не сохранилась бы
+  return `APP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`
 }
